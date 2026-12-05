@@ -28,13 +28,16 @@ function hjSemPost(ix) {
     .sort((a, b) => pgData(a.ult).localeCompare(pgData(b.ult)));
 }
 
-/* saúde por cliente, só pelo que dá pra medir: tarefa atrasada (1 ou 2 atenção, 3 ou mais risco) */
-function hjClientes(ix) {
+/* saúde por cliente, só pelo que dá pra medir: tarefa atrasada (1 ou 2 atenção, 3 ou mais risco). Vale pro Hoje e pra tela Clientes */
+function hjSaude(ix) {
   const h = hojeStr(), d = dia(h); d.setDate(d.getDate() - 45); const lim = pjDateStr(d), n = new Map(), abertas = new Set();
   pjAllTasks.forEach(t => { if (pjIsDone(t)) return; const k = cliKey(t); abertas.add(k); if (atrasada(t) && ix.porK.has(k)) n.set(k, (n.get(k) || 0) + 1); });
   const ruim = [...n].map(([k, c]) => ({x: ix.porK.get(k), c})).sort((a, b) => b.c - a.c || a.x.nome.localeCompare(b.x.nome, 'pt-BR'));
   const ok = ix.l.filter(x => !n.has(x.k) && (abertas.has(x.k) || x.ps.some(p => pgData(p) >= lim)));
-  const nr = ruim.filter(o => o.c >= 3).length;
+  return {n, ruim, ok, nr: ruim.filter(o => o.c >= 3).length};
+}
+function hjClientes(ix) {
+  const {ruim, ok, nr} = hjSaude(ix);
   return `<div class="card"><div class="ch"><h3>Clientes</h3></div><p class="sb">${ruim.length ? nr + ' em risco, ' + (ruim.length - nr) + ' em atenção' : 'Nenhum cliente com tarefa atrasada.'}</p>
 <div class="lista">${ruim.slice(0, 6).map(o => `<a class="cl1" href="${pgH(o.x.k)}" data-a="cli" data-v="${esc(o.x.k)}"><span class="avd s-${o.c >= 3 ? 'risco' : 'atencao'}">${pgAv(o.x, 34)}<i class="dot"></i></span><span class="pt"><b>${esc(o.x.nome)}</b><span>${nn(o.c, 'tarefa atrasada', 'tarefas atrasadas')}</span></span></a>`).join('')}${hjMais(ruim, 6)}</div>
 ${ok.length ? `<div class="oks">${ok.slice(0, 12).map(x => `<a class="avd s-ok" href="${pgH(x.k)}" data-a="cli" data-v="${esc(x.k)}" title="${esc(x.nome)}" aria-label="${esc(x.nome)}">${pgAv(x, 30)}<i class="dot"></i></a>`).join('')}<em>${ok.length} em dia</em></div>` : ''}</div>`;
