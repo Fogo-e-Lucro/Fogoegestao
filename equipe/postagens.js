@@ -166,7 +166,7 @@ function pgAviso(msg, ms) {
   const t = $('#toast'); t.className = 'toast dz'; t.dataset.k = ''; t.innerHTML = `${esc(msg)}<button type="button" class="u" data-a="pgDesfaz">Desfazer</button>`; t.hidden = false;
   clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; t.className = 'toast'; }, ms);
 }
-function pgSolta() { if (!pgDz) return; clearTimeout(pgDz.t); _deletedPostIds.delete(pgDz.p.id); pgDz = null; }
+function pgSolta() { $('#toast').classList.remove('dz'); if (!pgDz) return; clearTimeout(pgDz.t); _deletedPostIds.delete(pgDz.p.id); pgDz = null; }
 A.pgDel = id => {
   const p = posts.find(x => x.id === id); if (!p) return;
   pgSolta(); _deletedPostIds.add(id); posts = posts.filter(x => x.id !== id); S.sel = null; pjScheduleRender();
