@@ -19,6 +19,7 @@ const gmIdade = t => Math.max(0, Math.ceil((new Date().setHours(0, 0, 0, 0) - ne
 const gmJunta = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l.join('');
 const gmAv = (l, s) => avC(cliPorNome(l?.title) || {nome: l?.title || 'Perfil'}, s);
 const gmK = (a, b, d, c = '') => `<div class="kpi"><div><span>${a}</span><b>${b}</b><small${c ? ` class="${c}"` : ''}>${d}</small></div></div>`;
+const gmCarr = '<i class="carr" role="img" aria-label="Carregando"></i>';
 const gmLi = ([ok, t, d]) => `<li class="${ok ? 'ok' : ''}">${ic(ok ? 'check-circle' : 'warning-circle')}<div><b>${esc(t)}</b>${!ok && d ? `<small>${esc(d)}</small>` : ''}</div></li>`;
 const gmRevLoc = r => String(r.name || '').split('/locations/')[1]?.split('/')[0] || '';
 const gmVolta = (t, extra = '') => `<div class="volta"><a class="vb" href="#google" aria-label="Voltar">${ic('caret-left')}</a><h2>${esc(t)}</h2>${extra}</div>`;
@@ -187,13 +188,13 @@ function gmLista() {
   const ord = rs.slice().sort((a, b) => b.r.ng - a.r.ng || b.r.n - a.r.n || gmIdade(GM.posts[b.id]?.ult || new Date()) - gmIdade(GM.posts[a.id]?.ult || new Date()));
   const linha = ({l, id, r}) => {
     const p = GM.posts[id], d = p?.ult ? gmIdade(p.ult) : 0;
-    const ult = GM.pt !== true ? '...' : p?.erro ? 'Sem dados' : p?.ult ? cap(gmHa(d)) : 'Nenhum';
+    const ult = GM.pt !== true ? gmCarr : p?.erro ? 'Sem dados' : p?.ult ? cap(gmHa(d)) : 'Nenhum';
     const l2 = !pronto ? (GM.revs === false ? 'Avaliações indisponíveis' : 'Buscando as avaliações')
       : `<i class="dot s-${r.ng ? 'risco' : r.n ? 'atencao' : 'ok'}"></i>${r.n ? r.n + ' sem resposta' + (r.ng ? ', ' + nn(r.ng, 'negativa', 'negativas') : '') : 'Tudo respondido'}`;
     return `<a class="clr" href="#google-${esc(id)}">${gmAv(l, 44)}<div class="c2"><b>${esc(l.title || 'Perfil')}</b><p>${l2}</p></div><div class="c3"><small>Nota no Google</small><span>${r.media ? gmNota(r.media) + ' ' + gmEst(r.media) : '-'}</span></div><div class="c4"><small>Último post</small><span class="qd ${d >= 10 ? 'ruim' : d >= 7 ? 'am' : ''}">${ult}</span></div><span class="lk">Abrir${ic('caret-right')}</span></a>`;
   };
   return gmTopo(`${nn(rs.length, 'perfil', 'perfis')}${pronto ? ', ' + nn(sem, 'avaliação sem resposta', 'avaliações sem resposta') : ''}`)
-    + `<div class="kpis">${gmK('Sem resposta', pronto ? sem : '...', pronto ? `em ${nn(nP, 'perfil', 'perfis')}` : '')}${gmK('Nota média', media ? gmNota(media) : '-', `dos ${nn(nt.length, 'perfil', 'perfis')} com nota`)}${gmK('Sem post há 7 dias', GM.pt === true ? parados.length : '...', parados.length ? (parados.length > 3 ? nn(parados.length, 'perfil', 'perfis') : gmJunta(parados.map(x => x.l.title || 'Perfil'))) : GM.pt === true ? 'todos em dia' : '')}${gmK('Avaliações no mês', pronto ? (tot >= 100 && mes === tot ? mes + '+' : mes) : '...', 'nos últimos 30 dias')}</div>
+    + `<div class="kpis">${gmK('Sem resposta', pronto ? sem : gmCarr, pronto ? `em ${nn(nP, 'perfil', 'perfis')}` : '')}${gmK('Nota média', media ? gmNota(media) : '-', `dos ${nn(nt.length, 'perfil', 'perfis')} com nota`)}${gmK('Sem post há 7 dias', GM.pt === true ? parados.length : gmCarr, parados.length ? (parados.length > 3 ? nn(parados.length, 'perfil', 'perfis') : gmJunta(parados.map(x => x.l.title || 'Perfil'))) : GM.pt === true ? 'todos em dia' : '')}${gmK('Avaliações no mês', pronto ? (tot >= 100 && mes === tot ? mes + '+' : mes) : gmCarr, 'nos últimos 30 dias')}</div>
 <div class="cls">${ord.map(linha).join('')}</div>
 <p class="fnota">Os números de avaliações contam as ${pronto ? tot : 100} mais recentes de todos os perfis, que o robô puxa do Google a cada 30 minutos. Dentro de cada perfil a lista vem direto do Google. <button class="u" data-a="gconectar">Conectar outra conta Google</button></p>`;
 }

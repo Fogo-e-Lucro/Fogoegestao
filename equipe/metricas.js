@@ -140,7 +140,7 @@ function mtVIg(ents, sel) {
   const L = sel ? [sel] : ents.filter(e => e.conta);
   if (!L.length) return '<p class="vz">A conta da Meta conectada não tem nenhum Instagram profissional ligado a uma página.</p>';
   const kp = L.map(e => mtIgK(e, false)), ka = L.map(e => mtIgK(e, true)), X = kp.map(k => MT.d[k]), Y = ka.map(k => MT.d[k]);
-  const tot = (xs, k) => mtSm(xs, x => x[k]?.total), todos = X.every(mtOk) && Y.every(mtOk), vi = k => X.some(mtOk) ? mtFmt(tot(X, k)) : X.includes(false) ? '-' : '...';
+  const tot = (xs, k) => mtSm(xs, x => x[k]?.total), todos = X.every(mtOk) && Y.every(mtOk), vi = k => X.some(mtOk) ? mtFmt(tot(X, k)) : X.includes(false) ? '-' : gmCarr;
   const kpi = (rot, k) => mtKpi(rot, vi(k), tot(X, k), todos ? tot(Y, k) : undefined);
   const seg = tot(X, 'followers_count'), gan = tot(X, 'follower_count'), temGan = X.some(x => x?.follower_count?.values?.length);
   const parcial = X.some(x => x?.follower_count?._partial || x?.follower_count?.source === 'api_partial'), pg = seg - gan > 0 ? gan / (seg - gan) * 100 : null;
@@ -193,9 +193,9 @@ function mtVAds(ents, sel) {
   if (!com.length) return '<p class="vz">Nenhum cliente tem conta de anúncios ligada ainda. Escolha um cliente pra ligar a conta dele.</p>';
   const kp = com.map(e => mtAdK(e, mapa[e.conta.igId], false)), ka = com.map(e => mtAdK(e, mapa[e.conta.igId], true)), X = kp.map(k => MT.d[k]), Y = ka.map(k => MT.d[k]);
   const N = xs => xs.filter(mtOk).map(mtAdN), sm = (xs, k) => N(xs).reduce((s, n) => s + n[k], 0), todos = X.every(mtOk) && Y.every(mtOk), ok = X.some(mtOk);
-  const f = (xs, k) => ok || xs !== X ? sm(xs, k) : 0, v = (fmt, a, c) => ok ? (c === undefined ? fmt(a) : c) : X.includes(false) ? '-' : '...';
+  const f = (xs, k) => ok || xs !== X ? sm(xs, k) : 0, v = (fmt, a, c) => ok ? (c === undefined ? fmt(a) : c) : X.includes(false) ? '-' : gmCarr;
   const T = {inv: sm(X, 'inv'), alc: sm(X, 'alc'), imp: sm(X, 'imp'), cli: sm(X, 'cli'), con: sm(X, 'con'), seg: sm(X, 'seg')}, P = {inv: sm(Y, 'inv'), alc: sm(Y, 'alc'), imp: sm(Y, 'imp'), cli: sm(Y, 'cli'), con: sm(Y, 'con'), seg: sm(Y, 'seg')};
-  const kk = (rot, a, b, txt, md = 0) => mtKpi(rot, ok ? txt : X.includes(false) ? '-' : '...', a, todos ? b : undefined, md);
+  const kk = (rot, a, b, txt, md = 0) => mtKpi(rot, ok ? txt : X.includes(false) ? '-' : gmCarr, a, todos ? b : undefined, md);
   let corpo = `<div class="kpis">${kk('Investido', T.inv, P.inv, mtBrl(T.inv), 2)}${kk('Pessoas alcançadas', T.alc, P.alc, mtFmt(T.alc))}${kk('Cliques no link', T.cli, P.cli, mtFmt(T.cli))}${kk('Custo por clique', mtRz(T.inv, T.cli), mtRz(P.inv, P.cli), T.cli ? mtRs(T.inv / T.cli) : '-', 1)}${kk('Conversas no WhatsApp', T.con, P.con, mtFmt(T.con))}${kk('Custo por conversa', mtRz(T.inv, T.con), mtRz(P.inv, P.con), T.con ? mtRs(T.inv / T.con) : '-', 1)}${kk('Taxa de clique', mtRz(T.cli, T.imp) * 100, mtRz(P.cli, P.imp) * 100, mtNota(mtRz(T.cli, T.imp) * 100) + '%')}${kk('Seguidores pelos anúncios', T.seg, P.seg, mtFmt(T.seg))}</div>`;
   if (sel) {
     const adId = mapa[sel.conta.igId], r = mtrGetDateRange(MT.per), kc = `cp|${adId}|${MT.per}`, cp = mtLe(kc, () => mtrFetchCampaigns(adId, getSpToken(), r.since, r.until));
@@ -221,7 +221,7 @@ function mtVGoogle(ents, sel) {
   const ks = L.map(e => { const k = `gn|${gmId(e.loc)}|${N}`; mtLe(k, () => gmNumDados(e.loc, desde, ontem).catch(er => { throw new Error(gmbErroNumeros(er, e.loc)); }), false); return k; });
   const V = ks.map(k => { const x = MT.d[k]; if (!mtOk(x)) return null; const fim = gmbUltimoDia(x, ontem), ini = gmbMaisDias(fim, 1 - N); return {a: gmbSomar(x, ini, fim), b: gmbSomar(x, gmbMaisDias(ini, -N), gmbMaisDias(ini, -1))}; });
   const tem = V.filter(Boolean), todos = tem.length === L.length, t = (k, w) => tem.reduce((s, y) => s + y[w][k], 0);
-  const kg = (rot, k) => mtKpi(rot, tem.length ? mtFmt(t(k, 'a')) : ks.some(q => MT.d[q] === false) ? '-' : '...', t(k, 'a'), todos ? t(k, 'b') : undefined);
+  const kg = (rot, k) => mtKpi(rot, tem.length ? mtFmt(t(k, 'a')) : ks.some(q => MT.d[q] === false) ? '-' : gmCarr, t(k, 'a'), todos ? t(k, 'b') : undefined);
   let corpo = `<div class="kpis">${kg('Visualizações do perfil', 'views')}${kg('Ligações', 'callClicks')}${kg('Pedidos de rota', 'directionRequests')}${kg('Cliques no site', 'websiteClicks')}</div>`;
   if (sel) corpo += `<div class="card"><div class="ch"><h3>Evolução da nota</h3><a class="u" href="#google-${esc(gmId(sel.loc))}">Abrir o perfil no Google</a></div>${gmGrafNota(sel.loc)}</div>`;
   else corpo += `<div><div class="sep"><b>Por perfil</b><span>últimos ${N} dias</span></div><div class="cls">${L.map((e, i) => { const r = gmRes(e.loc), y = V[i];
