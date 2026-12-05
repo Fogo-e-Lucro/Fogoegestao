@@ -142,11 +142,13 @@ CH.tc = v => { S.tc = v; refaz(); };
 CH.td = v => { S.td = v; refaz(); };
 A.task = v => { if (!location.hash.startsWith('#tarefas')) go('#tarefas'); abreTarefa(v); };
 
-/* concluir e reabrir sem abrir a janela: vai pro primeiro status fechado, ou volta pro primeiro pendente */
+/* concluir e reabrir sem abrir a janela, igual ao app de hoje: concluir pede cliente (menos em lista sem cliente) */
 A.tck = v => {
   const t = pjAllTasks.find(x => x.id === v); if (!t) return;
-  const fica = !pjIsDone(t), ss = stsLista(t.listId), s = fica ? ss.find(x => pjStatusBucket(x) === 'closed') : ss.find(x => pjStatusBucket(x) === 'pending') || ss[0];
-  if (!s) return toast('Essa lista não tem a etapa de concluído.');
+  const fica = !pjIsDone(t);
+  if (fica && !(listaDe(t.listId)?.noClient || String(pjResolveTaskClient(t) || '').trim())) { toast('Escolha um cliente antes de concluir a tarefa.'); return abreTarefa(v); }
+  const ss = stsLista(t.listId), s = fica ? ss.find(x => pjStatusBucket(x) === 'closed') || ss[ss.length - 1] : ss.find(x => pjStatusBucket(x) === 'pending') || ss.find(x => pjStatusBucket(x) !== 'closed') || ss[0];
+  if (!s) return;
   const ord = [...sec('tarefas').querySelectorAll('[data-a="tck"]')].map(b => b.dataset.v), p = ord.indexOf(v);
   pjUpdateTask(v, {statusId: s.id}); refaz();
   const g = $('#gav');
@@ -184,6 +186,7 @@ A.novaT = () => {
 SUB.novaT = fd => {
   const titulo = String(fd.get('t') || '').trim(), lid = fd.get('l'), l = listaDe(lid); if (!titulo || !l) return;
   const ss = stsLista(lid), st = ss.find(s => pjStatusBucket(s) === 'pending') || ss[0], c = cliPorId(fd.get('c')), q = fd.get('q');
+  if (!c && !l.noClient) return toast('Essa lista pede cliente. Escolha um antes de criar.');
   /* o pjQuickCreateTask abre a janela sozinho, antes de gravar: seguro a abertura, pego o id e preencho */
   _criando = true; try { pjQuickCreateTask(lid, st.id)?.catch?.(() => {}); } finally { _criando = false; }
   const id = pjCurrentTaskId; pjCurrentTaskId = null;
