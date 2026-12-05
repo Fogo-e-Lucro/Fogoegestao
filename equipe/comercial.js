@@ -167,7 +167,7 @@ ${CM.cv === 'lista' ? `<select class="slc" id="cm-etp" data-ch="cmetp" aria-labe
 <p id="cm-err" role="alert"></p><button class="bt pri w" type="submit">Entrar</button></form></div>`;
   } else if (CM.st === 'erro') {
     s.innerHTML = `${topo}<div class="cmlg"><h3>O Comercial não respondeu</h3><p class="meta">O banco do Comercial não abriu agora. Confira a internet e tente de novo.</p><button class="bt pri w" data-a="cmtent">Tentar de novo</button></div>`;
-  } else s.innerHTML = `${topo}<p class="vz">Carregando.</p>`;
+  } else s.innerHTML = `${topo}<p class="vz spn">Carregando.</p>`;
 }
 R.comercial = () => {
   if (CM.st === 'ini') cmIni();

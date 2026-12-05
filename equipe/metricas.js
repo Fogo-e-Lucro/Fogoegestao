@@ -106,7 +106,7 @@ const mtCard = (cor, ico, t, p, bt) => `<div class="card gcx"><span class="ajc" 
 /* aviso do que ainda está chegando e do que falhou, com "Tentar de novo" */
 function mtPend(ks, onde) {
   const xs = ks.map(k => MT.d[k]), pend = xs.filter(x => x === null || x === undefined).length, fal = ks.find(k => MT.d[k] === false);
-  return (pend ? `<p class="fnota">Buscando os números ${onde} (${ks.length - pend} de ${ks.length}).</p>` : '')
+  return (pend ? `<p class="fnota spn">Buscando os números ${onde} (${ks.length - pend} de ${ks.length}).</p>` : '')
     + (fal ? `<p class="fnota">${esc(MT.d[fal + 'E'])} <button class="u" data-a="mttent">Tentar de novo</button></p>` : '');
 }
 
@@ -156,7 +156,7 @@ function mtVIg(ents, sel) {
     const r = mtrGetDateRange(MT.per), kpo = `po|${sel.conta.igId}|${MT.per}`, po = mtLe(kpo, () => mtrFetchPostsAndStories(sel.conta.igId, getSpToken(), r.since, r.until));
     const itens = mtOk(po) ? [...po.posts, ...po.stories].filter(p => p.insights?.reach != null) : [];
     const med = Object.keys(MT_FMT).map(f => { const l = itens.filter(p => mtForma(p) === f); return [f, l.length ? l.reduce((s, p) => s + p.insights.reach, 0) / l.length : null]; }).filter(x => x[1] !== null), mx = Math.max(1, ...med.map(x => x[1]));
-    const fm = po === undefined || po === null ? '<p class="vz">Buscando os posts.</p>' : po === false ? `<p class="vz">${esc(MT.d[kpo + 'E'])} <button class="u" data-a="mttent">Tentar de novo</button></p>`
+    const fm = po === undefined || po === null ? '<p class="vz spn">Buscando os posts.</p>' : po === false ? `<p class="vz">${esc(MT.d[kpo + 'E'])} <button class="u" data-a="mttent">Tentar de novo</button></p>`
       : med.length ? `<p class="sb">Quanto cada post alcança, em média</p><div class="mfm">${med.map(([f, v]) => `<div><span>${ic(MT_FMT[f][0])}${f}</span><div class="barra"><span style="width:${Math.round(v / mx * 100)}%;--c:${MT_FMT[f][1]}"></span></div><b>${mtFmt(v)}</b></div>`).join('')}</div>` : '<p class="vz">Nenhum post com número nesse período.</p>';
     const top = mtOk(po) ? po.posts.filter(p => p.insights?.reach != null && (p.thumbnail_url || p.media_url)).sort((a, b) => b.insights.reach - a.insights.reach).slice(0, 4) : [];
     corpo += `<div class="mdu">${cg}<div class="card"><div class="ch"><h3>Alcance médio por formato</h3></div>${fm}</div></div>
@@ -181,7 +181,7 @@ function mtAdK(e, adId, ant) {
 /* escolher a conta de anúncios de um Instagram: guarda no navegador, igual ao app de hoje (mtrAdDoIg) */
 function mtEscolhe(e) {
   const k = 'adc', cs = mtLe(k, () => mtrFetchAdAccounts(getSpToken()));
-  if (cs === null || cs === undefined) return '<p class="vz">Buscando as contas de anúncios.</p>';
+  if (cs === null || cs === undefined) return '<p class="vz spn">Buscando as contas de anúncios.</p>';
   if (cs === false) return `<p class="vz">${esc(MT.d[k + 'E'])} <button class="u" data-a="mttent">Tentar de novo</button></p>`;
   return cs.length ? `<select class="slc" data-ch="mtad" data-ig="${esc(e.conta.igId)}" aria-label="Conta de anúncios"><option value="">Escolher a conta de anúncios</option>${opts(cs.map(a => [a.id, a.name]), mtrPorIg('mtrAdDoIg')[e.conta.igId])}</select>`
     : '<p class="vz">A conta da Meta conectada não tem conta de anúncios ativa.</p>';
@@ -201,7 +201,7 @@ function mtVAds(ents, sel) {
     const adId = mapa[sel.conta.igId], r = mtrGetDateRange(MT.per), kc = `cp|${adId}|${MT.per}`, cp = mtLe(kc, () => mtrFetchCampaigns(adId, getSpToken(), r.since, r.until));
     // ponytail: mostra as 10 campanhas que mais gastaram; o app de hoje lista até 50 e deixa fixar, filtrar e abrir cada uma
     const ls = mtOk(cp) ? cp.filter(c => c.insights || c.effective_status === 'ACTIVE').sort((a, b) => (+b.insights?.spend || 0) - (+a.insights?.spend || 0)).slice(0, 10) : [];
-    corpo += `<div><div class="sep"><b>Campanhas</b><span>últimos ${MT.per} dias</span></div>${MT.esc === sel.conta.igId ? `<div class="card gcx"><div><h3>Conta de anúncios</h3><p>Escolha qual conta de anúncios é de ${esc(sel.nome)}.</p></div>${mtEscolhe(sel)}</div>` : ''}${cp === undefined || cp === null ? '<p class="vz">Buscando as campanhas.</p>' : cp === false ? `<p class="vz">${esc(MT.d[kc + 'E'])} <button class="u" data-a="mttent">Tentar de novo</button></p>`
+    corpo += `<div><div class="sep"><b>Campanhas</b><span>últimos ${MT.per} dias</span></div>${MT.esc === sel.conta.igId ? `<div class="card gcx"><div><h3>Conta de anúncios</h3><p>Escolha qual conta de anúncios é de ${esc(sel.nome)}.</p></div>${mtEscolhe(sel)}</div>` : ''}${cp === undefined || cp === null ? '<p class="vz spn">Buscando as campanhas.</p>' : cp === false ? `<p class="vz">${esc(MT.d[kc + 'E'])} <button class="u" data-a="mttent">Tentar de novo</button></p>`
       : ls.length ? `<div class="cls">${ls.map(c => { const n = c.insights ? mtAdN(c.insights) : {inv: 0, con: 0, seg: 0, cli: 0}, [i, cor] = mtObj(c.objective || ''), at = c.effective_status === 'ACTIVE', q = n.con ? ['Conversas', n.con] : n.seg ? ['Seguidores', n.seg] : ['Cliques no link', n.cli];
         return `<div class="clr"><span class="ajc" style="--c:${cor}">${ic(i)}</span><div class="c2"><b>${esc(c.name)}</b><p><i class="dot" style="--e:${at ? '#15803d' : '#86868b'}"></i>${at ? 'Ativa' : 'Pausada'}</p></div><div class="c3"><small>Investido</small><span class="num">${mtBrl(n.inv)}</span></div><div class="c4"><small>${q[0]}</small><span class="num">${mtFmt(q[1])}</span>${q[1] ? `<small>${mtRs(n.inv / q[1])} cada</small>` : ''}</div><span></span></div>`; }).join('')}</div>` : '<p class="vz">Nenhuma campanha com gasto nesse período.</p>'}
 <p class="fnota"><button class="u" data-a="mads" data-v="${esc(sel.conta.igId)}">Trocar a conta de anúncios</button></p></div>`;
@@ -231,11 +231,11 @@ function mtVGoogle(ents, sel) {
 
 /* ---------- a tela ---------- */
 function mtConexao(g, tok) {
-  if (g) return GM.st !== false ? '<p class="vz">Buscando os perfis da conta Google.</p>'
+  if (g) return GM.st !== false ? '<p class="vz spn">Buscando os perfis da conta Google.</p>'
     : mtCard('#2563eb', 'google-logo', 'Conta Google', GM.erro || 'Conecte a conta Google que administra os perfis.', `<button class="bt sec" data-a="mtatu">${ic('arrows-clockwise')}Tentar de novo</button><button class="bt pri" data-a="gconectar">${ic('plug')}Conectar conta Google</button>`);
   const bt = `<button class="bt pri" data-a="mtlogin"${MT.logando ? ' disabled' : ''}>${ic('plug')}${MT.logando ? 'Conectando' : tok ? 'Conectar de novo' : 'Conectar com a Meta'}</button>`;
   if (!tok) return mtCard('#2563eb', 'instagram-logo', 'Conta da Meta', MT.aviso || 'Conecte a conta da Meta que administra as páginas e os anúncios dos clientes. Cada pessoa conecta uma vez em cada navegador.', bt);
-  return MT.st !== false ? '<p class="vz">Buscando as contas do Instagram.</p>'
+  return MT.st !== false ? '<p class="vz spn">Buscando as contas do Instagram.</p>'
     : mtCard('#2563eb', 'instagram-logo', 'Conta da Meta', MT.erro, `<button class="bt sec" data-a="mttent">${ic('arrows-clockwise')}Tentar de novo</button>${bt}`);
 }
 

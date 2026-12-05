@@ -94,7 +94,7 @@ R.ajustes = () => {
   ajRevLe();
   const eu = meuUid(), tot = _bdClientes.length, sp = arvore().filter(n => n.nivel === 1), pes = eqLista();
   const rev = Array.isArray(ajRevLig) ? pes.map(m => { const u = eqUid(m); return `<div class="ajl"><div><b>Revisar sozinho as tarefas de ${esc(primeiro(u))}</b></div><input type="checkbox" class="sw" data-ch="ajRev" value="${esc(u)}" aria-label="Revisão automática de ${esc(m.name || 'Sem nome')}"${ajRevLig.includes(u) ? ' checked' : ''}></div>`; }).join('')
-    : `<p class="vz">${ajRevLig === false ? 'Não consegui ler a revisão automática.' : 'Lendo a configuração do Max.'}</p>`;
+    : (ajRevLig === false ? '<p class="vz">Não consegui ler a revisão automática.</p>' : '<p class="vz spn">Lendo a configuração do Max.</p>');
   sec('ajustes').innerHTML = `<div class="topo"><div><h2>Ajustes</h2><p>Só o que muda o dia a dia.</p></div></div>
 <div class="ajg">
 <div class="card"><div class="ch"><h3>Seu perfil</h3></div><div class="ajp">${pa(eu, 56)}<div><b>${esc(nomeM(eu))}</b><small>${userIsAdmin() ? 'Administrador' : 'Equipe'}</small></div></div></div>

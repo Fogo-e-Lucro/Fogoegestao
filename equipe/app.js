@@ -50,7 +50,7 @@ const avC = (c, s = 32) => { const f = c?.logoDataUrl || c?.logoUrl || c?.fotoUr
 
 /* aviso curto e showToast (o dados.js chama showToast com e sem emoji) */
 let tt;
-function toast(m, ms = 2600, k = '') { const t = $('#toast'); t.textContent = m; t.dataset.k = k; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, ms); }
+function toast(m, ms = 2600, k = '') { const t = $('#toast'); t.textContent = m; t.dataset.k = k; t.classList.remove('sai'); t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.classList.add('sai'); tt = setTimeout(() => { t.hidden = true; t.classList.remove('sai'); }, 180); }, ms); }
 function showToast(a, b, c, d) { const T = ['success','error','warn','info']; let k = '', m = a, ms = 2600;
   if (T.includes(a)) { k = a; m = c ?? b; ms = d || (a === 'error' ? 5000 : 2600); } else if (T.includes(b) || b === 'ok') { k = b === 'ok' ? 'success' : b; ms = c || 2600; }
   m = limpa(m); if (m) toast(m, ms, k); }
@@ -135,7 +135,7 @@ function redesenha() {
   if (document.body.dataset.auth !== 'dentro' || _arrastando || !R[v]) return;
   const s = sec(v), f = document.activeElement;
   if (f?.tagName === 'SELECT' && s?.contains(f)) f.addEventListener('blur', pjScheduleRender, {once: true}); // não fecha o select aberto
-  else mantemFoco(s, () => R[v](S.rotaArg));
+  else { mantemFoco(s, () => R[v](S.rotaArg)); contaNum(s); }
   const g = $('#gav'); if (!g.hidden && g.dataset.t) tarefaParcial();
   pjUpdateNotifBell();
 }
@@ -152,7 +152,41 @@ function rota() {
   document.querySelectorAll('[data-view]').forEach(s => { s.hidden = s.dataset.view !== v; });
   document.querySelectorAll('[data-r]').forEach(a => { const on = a.dataset.r === v; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (!v) return toast('Você ainda não tem acesso a nenhuma tela. Fale com o administrador.', 5000);
-  scrollTo(0, 0); R[v](S.rotaArg);
+  scrollTo(0, 0); R[v](S.rotaArg); contados = new Set(); vemTela(sec(v)); contaNum(sec(v));
+}
+
+/* movimento: nada roda com "reduzir movimento" ligado */
+const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+addEventListener('touchstart', () => {}, {passive: true}); // :active no iPhone
+/* entrada da tela: só na troca de rota. Web Animations: o redesenho troca os elementos e a animação some junto, sem repetir */
+const VEM_G = '.bento,.vit,.eq,.ajg,.kpis,.ple,.two,.grid3,.gpf,.mtop,.pgb,.pl';
+const vemL = (p, l) => { for (const c of p.children) c.matches(VEM_G) ? vemL(c, l) : l.push(c); return l; };
+function vemTela(s) {
+  if (!s || calmo()) return;
+  vemL(s, []).filter(el => el.getBoundingClientRect().top < innerHeight)
+    .forEach((el, i) => el.animate([{opacity: 0, transform: 'translateY(12px)'}, {opacity: 1, transform: 'none'}], {duration: 320, delay: Math.min(i, 8) * 40, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'backwards'}));
+}
+/* números contando: a primeira vez que cada número aparece depois de abrir a tela (vale pro que chega depois do Google e da Meta) */
+let contados = new Set();
+function contaNum(s) {
+  if (!s || calmo()) return;
+  const v = document.body.dataset.v;
+  s.querySelectorAll('.kpi b, .ch .n').forEach((el, i) => {
+    const k = v + i, tx = el.textContent, m = el.childNodes.length === 1 && el.firstChild.nodeType === 3 && !/[:\/]/.test(tx) && tx.match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?/);
+    if (!m || contados.has(k)) return; contados.add(k);
+    const fim = +(m[1].replace(/\./g, '') + '.' + (m[2] || '0')), d = m[2] ? m[2].length : 0, a = tx.slice(0, m.index), b = tx.slice(m.index + m[0].length);
+    if (fim <= 1) return;
+    const t0 = performance.now(), passo = t => { if (!el.isConnected) return; const p = Math.min(1, (t - t0) / 600), e = 1 - (1 - p) ** 3;
+      el.textContent = p < 1 ? a + (fim * e).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d}) + b : tx; if (p < 1) requestAnimationFrame(passo); };
+    requestAnimationFrame(passo);
+  });
+}
+/* fechar a janela: um clone sai animado por cima e a janela de verdade some na hora, porque o resto do código lê #gav.hidden logo depois */
+function fantasma(g) {
+  const c = g.cloneNode(true), v = document.createElement('div');
+  c.removeAttribute('id'); c.querySelectorAll('video,audio,iframe').forEach(n => n.remove());
+  c.inert = true; c.setAttribute('aria-hidden', 'true'); c.classList.add('sai'); v.className = 'veu sai';
+  document.body.append(v, c); setTimeout(() => { c.remove(); v.remove(); }, 220);
 }
 function applyTabVisibility() {
   document.querySelectorAll('[data-r]').forEach(a => { a.hidden = !pode(a.dataset.r); });
@@ -171,7 +205,7 @@ A.pop = v => { const p = $('#p-' + v), abrir = p.hidden; fechaPops(); p.hidden =
   if (abrir && v === 'busca') { const i = p.querySelector('input'); i.value = ''; $('#br').innerHTML = ''; i.focus(); } };
 function fechaPops() { document.querySelectorAll('.pop').forEach(p => { p.hidden = true; }); pjNotifPanelOpen = false; }
 function abre(html, foco = true, cls = '') { const g = $('#gav'); if (g.hidden) { volta = document.activeElement; if (!history.state?.gav) try { history.pushState({gav: 1}, ''); } catch (e) {} } g.className = 'gav' + (cls ? ' ' + cls : ''); g.innerHTML = html; g.hidden = false; $('#veu').hidden = false; delete g.dataset.t; delete g.dataset.l; if (foco) { const b = g.querySelector('[data-a="fecha"]'); if (b) b.focus({preventScroll: true}); } }
-function fecha(semVoltar) { const g = $('#gav'), aberta = !g.hidden, t = g.dataset.t; g.hidden = true; $('#veu').hidden = true;
+function fecha(semVoltar) { const g = $('#gav'), aberta = !g.hidden, t = g.dataset.t; if (aberta && !calmo()) fantasma(g); g.hidden = true; $('#veu').hidden = true;
   if (t) { salvaTextosT(); limpaTarefa(); }
   delete g.dataset.t; delete g.dataset.l;
   if (volta && volta.isConnected) volta.focus(); volta = null;

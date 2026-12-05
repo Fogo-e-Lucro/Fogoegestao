@@ -98,7 +98,7 @@ function cardT(t) {
 const refaz = () => mantemFoco(sec('tarefas'), rTarefas);
 function rTarefas() {
   const el = sec('tarefas');
-  if (!pjSpaces.length) { el.innerHTML = '<div class="tcol"><div class="tg"><p class="vz tvz">Carregando as listas</p></div></div>'; return; }
+  if (!pjSpaces.length) { el.innerHTML = '<div class="tcol"><div class="tg"><p class="vz tvz spn">Carregando as listas</p></div></div>'; return; }
   const nos = arvore();
   if (!nos.length) { el.innerHTML = '<div class="tcol"><div class="tg"><p class="vz tvz">Nenhuma lista liberada pra você.</p></div></div>'; return; }
   const todas = visiveis(nos), mapa = new Map(nos.map(n => [n.k, n])), eu = meuUid();

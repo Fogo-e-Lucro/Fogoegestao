@@ -174,7 +174,7 @@ function gmTopo(sub) {
 }
 
 function gmConexao() {
-  if (GM.st !== false) return `<div class="topo"><div><h2>Perfil no Google</h2><p>Buscando os perfis da conta Google</p></div></div><p class="vz">Carregando.</p>`;
+  if (GM.st !== false) return `<div class="topo"><div><h2>Perfil no Google</h2><p>Buscando os perfis da conta Google</p></div></div><p class="vz spn">Carregando.</p>`;
   return `<div class="topo"><div><h2>Perfil no Google</h2><p>Avaliações, posts e números dos perfis dos clientes</p></div></div>
 <div class="card gcx"><span class="ajc" style="--c:#2563eb">${ic('google-logo')}</span><div><h3>Conta Google</h3><p>${esc(GM.erro || 'Conecte a conta Google que administra os perfis.')}</p></div><button class="bt sec" data-a="gatu">${ic('arrows-clockwise')}Tentar de novo</button><button class="bt pri" data-a="gconectar">${ic('plug')}Conectar conta Google</button></div>`;
 }
@@ -259,7 +259,7 @@ ${rep ? `<div class="rr"><b>Sua resposta</b>${esc(rep)}</div>` : ''}
 
 function gmAval(l, d) {
   const id = gmId(l);
-  if (d.rv === undefined || d.rv === null) return '<p class="vz">Carregando as avaliações no Google.</p>';
+  if (d.rv === undefined || d.rv === null) return '<p class="vz spn">Carregando as avaliações no Google.</p>';
   if (d.rv === false) return `<p class="vz">${esc(d.rvE || 'As avaliações não vieram.')}</p><button class="bt sec" data-a="gtent" data-v="${esc(id)}">${ic('arrows-clockwise')}Tentar de novo</button>`;
   const rv = d.rv, lista = gmFiltra(rv, S.gf), n = d.mais || 10, nt = l._nota?.total;
   const chips = GM_FILTROS.map(([k, t]) => `<button class="chip ${S.gf === k ? 'on' : ''}" data-a="gf" data-v="${k}">${t}<span class="q">${gmFiltra(rv, k).length}</span></button>`).join('');
@@ -350,7 +350,7 @@ function gmPostsAba(l, d) {
     gmbApi(`${gmbV4(l)}/localPosts?pageSize=100`).then(x => (x.localPosts || []).slice().sort((a, b) => String(b.createTime).localeCompare(String(a.createTime)))),
     _db.collection('gmb_posts_agendados').where('loc', '==', l.name).get()
       .then(s => s.docs.map(x => ({...x.data(), id: x.id, quando: x.get('quando')?.toDate()})).sort((a, b) => (a.quando || 0) - (b.quando || 0))).catch(() => null)]));
-  if (d.ps === undefined || d.ps === null) return '<p class="vz">Carregando os posts no Google.</p>';
+  if (d.ps === undefined || d.ps === null) return '<p class="vz spn">Carregando os posts no Google.</p>';
   if (d.ps === false) return `<p class="vz">${esc(d.psE || 'Os posts não vieram.')}</p><button class="bt sec" data-a="gtentP" data-v="${esc(id)}">${ic('arrows-clockwise')}Tentar de novo</button>`;
   const [pub, ag] = d.ps;
   return `${ag === null ? '<p class="fnota">Os posts agendados não vieram agora. Toque em Atualizar pra tentar de novo.</p>' : ag.length
@@ -656,7 +656,7 @@ function gmNum(l, d) {
   const chips = `<div class="segs gsg">${GM_PER.map(n => `<button class="chip${n === N ? ' on' : ''}" aria-pressed="${n === N}" data-a="gper" data-v="${n}">${n} dias</button>`).join('')}</div>`;
   const nota = c => `<div class="card${c}"><div class="ch"><h3>Evolução da nota</h3></div>${gmGrafNota(l)}</div>`;
   const x = d[kn];
-  if (x === undefined || x === null) return `${chips}<p class="vz">Buscando os números no Google.</p><div class="gpf">${nota(' full')}</div>`;
+  if (x === undefined || x === null) return `${chips}<p class="vz spn">Buscando os números no Google.</p><div class="gpf">${nota(' full')}</div>`;
   if (x === false) return `${chips}<p class="vz">Os números não vieram. ${esc(d[kn + 'E'])} <button class="u" data-a="gtentN" data-v="${N}">Tentar de novo</button></p><div class="gpf">${nota(' full')}</div>`;
   if (!Object.keys(x).length) return `${chips}<p class="vz">Sem números no Google pra este perfil desde ${gmbDiaMes(desde)}.</p><div class="gpf">${nota(' full')}</div>`;
 
@@ -680,7 +680,7 @@ ${a.views ? `<p class="fnota" style="margin-top:12px">Onde viram: pesquisa do Go
   const fm = gmMes(1), im = N > 31 ? gmMes(3) : fm, quando = im === fm ? `em ${fm.nome}` : `de ${im.nome} a ${fm.nome}`;
   gmLe(d, kt, () => gmNumTermos(l, im, fm).catch(e => { throw new Error(gmbErroNumeros(e, l)); }));
   const t = d[kt];
-  const termos = t === undefined || t === null ? '<p class="vz">Buscando no Google.</p>'
+  const termos = t === undefined || t === null ? '<p class="vz spn">Buscando no Google.</p>'
     : t === false ? `<p class="vz">As buscas ${quando} não vieram. ${esc(d[kt + 'E'])} <button class="u" data-a="gtentN" data-v="${N}">Tentar de novo</button></p>`
     : t.length ? `<dl class="hor">${t.map(([k, n, menos]) => `<dt>${esc(k)}</dt><dd>${menos ? 'menos de ' : ''}${gmbNumFmt(n)}</dd>`).join('')}</dl>`
     : `<p class="vz">O Google não registrou buscas que mostraram o perfil ${quando}.</p>`;
@@ -694,7 +694,7 @@ A.gtentN = n => { const d = gmD(GM.cur); for (const p of ['n', 't']) { delete d[
 
 /* ---------- Perfil: horário, botões, cardápio e fotos ----------
    Cada cartão lê o que precisa só quando a aba abre (gmLe) e grava com a mesma chamada do app de hoje. */
-const gmPend = (d, k, o) => d[k] === undefined || d[k] === null ? `<p class="vz">Buscando ${o} no Google.</p>`
+const gmPend = (d, k, o) => d[k] === undefined || d[k] === null ? `<p class="vz spn">Buscando ${o} no Google.</p>`
   : d[k] === false ? `<p class="vz">${esc(d[k + 'E'])} <button class="u" data-a="gtentL" data-v="${k}">Tentar de novo</button></p>` : '';
 A.gtentL = k => { const d = gmD(GM.cur); delete d[k]; delete d[k + 'E']; pjScheduleRender(); };
 const gmIx = v => String(v ?? '').split(',').filter(x => x !== '').map(Number);
