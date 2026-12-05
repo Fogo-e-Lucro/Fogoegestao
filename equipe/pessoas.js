@@ -4,7 +4,7 @@
    chaves e botões de reconectar, Avisos (o app não tem preferência de aviso que o servidor leia) e Nova lista. */
 
 const eqUid = m => m.uid || m.id;
-const eqLista = () => pjMembers.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
+const eqLista = () => pjMembers.filter(m => m.email && !m.pending).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
 const eqPapel = m => (eqUid(m) === meuUid() ? userIsAdmin() : m.role === 'admin') ? 'Administrador' : 'Equipe';
 const eqAbrir = (tq, tl = '') => { S.tq = tq; S.tl = tl; S.tc = ''; S.td = ''; go('#tarefas'); };
 
