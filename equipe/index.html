@@ -418,6 +418,14 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.toast{bottom:calc
 .ajp>div{flex:1;min-width:0}
 .ajp b{display:block;font-size:17px;font-weight:600}
 .ajp small{display:block;font-size:14px;color:var(--g1);margin-top:2px}
+/* acessos: a linha da pessoa abre a janela; dentro do formulário o .fm label não pode virar grade */
+button.ajl{width:100%;text-align:left;border-radius:0}
+.acb>i:last-child{color:var(--g2);font-size:16px;transition:transform .2s ease,color .2s ease}
+.acb:hover>i:last-child{transform:translateX(3px);color:var(--ink)}
+.acb:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:10px}
+.fm .ajl{display:flex;align-items:center;gap:12px;cursor:pointer}
+.acg{font-size:13px;font-weight:600;color:var(--g1)}
+.acg+.ajl{border-top:0}
 .mbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .topo>.mbar{margin-left:auto}
 .card .mbar{margin:14px 0 0}
