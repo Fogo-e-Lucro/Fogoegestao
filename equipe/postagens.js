@@ -279,7 +279,8 @@ SUB.pgPost = async fd => {
     for (let i = 1; i < qtd; i++) { const d = new Date(doc.dataPublicacao + 'T12:00:00'); d.setDate(d.getDate() + passo * i); lote.push({...doc, id: pgId(), dataPublicacao: pjDateStr(d), criadoEm: Date.now()}); }
   }
   f.salvando = true;
-  try { await Promise.all(lote.map(p => pjC('posts').doc(p.id).set(p, {merge: true}))); }
+  /* tudo ou nada, como o savePosts do app antigo: falha no meio não deixa metade da repetição gravada */
+  try { const b = _db.batch(); lote.forEach(p => b.set(pjC('posts').doc(p.id), p, {merge: true})); await b.commit(); }
   catch (e) { f.salvando = false; return toast('Não deu pra salvar. Tente de novo.', 5000, 'error'); }
   pgF = null; S.sel = doc.id; fecha();
   toast(lote.length > 1 ? lote.length + ' posts recorrentes criados' : f.modo === 'edita' ? 'Post atualizado' : 'Post salvo no calendário');
