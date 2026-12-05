@@ -110,7 +110,7 @@ function pgPainel(p, x) {
   const sai = n === null ? 'Sem data' : n === 0 ? 'Sai hoje' : n === 1 ? 'Sai amanhã' : n > 1 ? 'Sai em ' + n + ' dias' : 'Dia já passou';
   return `<h3>${esc(pgTit(p))}</h3><p class="sb">${esc(x.nome)}, ${esc(t.n)}${rep ? ', ' + rep : ''}</p>${midia}
 <div class="cel"><div><b>Dia</b><span>${d ? esc(cap(WD[(dia(d).getDay() + 6) % 7]) + ', ' + dataBR(d)) : 'Sem data'}</span></div><div><b>Hora</b><span>${p.horario ? esc(p.horario) : 'a definir'}</span></div><div class="full"><b>Objetivo</b><span>${o ? esc(p.objetivo + ', ' + o.f.toLowerCase()) : 'Não informado'}</span></div></div>
-${bl('Prato ou tema', p.pratoDestaque)}${p.tipo === 'REELS' ? bl('Roteiro', p.script, 'script') : ''}${bl('Legenda', p.legenda, 'legenda')}${bl('Notas internas', p.notasInternas, '', 'só a equipe vê')}${lk}
+${bl('Prato ou tema', p.pratoDestaque)}${p.tipo === 'REELS' ? bl('Roteiro', p.script, 'script') : ''}${bl('Música', p.musica)}${bl('Legenda', p.legenda, 'legenda')}${bl('Notas internas', p.notasInternas, '', 'só a equipe vê')}${lk}
 <button type="button" class="reserva" data-a="pgEdit" data-v="${id}">Editar postagem</button>
 <div class="pg-acoes"><button type="button" class="bt sec" data-a="pgDup" data-v="${id}">${ic('copy')}Duplicar</button><button type="button" class="bt sec" data-a="pgDel" data-v="${id}">${ic('trash')}Apagar</button></div>
 <div class="tot${n !== null && n < 0 ? ' ruim' : ''}"><span>${sai}</span><span>${d ? esc(dataBR(d) + (p.horario ? ', ' + p.horario : '')) : ''}</span></div>`;
@@ -183,7 +183,7 @@ A.pgDesfaz = () => {
 };
 
 /* formulário */
-const pgDeP = p => ({id: p.id, orig: p, cli: p.restaurante || '', tipo: p.tipo, obj: p.objetivo || '', data: pgData(p), hora: p.horario || '', prato: p.pratoDestaque || '', gancho: p.gancho || '', script: p.script || '', legenda: p.legenda || '', link: p.link || '', notas: p.notasInternas || '', imgs: pgMid(p), rep: '', qtd: 4});
+const pgDeP = p => ({id: p.id, orig: p, cli: p.restaurante || '', tipo: p.tipo, obj: p.objetivo || '', data: pgData(p), hora: p.horario || '', prato: p.pratoDestaque || '', gancho: p.gancho || '', script: p.script || '', legenda: p.legenda || '', link: p.link || '', notas: p.notasInternas || '', musica: p.musica || '', imgs: pgMid(p), rep: '', qtd: 4});
 const pgObjInfo = v => { const o = PG_OBJ[v]; return o ? `<b>${esc(o.f)}</b><p>${esc(o.h)}</p><span>Aqui entram</span><ul>${o.e.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : '<p>Escolha o objetivo pra ver o que entra em cada um.</p>'; };
 const pgMidHtml = f => f.imgs.map((u, i) => typeof u === 'string'
   ? `<li class="pg-mi"><span class="pg-mt">${pgMed(u)}</span><span class="pg-mn">${pgVideo(u) ? 'Vídeo' : 'Imagem'} ${i + 1}</span><button type="button" class="ib" data-a="pgRmMid" data-v="${i}" aria-label="Tirar a mídia ${i + 1}">${ic('x')}</button></li>`
@@ -205,6 +205,7 @@ function pgFormHtml(f) {
 <label>${opc('Prato ou tema', 'opcional')}<input name="pr" value="${esc(f.prato)}" placeholder="Ex: burrata da casa, rodízio de terça"></label>
 <label>Gancho<input name="g" value="${esc(f.gancho)}" placeholder="Frase que prende em 2 segundos" required></label>
 <label id="pg-lbsc"${tp === 'REELS' ? '' : ' hidden'}>Roteiro do vídeo<textarea name="sc" placeholder="Cenas, falas, cortes">${esc(f.script)}</textarea></label>
+<label>${opc('Música', 'opcional')}<input name="mu" value="${esc(f.musica)}" placeholder="Nome da música ou do áudio"></label>
 <label><span id="pg-lbleg">${PG_T[tp].l}</span><textarea name="lg" rows="6" maxlength="2200" data-in="pgleg" placeholder="Escreva a legenda como você fala com o cliente" required>${esc(f.legenda)}</textarea><span class="pg-cnt"><em id="pg-n">${f.legenda.length}/2200</em><button type="button" class="u" data-a="pgCopiaF">Copiar</button></span></label>
 <label>${opc('Link de referência', 'opcional')}<input name="lk" value="${esc(f.link)}" placeholder="Cole o Reels de referência, artigo, TikTok"></label>
 <label>${opc('Notas internas', 'só a equipe vê')}<textarea name="nt" placeholder="Anotações que não vão pro post">${esc(f.notas)}</textarea></label>
@@ -220,7 +221,7 @@ function pgAbre(f) {
 }
 A.novoPost = k => {
   const x = k ? pgIdx().porK.get(k) : null;
-  pgAbre({modo: 'novo', id: pgId(), orig: null, cli: x ? x.nome : '', tipo: 'REELS', obj: '', data: hojeStr(), hora: '18:00', prato: '', gancho: '', script: '', legenda: '', link: '', notas: '', imgs: [], rep: '', qtd: 4});
+  pgAbre({modo: 'novo', id: pgId(), orig: null, cli: x ? x.nome : '', tipo: 'REELS', obj: '', data: hojeStr(), hora: '18:00', prato: '', gancho: '', script: '', legenda: '', link: '', notas: '', musica: '', imgs: [], rep: '', qtd: 4});
 };
 A.pgEdit = id => { const p = posts.find(x => x.id === id); if (p) pgAbre({...pgDeP(p), modo: 'edita'}); };
 A.pgDup = id => { const p = posts.find(x => x.id === id); if (!p) return; pgAbre({...pgDeP(p), modo: 'dup', orig: null, id: pgId(), data: '', hora: ''}); toast('Post duplicado. Escolha o dia e salve.'); };
@@ -272,7 +273,7 @@ SUB.pgPost = async fd => {
   const x = pgIdx().l.find(y => norm(y.nome) === norm(s('c')));
   if (!x) return toast('Escolha um cliente da lista.');
   const o = f.orig || {}, imgs = f.imgs.filter(u => !u.startsWith('blob:'));
-  const doc = {...o, id: f.id, restaurante: x.nome, tipo, objetivo: obj, dataPublicacao: s('d'), horario: s('h') || null, pratoDestaque: s('pr') || null, gancho: s('g'), script: tipo === 'REELS' ? s('sc') || null : null, legenda: s('lg'), notasInternas: s('nt') || null, link: s('lk') || null, imagens: imgs.length ? imgs : null, criadoEm: o.criadoEm || Date.now()};
+  const doc = {...o, id: f.id, restaurante: x.nome, tipo, objetivo: obj, dataPublicacao: s('d'), horario: s('h') || null, pratoDestaque: s('pr') || null, gancho: s('g'), script: tipo === 'REELS' ? s('sc') || null : null, legenda: s('lg'), notasInternas: s('nt') || null, musica: s('mu') || null, link: s('lk') || null, imagens: imgs.length ? imgs : null, criadoEm: o.criadoEm || Date.now()};
   const rep = f.modo === 'edita' ? '' : s('rep'), passo = {semanal: 7, quinzenal: 14, mensal: 30}[rep], lote = [doc];
   if (passo) {
     const qtd = Math.min(52, Math.max(1, parseInt(s('qtd'), 10) || 4)); doc.recorrente = rep; doc.recGrupoId = pgId();
