@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Fogo & Gestão: sistema integrado de gestão de publicidade</title>
-<link rel="stylesheet" href="styles.css?v=3.71.50">
+<link rel="stylesheet" href="styles.css?v=3.71.51">
 <!-- Inline kill-switch para a barra global Cliente (caso CSS antigo esteja em cache) -->
 <style id="killRestBar">.rest-bar,#restBar{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important;}</style>
 <!-- PWA -->
@@ -29628,7 +29628,7 @@ async function pjCommentPaste(ev) {
     // Passa direto pro pjCommentFileChosen via event mock — mais robusto que mexer no input.files
     await pjCommentFileChosen({ target: { files: [named], value: '' } });
     // Se chegou aqui sem erro, o upload completou e pjPendingAttachment foi setado
-    if (window.pjPendingAttachment) {
+    if (pjPendingAttachment) {
       if (typeof showToast === 'function') showToast('success', '✅', 'Print anexado. Clica em Enviar.');
     } else {
       if (typeof showToast === 'function') showToast('warn', '⚠️', 'Print não foi anexado. Verifique o Console (F12) ou tente o botão 📎.');
@@ -29689,6 +29689,7 @@ let pjPendingAttachment = null;
 async function pjCommentFileChosen(ev) {
   const file = ev.target.files?.[0];
   if (!file) return;
+  const isImg = /^image\//.test(file.type || '');
   // Sem compressão — sobe ORIGINAL pra preservar qualidade pra social media
   let url = null;
   const taskFolder = pjCurrentTaskId ? `comment_attachments/${pjCurrentTaskId}` : `comment_attachments/_general`;

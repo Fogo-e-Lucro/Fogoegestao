@@ -2,7 +2,7 @@
 // V2: cache app-shell para modo offline. Mutations Firestore são tratadas
 // pela própria persistência IndexedDB do Firestore (queue automática).
 // Bump cache version cada vez que mudar lógica:
-const SW_VERSION = 'fg-v3.71.50';
+const SW_VERSION = 'fg-v3.71.51';
 const SHELL_CACHE = `fg-shell-${SW_VERSION}`;
 const RUNTIME_CACHE = `fg-runtime-${SW_VERSION}`;
 
@@ -49,6 +49,9 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  // App novo da equipe (/equipe/): o SW do app antigo não serve nem guarda nada dele.
+  if (url.origin === location.origin && /^\/equipe(\/|$)/.test(url.pathname)) return;
 
   // Não interceptar APIs / SDKs externos — deixa o Firestore offline lidar.
   const passthrough = [
