@@ -1,5 +1,6 @@
-/* Equipe e Ajustes. Lê só o que o app já carregou e faz uma gravação só: a revisão automática do Max
-   (app_config/revisor, os mesmos campos do app antigo, com merge).
+/* Equipe e Ajustes. Lê só o que o app já carregou e faz duas gravações: a revisão automática do Max
+   (app_config/revisor, os mesmos campos do app antigo, com merge) e os acessos de cada pessoa
+   (app_members e config/permissions, num lote só, só administrador).
    Fora de propósito: e-mail, WhatsApp e senha temporária de ninguém, Convidar, Remover pessoa, Trocar foto,
    chaves e botões de reconectar, Avisos (o app não tem preferência de aviso que o servidor leia) e Nova lista. */
 

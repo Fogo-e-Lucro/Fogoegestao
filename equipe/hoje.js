@@ -20,9 +20,9 @@ function hjMax() {
   return {fila, l: l.sort((a, b) => pjRevMs(b.p.criadoEm) - pjRevMs(a.p.criadoEm))};
 }
 
-/* clientes que postaram nos últimos 45 dias e não têm nada marcado até domingo */
-function hjSemPost(ix) {
-  const h = hojeStr(), fim = semanaDia(6), d = dia(h); d.setDate(d.getDate() - 45); const lim = pjDateStr(d);
+/* clientes que postaram nos últimos 45 dias e não têm nada marcado até domingo (ou até o fim pedido) */
+function hjSemPost(ix, fim = semanaDia(6)) {
+  const h = hojeStr(), d = dia(h); d.setDate(d.getDate() - 45); const lim = pjDateStr(d);
   return ix.l.map(x => ({x, ult: x.ps.filter(p => pgData(p) < h && pgData(p) >= lim).pop()}))
     .filter(o => o.ult && !o.x.ps.some(p => pgData(p) >= h && pgData(p) <= fim))
     .sort((a, b) => pgData(a.ult).localeCompare(pgData(b.ult)));
@@ -66,4 +66,4 @@ ${hjClientes(ix)}
 </div>`;
 };
 
-A.hjSemana = () => { S.cat = 'semana'; go('#postagens'); };
+A.hjSemana = () => { pgV = 'oper'; go('#postagens'); };
