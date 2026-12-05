@@ -1,0 +1,368 @@
+/* F&G novo: tela de Tarefas e janela da tarefa.
+   Os dados e as gravações vêm do dados.js (pjUpdateTask, pjQuickCreateTask...); a casca vem do app.js. */
+const PRIO = {urgent: ['#dc2626', 'lightning'], high: ['#c2410c', 'flag'], normal: ['#475569', 'flag'], low: ['#64748b', 'flag']};
+const DIAS = [['', 'Qualquer dia'], ['atras', 'Atrasadas'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Esta semana'], ['prox', 'Próxima semana'], ['sem', 'Sem prazo']];
+const ORDEM_ST = {pending: 0, active: 1, closed: 2};
+let _criando = false, _comUnsub = null, _respEra = false, _sujo = {}, _salvaT = 0;
+try { const v = localStorage.getItem('fg_tv'); if (v === 'lista' || v === 'kanban') S.tv = v; } catch (e) {}
+
+const meuUid = () => _auth.currentUser?.uid;
+const listaDe = id => pjLists.find(l => l.id === id);
+const stsLista = id => { const l = listaDe(id); return l?.statuses?.length ? l.statuses : PJ_DEFAULT_STATUSES; };
+const stDe = t => { const ss = stsLista(t.listId); return ss.find(s => s.id === t.statusId) || ss[0]; };
+const atrasada = t => !!t.dueDate && difDias(t.dueDate) < 0 && !pjIsDone(t);
+const tAtual = () => pjAllTasks.find(t => t.id === ($('#gav').dataset.t || pjCurrentTaskId));
+const primeiro = uid => String(nomeM(uid)).split(' ')[0];
+const clientes = () => _bdClientes.slice().sort((a, b) => nomeCli(a).localeCompare(nomeCli(b), 'pt-BR'));
+const cliDe = t => { const r = pjResolveTaskClient(t); return cliPorId(r) || cliPorNome(r); };
+const cliKey = t => { const r = pjResolveTaskClient(t), c = cliPorId(r) || cliPorNome(r); return c ? c.id : r ? 'n_' + norm(r) : '_ag'; };
+const cliT = t => { const c = cliDe(t); return (c ? avC(c, 20) : ic('storefront')) + '<span>' + esc(nomeCliT(t)) + '</span>'; };
+const tamArq = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const recTxt = r => {
+  const P = {daily: ['Todo dia', 'dias'], weekly: ['Toda semana', 'semanas'], monthly: ['Todo mês', 'meses'], yearly: ['Todo ano', 'anos']}[r?.pattern], n = +r?.interval || 1;
+  return !P ? '' : n === 1 ? P[0] : `A cada ${n} ${P[1]}`;
+};
+
+/* pastas e listas que a pessoa pode ver, na ordem: espaço, listas soltas, pastas com suas listas */
+function arvore() {
+  const nos = [];
+  pjSpaces.filter(s => userCanSeeSpace(s.id)).forEach(s => {
+    const ls = pjLists.filter(l => l.spaceId === s.id), fs = pjFolders.filter(f => f.spaceId === s.id), cor = s.color || s.cor || '#8a8f98', ids = new Set(fs.map(f => f.id));
+    const no = (k, n, tipo, nivel, l, cam) => nos.push({k, n, tipo, nivel, cor, l, cam});
+    no('s:' + s.id, s.name, 'espaco', 1, ls.map(l => l.id), []);
+    ls.filter(l => !ids.has(l.folderId)).forEach(l => no('l:' + l.id, l.name, 'lista', 2, [l.id], [s.name]));
+    fs.forEach(f => {
+      const dentro = ls.filter(l => l.folderId === f.id);
+      no('f:' + f.id, f.name, 'pasta', 2, dentro.map(l => l.id), [s.name]);
+      dentro.forEach(l => no('l:' + l.id, l.name, 'lista', 3, [l.id], [s.name, f.name]));
+    });
+  });
+  return nos;
+}
+const visiveis = nos => { const ids = new Set(nos.filter(n => n.nivel === 1).flatMap(n => n.l)); return pjAllTasks.filter(t => ids.has(t.listId) && !t.archived && !pjIsArchived(t)); };
+const caminho = t => { const n = arvore().find(x => x.k === 'l:' + t.listId); return n ? [...n.cam, n.n].join(' / ') : listaDe(t.listId)?.name || ''; };
+function optLista(sel) {
+  let h = '', ab = false;
+  arvore().forEach(n => {
+    if (n.nivel === 1) { h += (ab ? '</optgroup>' : '') + `<optgroup label="${esc(n.n)}">`; ab = true; }
+    else if (n.tipo === 'lista') { const id = n.k.slice(2); h += `<option value="${esc(id)}"${id === sel ? ' selected' : ''}>${esc(n.cam[1] ? n.cam[1] + ' › ' : '')}${esc(n.n)}</option>`; }
+  });
+  return h + (ab ? '</optgroup>' : '');
+}
+
+/* uma lista só agrupa pelos status dela; várias juntam os status de mesmo nome */
+function grupos(ids) {
+  const unico = ids.length === 1, m = new Map();
+  ids.forEach(id => stsLista(id).forEach(s => { const k = unico ? s.id : norm(s.name); if (!m.has(k)) m.set(k, {k, n: s.name, cor: s.color || '#64748b', b: pjStatusBucket(s)}); }));
+  return {unico, g: [...m.values()].sort((a, b) => (ORDEM_ST[a.b] ?? 1) - (ORDEM_ST[b.b] ?? 1))};
+}
+function diaOk(t) {
+  const v = S.td, d = t.dueDate;
+  if (!v) return true;
+  if (v === 'atras') return atrasada(t);
+  if (v === 'sem') return !d;
+  if (!d) return false;
+  if (v === 'hoje') return difDias(d) === 0;
+  if (v === 'amanha') return difDias(d) === 1;
+  if (v === 'semana') return d <= semanaDia(6);
+  if (v === 'prox') return d > semanaDia(6) && d <= semanaDia(13);
+  return d === semanaDia(+v.slice(1));
+}
+function prazoT(t) {
+  const d = t.dueDate; if (!d) return 'Sem prazo';
+  const n = difDias(d), hr = t.dueTime ? ', ' + t.dueTime : '';
+  if (n < 0 && !pjIsDone(t)) return 'Atrasada, ' + dataBR(d);
+  return (n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : n > 1 && n < 7 ? cap(WD[(dia(d).getDay() + 6) % 7]) : dataBR(d)) + hr;
+}
+function selosT(t) {
+  const d = pjRevDocs.get(t.id), p = d?.pedido, ck = t.subtasks || [], rec = recTxt(t.recurrence);
+  let h = '';
+  if (d?.artes?.length) { const s = pjRevSel(t); if (s.boas.length && !s.novas.length) h += `<span class="rv">${ic('check-circle')}Revisado</span>`; }
+  if (p?.estado === 'pronto' && p.total > 0 && !pjIsDone(t)) h += `<span class="rv am">${ic('note-pencil')}Max pediu ${nn(p.total, 'ajuste', 'ajustes')}</span>`;
+  if (rec) h += `<span class="rv gr">${ic('repeat')}${rec}</span>`;
+  if (ck.length) h += `<span class="rv gr">${ck.filter(x => x.done).length}/${ck.length}</span>`;
+  return h;
+}
+function rowT(t, ln) {
+  const done = pjIsDone(t), st = stDe(t), as = (t.assignees || []).slice(0, 3), id = esc(t.id);
+  return `<div class="tr${done ? ' feita' : ''}" role="button" tabindex="0" data-a="task" data-v="${id}"><button class="ckc${done ? ' ok' : ''}" data-a="tck" data-v="${id}" aria-label="${done ? 'Reabrir' : 'Concluir'}">${done ? ic('check') : ''}</button>
+<div class="tx"><div class="t1"><b>${esc(t.title)}</b>${selosT(t)}</div>${ln ? `<p class="lnm">${ic('list')}${esc(listaDe(t.listId)?.name)}</p>` : ''}<p class="tm">${esc(nomeCliT(t))} · ${prazoT(t)}${as[0] ? ' · ' + esc(primeiro(as[0])) : ''}</p></div>
+<span class="tc">${cliT(t)}</span><span class="tp${atrasada(t) ? ' ruim' : ''}">${prazoT(t)}</span><span class="ts"><span class="spl" style="--c:${esc(st.color || '#64748b')}">${esc(st.name)}</span></span><span class="avs">${as.map(u => pa(u, 26)).join('')}</span></div>`;
+}
+function cardT(t) {
+  const id = esc(t.id), sl = selosT(t), as = (t.assignees || []).slice(0, 3);
+  return `<div class="ld${pjIsDone(t) ? ' feita' : ''}" draggable="true" role="button" tabindex="0" data-a="task" data-v="${id}" data-tk="${id}"><span class="tc">${cliT(t)}</span><b class="k-tt">${esc(t.title)}</b>${sl ? `<div class="k-sl">${sl}</div>` : ''}<div class="k-ft"><span class="tp${atrasada(t) ? ' ruim' : ''}">${prazoT(t)}</span><span class="avs">${as.map(u => pa(u, 22)).join('')}</span></div></div>`;
+}
+
+/* a tela */
+const refaz = () => mantemFoco(sec('tarefas'), rTarefas);
+function rTarefas() {
+  const el = sec('tarefas');
+  if (!pjSpaces.length) { el.innerHTML = '<div class="tcol"><div class="tg"><p class="vz tvz">Carregando as listas</p></div></div>'; return; }
+  const nos = arvore();
+  if (!nos.length) { el.innerHTML = '<div class="tcol"><div class="tg"><p class="vz tvz">Nenhuma lista liberada pra você.</p></div></div>'; return; }
+  const todas = visiveis(nos), mapa = new Map(nos.map(n => [n.k, n])), eu = meuUid();
+  if (S.tl && !mapa.has(S.tl)) S.tl = '';
+  const no = S.tl ? mapa.get(S.tl) : null, naLista = t => !no || no.l.includes(t.listId);
+  /* clientes que aparecem nas tarefas */
+  const cl = new Map(); todas.forEach(t => { const k = cliKey(t); if (!cl.has(k)) cl.set(k, nomeCliT(t)); });
+  const cli = [...cl].filter(([k]) => k !== '_ag').sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')); if (cl.has('_ag')) cli.push(['_ag', 'Da agência']);
+  if (S.tc && !cl.has(S.tc)) S.tc = '';
+  /* pessoas */
+  const chips = [['todas', 'Todas', ''], ['eu', 'Minhas', pa(eu, 20)], ...pjMembers.filter(m => (m.uid || m.id) !== eu).map(m => [m.uid || m.id, String(m.name || '').split(' ')[0], pa(m.uid || m.id, 20)])];
+  if (!chips.some(c => c[0] === S.tq)) S.tq = 'todas';
+  const de = (q, t) => q === 'todas' || (t.assignees || []).includes(q === 'eu' ? eu : q);
+  const f0 = todas.filter(t => (!S.tc || cliKey(t) === S.tc) && diaOk(t)), base = f0.filter(t => de(S.tq, t));
+  const abertas = new Set(todas.filter(t => !pjIsDone(t)).map(t => t.id)), ab0 = base.filter(t => abertas.has(t.id));
+  const vis = base.filter(naLista), ab = vis.filter(t => abertas.has(t.id)), at = ab.filter(atrasada).length;
+  const qOpen = q => f0.filter(t => abertas.has(t.id) && de(q, t) && naLista(t)).length;
+  const G = grupos(no ? no.l : nos.filter(n => n.nivel === 1).flatMap(n => n.l));
+  const kd = t => t.dueDate || '9999';
+  const grp = g => vis.filter(t => (G.unico ? stDe(t).id : norm(stDe(t).name)) === g.k).sort((a, b) => g.b === 'closed' ? kd(b).localeCompare(kd(a)) : kd(a).localeCompare(kd(b)));
+  const filtro = S.tq !== 'todas' || S.tc || S.td, ln = !no || no.tipo !== 'lista';
+  const corpo = no && !todas.some(naLista) ? `<div class="tg"><p class="vz tvz">Nenhuma tarefa nesta lista.${no.l.length ? ' <button class="u" data-a="novaT">Criar a primeira</button>' : ''}</p></div>`
+    : S.tv === 'kanban' ? `<div class="kbw" data-sc><div class="kb">${G.g.map(g => { const l = grp(g); return `<div class="kc" data-drop="${esc(g.k)}"><div class="kh"><span class="tgs" style="--c:${esc(g.cor)}">${esc(g.n)}</span><em>${l.length}</em></div>${l.map(cardT).join('') || '<p class="vz">Nada aqui.</p>'}</div>`; }).join('')}</div></div>`
+    : G.g.map(g => { const l = grp(g), fe = S.fechados[g.k] ?? g.b === 'closed'; return `<div class="tg${fe ? ' fe' : ''}"><button class="tgh" data-a="tg" data-v="${esc(g.k)}" aria-expanded="${!fe}">${ic('caret-down')}<span class="tgs" style="--c:${esc(g.cor)}">${esc(g.n)}</span><em>${l.length}</em></button>${fe ? '' : l.map(t => rowT(t, ln)).join('') || '<p class="vz tvz">Nada aqui.</p>'}</div>`; }).join('');
+  const arv = `<nav class="arv" aria-label="Pastas e listas"><button class="no${S.tl ? '' : ' on'}" data-a="tl" data-v="">${ic('list-checks')}<span>Todas as tarefas</span><em>${ab0.length}</em></button>${nos.map(n => `<button class="no n${n.nivel}${S.tl === n.k ? ' on' : ''}" data-a="tl" data-v="${esc(n.k)}" style="--e:${esc(n.cor)}">${n.tipo === 'espaco' ? `<i class="dot" style="--e:${esc(n.cor)}"></i>` : ic(n.tipo === 'pasta' ? 'folder' : 'list')}<span>${esc(n.n)}</span><em>${ab0.filter(t => n.l.includes(t.listId)).length}</em></button>`).join('')}</nav>`;
+  const optNo = `<option value="">Todas as listas</option>` + nos.map(n => `<option value="${esc(n.k)}"${S.tl === n.k ? ' selected' : ''}>${'&nbsp;&nbsp;'.repeat(n.nivel - 1)}${esc(n.n)}</option>`).join('');
+  el.innerHTML = `<div class="tsk">${arv}<div class="tcol"><div class="topo"><div>${no ? `<p class="trilha">${['Tarefas', ...no.cam].map(esc).join(' › ')}</p><h2>${esc(no.n)}</h2>` : '<h2>Tarefas</h2>'}<p>${nn(ab.length, 'aberta', 'abertas')}, ${nn(at, 'atrasada', 'atrasadas')}${filtro ? ' · <button class="u" data-a="tlimpa">Limpar filtros</button>' : ''}</p></div><div class="mbar"><div class="segc" role="tablist" aria-label="Ver como">${[['lista', 'list', 'Lista'], ['kanban', 'kanban', 'Kanban']].map(([k, i, n]) => `<button class="${S.tv === k ? 'on' : ''}" role="tab" aria-selected="${S.tv === k}" data-a="tv" data-v="${k}">${ic(i)}${n}</button>`).join('')}</div><button class="bt pri" data-a="novaT">${ic('plus')}Nova tarefa</button></div></div>
+<div class="tbar">${chips.map(([k, n, av]) => `<button class="chip${S.tq === k ? ' on' : ''}" data-a="tq" data-v="${esc(k)}">${av}${esc(n)}<span class="q">${qOpen(k)}</span></button>`).join('')}
+<div class="k-fil"><select class="slc tsel" data-ch="tl" aria-label="Pasta e lista">${optNo}</select><select class="slc" data-ch="tc" aria-label="Cliente"><option value="">Todos os clientes</option>${opts(cli, S.tc)}</select><select class="slc" data-ch="td" aria-label="Dia">${opts(DIAS, S.td)}<optgroup label="Um dia desta semana">${opts([0, 1, 2, 3, 4, 5, 6].map(n => ['d' + n, cap(WD[n]) + ' ' + dataBR(semanaDia(n))]), S.td)}</optgroup></select></div></div>
+${corpo}</div></div>`;
+}
+R.tarefas = rTarefas;
+
+A.tq = v => { S.tq = v; refaz(); };
+A.tv = v => { S.tv = v; try { localStorage.setItem('fg_tv', v); } catch (e) {} refaz(); };
+A.tlimpa = () => { S.tq = 'todas'; S.tc = ''; S.td = ''; refaz(); const b = sec('tarefas').querySelector('[data-a="tq"][data-v="todas"]'); if (b) b.focus({preventScroll: true}); };
+A.tl = v => { S.tl = v || ''; refaz(); };
+A.tg = (v, el) => { S.fechados[v] = el.getAttribute('aria-expanded') === 'true'; refaz(); };
+CH.tl = v => { S.tl = v; refaz(); };
+CH.tc = v => { S.tc = v; refaz(); };
+CH.td = v => { S.td = v; refaz(); };
+A.task = v => { if (!location.hash.startsWith('#tarefas')) go('#tarefas'); abreTarefa(v); };
+
+/* concluir e reabrir sem abrir a janela: vai pro primeiro status fechado, ou volta pro primeiro pendente */
+A.tck = v => {
+  const t = pjAllTasks.find(x => x.id === v); if (!t) return;
+  const fica = !pjIsDone(t), ss = stsLista(t.listId), s = fica ? ss.find(x => pjStatusBucket(x) === 'closed') : ss.find(x => pjStatusBucket(x) === 'pending') || ss[0];
+  if (!s) return toast('Essa lista não tem a etapa de concluído.');
+  const ord = [...sec('tarefas').querySelectorAll('[data-a="tck"]')].map(b => b.dataset.v), p = ord.indexOf(v);
+  pjUpdateTask(v, {statusId: s.id}); refaz();
+  const g = $('#gav');
+  if (!g.hidden && g.dataset.t === v) tarefaParcial(true);
+  else if (!document.activeElement || document.activeElement === document.body) {
+    const r = sec('tarefas'), b = [...ord.slice(p + 1), ...ord.slice(0, Math.max(p, 0)).reverse(), v].map(x => r.querySelector(`[data-a="tck"][data-v="${CSS.escape(x)}"]`)).find(Boolean) || r.querySelector('.tgh');
+    if (b) b.focus();
+  }
+  toast(fica ? 'Tarefa concluída' : 'Tarefa reaberta');
+};
+
+/* arrastar no kanban: a coluna é um status da própria lista da tarefa */
+function soltaTarefa(id, k) {
+  const t = pjAllTasks.find(x => x.id === id); if (!t) return;
+  const s = stsLista(t.listId).find(x => x.id === k || norm(x.name) === k);
+  if (!s) return toast('Essa lista não tem essa etapa.');
+  if (s.id === stDe(t).id) return;
+  pjUpdateTask(id, {statusId: s.id}); pjScheduleRender(); toast('Foi pra ' + limpa(s.name));
+}
+
+/* nova tarefa */
+A.novaT = () => {
+  const no = S.tl ? arvore().find(n => n.k === S.tl) : null, l0 = no?.l[0] || arvore().find(n => n.tipo === 'lista')?.k.slice(2);
+  if (!l0) return toast('Nenhuma lista liberada pra você.');
+  const eu = meuUid(), quem = S.tq !== 'todas' && S.tq !== 'eu' && membro(S.tq) ? S.tq : eu;
+  abre(gh(ic('list-checks'), 'Nova tarefa') + `<h3>Nova tarefa</h3><p class="meta">Post não é tarefa: ele fica em Postagens.</p>
+<form class="fm" data-f="novaT"><label>O que fazer<input name="t" required maxlength="80" placeholder="Ex.: Cardápio de bebidas" autocomplete="off"></label>
+<label>Lista<select name="l">${optLista(l0)}</select></label>
+<div class="two"><label>Cliente<select name="c"><option value="">Da agência</option>${opts(clientes().map(c => [c.id, nomeCli(c)]), '')}</select></label><label>Quem faz<select name="q">${opts(pjMembers.map(m => [m.uid || m.id, m.name || 'Sem nome']), quem)}</select></label></div>
+<label>Prazo<input type="date" name="d"></label>
+<label>Detalhes<textarea name="det" placeholder="O que precisa ficar pronto"></textarea></label>
+<button class="bt pri w" type="submit">Criar tarefa</button></form>`, false);
+  $('#gav input[name="t"]').focus();
+};
+SUB.novaT = fd => {
+  const titulo = String(fd.get('t') || '').trim(), lid = fd.get('l'), l = listaDe(lid); if (!titulo || !l) return;
+  const ss = stsLista(lid), st = ss.find(s => pjStatusBucket(s) === 'pending') || ss[0], c = cliPorId(fd.get('c')), q = fd.get('q');
+  /* o pjQuickCreateTask abre a janela sozinho, antes de gravar: seguro a abertura, pego o id e preencho */
+  _criando = true; try { pjQuickCreateTask(lid, st.id)?.catch?.(() => {}); } finally { _criando = false; }
+  const id = pjCurrentTaskId; pjCurrentTaskId = null;
+  if (!id) return toast('Não deu pra criar a tarefa. Tente de novo.');
+  pjUpdateTask(id, {title: titulo, description: String(fd.get('det') || '').trim(), client: c ? nomeCli(c) : '', clienteId: c ? c.id : '', assignees: q ? [q] : [], dueDate: fd.get('d') || null});
+  S.tq = 'todas'; S.tc = ''; S.td = '';
+  const no = S.tl ? arvore().find(n => n.k === S.tl) : null; if (no && !no.l.includes(lid)) S.tl = 'l:' + lid;
+  fecha(); refaz(); toast('Tarefa criada em ' + limpa(l.name));
+};
+
+/* janela da tarefa */
+function abreTarefa(id, aba) {
+  if (!pjAllTasks.some(t => t.id === id)) return toast('Essa tarefa não existe mais.');
+  pjOpenTask(id, aba);
+}
+function pjOpenTask(id, aba) {
+  if (_criando) { pjCurrentTaskId = id; return; }
+  const t = pjAllTasks.find(x => x.id === id); if (!t) return;
+  const g = $('#gav');
+  if (!g.hidden && g.dataset.t) salvaTextosT();
+  if (_comUnsub) { _comUnsub(); _comUnsub = null; }
+  if (id !== pjCurrentTaskId) { pjComments = []; pjReplyTo = null; pjClearAttach(); }
+  pjCurrentTaskId = id; S.tt = aba || 'tarefa';
+  abre(janelaT(t), true, 'tmod'); g.dataset.t = id;
+  pjRevBotao(id); pjRenderActivity(); pjRenderTaskAttachments(id);
+  const l = $('#pjActivityList'); if (l) l.scrollTop = l.scrollHeight;
+  _comUnsub = pjC('pj_comments').where('taskId', '==', id).onSnapshot(snap => {
+    if (pjCurrentTaskId !== id) return;
+    pjComments = snap.docs.map(d => ({id: d.id, ...d.data({serverTimestamps: 'estimate'})})).sort((a, b) => tsMs(a.createdAt) - tsMs(b.createdAt));
+    const c = $('#pjActivityList'), fim = !c || c.scrollHeight - c.scrollTop - c.clientHeight < 40;
+    pjRenderActivity(); if (fim && c) c.scrollTop = c.scrollHeight;
+  }, () => {});
+}
+function pjCloseTaskModal() { const g = $('#gav'); if (!g.hidden && g.dataset.t) fecha(); else limpaTarefa(); }
+function limpaTarefa() {
+  if (_comUnsub) { _comUnsub(); _comUnsub = null; }
+  clearTimeout(_salvaT); _sujo = {}; pjComments = []; pjReplyTo = null; pjClearAttach(); pjCurrentTaskId = null;
+}
+
+/* título e descrição: gravo 0,8 s depois da última tecla, e de novo ao fechar */
+const agendaSalva = () => { clearTimeout(_salvaT); _salvaT = setTimeout(salvaTextosT, 800); };
+IN.ttit = v => { _sujo.tit = v; agendaSalva(); };
+IN.tdesc = v => { _sujo.desc = v; agendaSalva(); };
+function salvaTextosT() {
+  clearTimeout(_salvaT);
+  const id = $('#gav').dataset.t || pjCurrentTaskId, t = pjAllTasks.find(x => x.id === id), s = _sujo; _sujo = {};
+  if (!t) return;
+  const up = {}, tit = String(s.tit ?? '').replace(/\s*\n\s*/g, ' ').trim();
+  if ('tit' in s && tit && tit !== t.title) up.title = tit;
+  if ('desc' in s && s.desc !== (t.description || '')) up.description = s.desc;
+  if (Object.keys(up).length) { pjUpdateTask(id, up); pjScheduleRender(); }
+}
+
+/* cada mudança da janela grava na hora e redesenha só o que mudou */
+const salva = d => { const t = tAtual(); if (!t) return; pjUpdateTask(t.id, d); tarefaParcial(true); pjScheduleRender(); };
+const poe = (el, v, k) => { if (el && document.activeElement !== el && !(k in _sujo) && el.value !== v) el.value = v; };
+function tarefaParcial(forca) {
+  const g = $('#gav'), id = g.dataset.t, t = pjAllTasks.find(x => x.id === id);
+  if (!t) { fecha(); toast('Essa tarefa foi apagada.'); return; }
+  const f = document.activeElement, meta = $('#tmMeta'), preso = !forca && f && meta.contains(f) && /^(INPUT|SELECT)$/.test(f.tagName);
+  if (preso) f.addEventListener('blur', pjScheduleRender, {once: true}); // não fecha o seletor aberto
+  mantemFoco(g, () => {
+    if (!preso) { const p = meta.querySelector('.pop'); meta.innerHTML = metaT(t, p && !p.hidden); }
+    $('#tmCkl').innerHTML = cklT(t); $('#tmCklN').textContent = cklN(t);
+    pjRenderTaskAttachments(id); pjRevBotao(id); pjRenderActivity();
+    const de = g.querySelector('[data-in="tdesc"]'), ed = g.querySelector('.tm-ed');
+    poe(g.querySelector('.tm-tit'), t.title, 'tit'); poe(de, t.description || '', 'desc');
+    if (ed?.classList.contains('pre')) ed.querySelector('.tm-md').innerHTML = pjMd(de.value);
+  });
+}
+
+function metaT(t, aberto) {
+  const l = listaDe(t.listId), st = stDe(t), as = t.assignees || [], pr = PRIO[t.priority] || PRIO.normal, c = cliDe(t), raw = pjResolveTaskClient(t), rec = recTxt(t.recurrence);
+  const nomes = as.slice(0, 2).map(primeiro).join(', ') + (as.length > 2 ? ' +' + (as.length - 2) : '');
+  const rotulos = (t.labels || []).map(x => typeof x === 'string' ? x : x?.name || '').filter(Boolean);
+  return `<label class="tm-ch tm-st" style="--c:${esc(st.color || '#64748b')}"><i class="dot" style="--e:#fff"></i><select data-ch="tst" aria-label="Status">${opts(stsLista(t.listId).map(s => [s.id, s.name]), st.id)}</select></label>
+<div class="tm-pop"><button class="tm-ch" data-a="tresp" aria-haspopup="true" aria-expanded="${!!aberto}">${as.length ? `<span class="avs">${as.slice(0, 3).map(u => pa(u, 20)).join('')}</span><span>${esc(nomes)}</span>` : `${ic('user')}<span>Quem faz</span>`}</button><div class="pop"${aberto ? '' : ' hidden'}>${pjMembers.map(m => { const u = m.uid || m.id, on = as.includes(u); return `<button class="pi sel${on ? ' on' : ''}" data-a="tresp1" data-v="${esc(u)}" aria-pressed="${on}"><span class="ck-box">${on ? ic('check') : ''}</span>${pa(u, 24)}<span>${esc(m.name || 'Sem nome')}</span></button>`; }).join('')}</div></div>
+<label class="tm-ch${atrasada(t) ? ' ruim' : ''}">${ic('calendar-blank')}<input type="date" data-ch="tdue" aria-label="Data de entrega" value="${esc(t.dueDate || '')}"></label>
+<label class="tm-ch">${ic('clock')}<input type="time" data-ch="ttime" aria-label="Hora" value="${esc(t.dueTime || '')}"></label>
+<label class="tm-ch tm-pr" style="--c:${pr[0]}">${ic(pr[1])}<select data-ch="tpri" aria-label="Prioridade">${opts(PJ_PRIORITIES.map(p => [p.id, p.label]), t.priority || 'normal')}</select></label>
+<label class="tm-ch">${c ? avC(c, 20) : ic('storefront')}<select data-ch="tcli" aria-label="Cliente"><option value="">${l?.noClient ? 'Da agência' : 'Escolher cliente'}</option>${opts(clientes().map(x => [x.id, nomeCli(x)]), c?.id)}${!c && raw ? `<option value="__x" selected>${esc(nomeCliT(t))}</option>` : ''}</select></label>
+<label class="tm-ch">${ic('list')}<select data-ch="tli" aria-label="Lista">${optLista(t.listId)}</select></label>`
+    + (rec ? `<span class="tm-ch">${ic('repeat')}<span>${rec}</span></span>` : '') + rotulos.map(n => `<span class="tm-ch">${ic('tag')}<span>${esc(n)}</span></span>`).join('');
+}
+const cklN = t => { const s = t.subtasks || []; return s.length ? s.filter(x => x.done).length + '/' + s.length : ''; };
+const cklT = t => (t.subtasks || []).map((s, i) => `<div class="ck-row"><button class="ck${s.done ? ' ok' : ''}" role="checkbox" aria-checked="${!!s.done}" data-a="cki" data-v="${i}"><span class="cb">${s.done ? ic('check') : ''}</span><span class="ck-l">${esc(s.title)}</span></button><button class="ck-x" data-a="ckx" data-v="${i}" aria-label="Tirar item">${ic('x')}</button></div>`).join('');
+function janelaT(t) {
+  return `<div class="tm-top"><button class="ib" data-a="fecha" aria-label="Fechar">${ic('x')}</button><p class="tm-tri ell">${esc(caminho(t))}</p><span class="tm-salvo">Salvo automaticamente</span>
+<button id="pjRevisorBtn" class="tm-max" data-a="maxrev" hidden><span>Chamar o Max</span><i class="pj-rev-ponto tm-dot"></i></button>
+<button class="ib tm-a" data-a="tdup" aria-label="Duplicar">${ic('copy')}</button><button class="ib tm-a tm-exc" data-a="texc" aria-label="Excluir">${ic('trash')}</button>
+<button class="bt tm-wa tm-a" data-a="twa">${ic('whatsapp-logo')}WhatsApp</button><button class="bt pri tm-a" data-a="tsalva">Salvar e fechar</button></div>
+<div class="tm-abas" role="tablist"><button role="tab" data-a="ttab" data-v="tarefa" aria-selected="${S.tt === 'tarefa'}">Tarefa</button><button role="tab" data-a="ttab" data-v="atividade" aria-selected="${S.tt === 'atividade'}">Atividade <em id="pjMTabCount"></em></button></div>
+<div class="tm-corpo" data-tab="${S.tt}"><div class="tm-esq" data-sc><textarea class="tm-tit" rows="1" data-in="ttit" aria-label="Nome da tarefa" placeholder="Nome da tarefa">${esc(t.title)}</textarea>
+<div class="tm-meta" id="tmMeta">${metaT(t)}</div>
+<section class="tm-sec"><h4>Descrição</h4><div class="tm-ed"><div class="tm-fb"><button class="ib" data-a="tfmt" data-v="b" aria-label="Negrito">${ic('text-b')}</button><button class="ib" data-a="tfmt" data-v="i" aria-label="Itálico">${ic('text-italic')}</button><span class="tm-sep"></span><button class="ib" data-a="tfmt" data-v="l" aria-label="Link">${ic('link')}</button><button class="tm-pv" data-a="tfmt" data-v="p" aria-pressed="false">${ic('eye')}Pré-visualizar</button></div><textarea data-in="tdesc" aria-label="Descrição" placeholder="Escreva o que precisa ser feito">${esc(t.description)}</textarea><div class="tm-md"></div></div></section>
+<section class="tm-sec"><h4>Checklist <em id="tmCklN">${cklN(t)}</em></h4><div class="ckl" id="tmCkl">${cklT(t)}</div><form class="ck-novo" data-f="ckadd"><input name="x" maxlength="120" placeholder="Novo item" aria-label="Novo item da checklist" autocomplete="off"><button class="bt sec" type="submit">Adicionar</button></form></section>
+<section class="tm-sec"><h4>Anexos <em id="tmAnxN">0</em><button class="u tm-add" data-a="tanexo">${ic('plus')}Adicionar</button></h4><div id="pjTaskAttachments"></div><button class="tm-drop" data-a="tanexo">${ic('upload-simple')}<b>Enviar arquivo</b><span>Escolha no aparelho ou arraste pra cá</span></button><input type="file" id="tmArq" data-ch="arqT" multiple hidden></section></div>
+<div class="tm-dir"><h4 class="tm-at-t">Atividade</h4><div id="pjActivityList" class="tm-at" data-sc></div><div id="pjReplyBanner" style="display:none"></div>
+<div class="tm-cx"><div id="pjCommentAttachPreview"></div><textarea id="pjCommentInput" rows="2" aria-label="Comentário" placeholder="Escreva um comentário. Use @ pra mencionar."></textarea><div><button class="ib" data-a="at" aria-label="Mencionar">${ic('at')}</button><button class="ib" data-a="tanexoC" aria-label="Anexar">${ic('paperclip')}</button><button class="bt pri" data-a="tcom">Enviar</button></div></div><input type="file" id="tmArqC" data-ch="arqC" hidden></div></div>
+<div class="tm-pe"><button class="bt sec" data-a="fecha">Fechar</button><button class="bt tm-wa" data-a="twa">${ic('whatsapp-logo')}WhatsApp</button><button class="bt pri" data-a="tsalva">Salvar e fechar</button></div>`;
+}
+
+/* anexos da tarefa (o envio e a remoção são do dados.js) */
+function pjRenderTaskAttachments(taskId) {
+  const t = pjAllTasks.find(x => x.id === taskId), box = $('#pjTaskAttachments'); if (!t || !box) return;
+  const l = Array.isArray(t.attachments) ? t.attachments : [];
+  box.innerHTML = l.map((a, i) => { const src = a.url || a.dataUrl, img = String(a.type || '').startsWith('image/') && src;
+    return `<div class="tm-anx${a.uploading ? ' sobe' : ''}"><button class="tm-an" data-a="anxver" data-v="${i}">${img ? `<img class="tm-anx-img" src="${esc(src)}" alt="">` : `<span class="tm-anx-ic">${ic('file')}</span>`}<span><b>${esc(a.name)}</b><small>${a.size ? tamArq(a.size) : ''}</small></span></button>${a.uploading ? '' : `<button class="ib" data-a="anxbx" data-v="${i}" aria-label="Baixar">${ic('download-simple')}</button><button class="ib" data-a="anxrm" data-v="${i}" aria-label="Tirar anexo">${ic('trash')}</button>`}</div>`; }).join('');
+  const n = $('#tmAnxN'); if (n) n.textContent = l.length;
+}
+const anx = i => (tAtual()?.attachments || [])[+i];
+A.anxver = v => { const a = anx(v), src = a?.url || a?.dataUrl; if (!src) return; if (String(a.type || '').startsWith('image/')) pjOpenLightbox(src, a.name); else window.open(src, '_blank', 'noopener'); };
+A.anxbx = v => { const a = anx(v); if (a?.url) pjDownloadFile(a.url, a.name); };
+A.anxrm = v => pjRemoveTaskAttachment(+v);
+A.tanexo = () => $('#tmArq').click();
+A.tanexoC = () => $('#tmArqC').click();
+CH.arqT = (v, el) => { [...el.files].forEach(f => pjAddTaskAttachment(f)); el.value = ''; };
+
+/* ações da janela */
+A.ttab = v => {
+  S.tt = v; const c = $('#gav .tm-corpo'); if (c) c.dataset.tab = v;
+  document.querySelectorAll('#gav [data-a="ttab"]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+  if (v === 'atividade') { const l = $('#pjActivityList'); if (l) l.scrollTop = l.scrollHeight; }
+};
+A.tsalva = () => { fecha(); toast('Tarefa salva'); };
+A.twa = (v, el) => pjSendTaskWhatsApp(pjCurrentTaskId, el);
+A.maxrev = () => pjRevisar(pjCurrentTaskId, 'manual');
+A.tdup = () => pjDuplicateTask(pjCurrentTaskId);
+A.texc = () => pjDeleteTaskModal(pjCurrentTaskId);
+A.at = () => {
+  const ta = $('#pjCommentInput'); if (!ta) return;
+  const eu = meuUid(), u = (tAtual()?.assignees || []).find(x => x !== eu) || pjMembers.map(m => m.uid || m.id).find(x => x !== eu);
+  ta.setRangeText('@' + (u ? primeiro(u) + ' ' : ''), ta.selectionStart, ta.selectionEnd, 'end'); ta.focus();
+};
+A.tfmt = (v, el) => {
+  const ed = el.closest('.tm-ed'), ta = ed.querySelector('textarea');
+  if (v === 'p') { const on = ed.classList.toggle('pre'); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); if (on) ed.querySelector('.tm-md').innerHTML = pjMd(ta.value); return; }
+  const [a, b] = v === 'b' ? ['**', '**'] : v === 'i' ? ['*', '*'] : ['[', '](https://)'], s = ta.selectionStart, e = ta.selectionEnd;
+  ta.setRangeText(a + (ta.value.slice(s, e) || 'texto') + b, s, e, 'select'); ta.focus(); IN.tdesc(ta.value);
+};
+/* o app.js fecha os popovers antes do clique chegar aqui: guardo se o de responsáveis estava aberto */
+document.addEventListener('click', () => { const p = $('#tmMeta .pop'); _respEra = !!p && !p.hidden; }, true);
+A.tresp = (v, el) => { const p = $('#tmMeta .pop'); if (!p) return; p.hidden = _respEra; el.setAttribute('aria-expanded', !_respEra); };
+A.tresp1 = v => { const as = tAtual()?.assignees || []; salva({assignees: as.includes(v) ? as.filter(x => x !== v) : [...as, v]}); };
+CH.tst = v => { const t = tAtual(), s = t && stsLista(t.listId).find(x => x.id === v); if (!s) return; salva({statusId: v}); toast('Foi pra ' + limpa(s.name)); };
+CH.tdue = v => salva({dueDate: v || null});
+CH.ttime = v => salva({dueTime: v || null});
+CH.tpri = v => salva({priority: v});
+CH.tcli = v => {
+  const t = tAtual(), c = cliPorId(v); if (!t || v === '__x') return;
+  if (c) salva({client: nomeCli(c), clienteId: c.id});
+  else if (!v && listaDe(t.listId)?.noClient) salva({client: '', clienteId: ''});
+  else tarefaParcial(true); // lista que exige cliente: a escolha vazia volta pro que estava
+};
+CH.tli = v => {
+  const t = tAtual(), l = listaDe(v); if (!t || !l || l.id === t.listId) return;
+  const ss = stsLista(v), s = ss.find(x => norm(x.name) === norm(stDe(t).name)) || ss[0];
+  salva({listId: v, spaceId: l.spaceId, statusId: s.id}); toast('Foi pra ' + limpa(l.name));
+};
+A.cki = v => { const t = tAtual(); if (t) salva({subtasks: (t.subtasks || []).map((s, i) => i === +v ? {...s, done: !s.done, doneAt: s.done ? null : Date.now()} : s)}); };
+A.ckx = v => { const t = tAtual(); if (t) salva({subtasks: (t.subtasks || []).filter((s, i) => i !== +v)}); };
+SUB.ckadd = fd => {
+  const x = String(fd.get('x') || '').trim(), t = tAtual(), i = $('#gav .ck-novo input'); if (!x || !t) return;
+  const l = t.subtasks || []; salva({subtasks: [...l, {id: 'st_' + Date.now() + '_' + l.length, title: x, done: false, doneAt: null}]});
+  i.value = ''; i.focus();
+};
+
+/* excluir tarefa */
+async function pjDeleteTaskModal(taskId) {
+  if (!taskId) return;
+  const task = pjAllTasks.find(t => t.id === taskId);
+  const ok = await pjConfirmDanger({ title: 'Excluir tarefa', message: `Excluir "${task?.title||'esta tarefa'}"? Não dá pra desfazer.`, confirmLabel: 'Excluir' });
+  if (!ok) return;
+  try {
+    await pjC('pj_tasks').doc(taskId).delete();
+    pjAllTasks = pjAllTasks.filter(t => t.id !== taskId);
+    if (task?.listId && pjTasks[task.listId]) pjTasks[task.listId] = pjTasks[task.listId].filter(t => t.id !== taskId);
+    pjCloseTaskModal();
+    pjRenderMain();
+    showToast('success','','Tarefa excluída');
+  } catch(e) { showToast('error','','Erro ao excluir'); }
+}
