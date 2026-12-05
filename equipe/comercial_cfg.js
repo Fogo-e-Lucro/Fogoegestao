@@ -1,0 +1,2 @@
+/* Comercial: endereço e chave pública (anon) do banco do CRM. A chave anon é pública por desenho; quem manda é o login e as regras do banco. */
+const CM_CFG = { url: "https://hloltgofvzlnmdhwjfox.supabase.co", anon: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhsb2x0Z29mdnpsbm1kaHdqZm94Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwOTA1NzEsImV4cCI6MjA5NjY2NjU3MX0.wlAX6UvJht3wIn7LoYMEf4GoOVJEwSCwEJKroJYOTmc" };

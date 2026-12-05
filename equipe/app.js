@@ -197,12 +197,12 @@ document.addEventListener('keydown', e => {
 document.addEventListener('change', e => { const el = e.target.closest('[data-ch]'); if (el && CH[el.dataset.ch]) CH[el.dataset.ch](el.value, el); });
 document.addEventListener('input', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in]) IN[el.dataset.in](el.value, el); });
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-f]'); if (!f || !SUB[f.dataset.f]) return; e.preventDefault(); SUB[f.dataset.f](new FormData(f)); });
-document.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-tk]'); if (c) { _arrastando = true; e.dataTransfer.setData('text/plain', 'tk:' + c.dataset.tk); e.dataTransfer.effectAllowed = 'move'; } });
+document.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-tk]'), l = !c && e.target.closest?.('[data-lead]'), id = c ? 'tk:' + c.dataset.tk : l ? 'ld:' + l.dataset.lead : ''; if (id) { _arrastando = true; e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; } });
 document.addEventListener('dragover', e => { const k = e.target.closest?.('[data-drop]');
   if (k) { e.preventDefault(); document.querySelectorAll('.kc.over').forEach(x => { if (x !== k) x.classList.remove('over'); }); k.classList.add('over'); } else if (e.target.closest?.('.tm-esq')) e.preventDefault(); });
 document.addEventListener('drop', e => {
   const k = e.target.closest?.('[data-drop]');
-  if (k) { e.preventDefault(); k.classList.remove('over'); const v = e.dataTransfer.getData('text/plain'); if (v.startsWith('tk:')) soltaTarefa(v.slice(3), k.dataset.drop); return; }
+  if (k) { e.preventDefault(); k.classList.remove('over'); const v = e.dataTransfer.getData('text/plain'); if (v.startsWith('tk:')) soltaTarefa(v.slice(3), k.dataset.drop); else if (v.startsWith('ld:')) cmSolta(v.slice(3), k.dataset.drop); return; }
   if (e.target.closest?.('.tm-esq') && e.dataTransfer.files.length) { e.preventDefault(); [...e.dataTransfer.files].forEach(pjAddTaskAttachment); }
 });
 document.addEventListener('dragend', () => { document.querySelectorAll('.kc.over').forEach(x => x.classList.remove('over')); _arrastando = false; pjScheduleRender(); });
@@ -334,6 +334,7 @@ function paraTudo() {
   if (pjNotifUnsub) { try { pjNotifUnsub(); } catch (_) {} pjNotifUnsub = null; }
   clearInterval(_pres); _pres = null;
   pjSpaces = []; pjFolders = []; pjLists = []; pjMembers = []; pjAllTasks = []; pjTasks = {}; _bdClientes = []; posts = [];
+  if (typeof cmSair === 'function') cmSair();
 }
 
 /* membros do app (app_members): foto e permissão. Nunca mostrar senha provisória nem WhatsApp */

@@ -1128,7 +1128,7 @@ function gmPreDetalhe(p) {
 <p class="meta">${esc([p.primaryTypeDisplayName?.text, p.formattedAddress, aberto === true ? 'Aberto agora' : aberto === false ? 'Fechado agora' : ''].filter(Boolean).join(' · '))}</p>
 <div class="kpis">${gmK('Nota', r ? gmNota(r) : '-', 'de 5 estrelas')}${gmK('Avaliações', gmMil(n), 'no total')}${gmK('Pontuação', total, total >= 80 ? 'Excelente' : total >= 60 ? 'Bom' : total >= 40 ? 'Regular' : 'Crítico', total >= 60 ? 'bom' : total < 40 ? 'ruim' : '')}${gmK('Fotos', nf, 'no resultado do Google')}</div>
 <div class="sep"><b>Pontos do perfil</b><span>${itens.filter(x => x[0]).length} de ${itens.length} em dia</span></div><ul class="gck">${itens.map(gmLi).join('')}</ul>
-<div class="gpa">${gmbUrlOk(maps) ? `<a class="bt sec" href="${esc(maps)}" target="_blank" rel="noopener">${ic('map-pin')}Ver no Maps</a>` : ''}${site && gmbUrlOk(p.websiteUri) ? `<a class="bt sec" href="${esc(p.websiteUri)}" target="_blank" rel="noopener">${ic('globe')}Site</a>` : ''}</div>`;
+<div class="gpa">${gmbUrlOk(maps) ? `<a class="bt sec" href="${esc(maps)}" target="_blank" rel="noopener">${ic('map-pin')}Ver no Maps</a>` : ''}${site && gmbUrlOk(p.websiteUri) ? `<a class="bt sec" href="${esc(p.websiteUri)}" target="_blank" rel="noopener">${ic('globe')}Site</a>` : ''}${PODE.comercial() ? `<button class="bt pri" data-a="gpreCm" data-v="${GM.pre.res.indexOf(p)}">${ic('briefcase')}Levar pro Comercial</button>` : ''}</div>`;
 }
 A.gpre = () => {
   GM.pre = {res: []};
@@ -1152,3 +1152,4 @@ SUB.gpre = async fd => {
 };
 A.gprev = i => { const p = GM.pre?.res[+i], box = $('#gm-pre-res'); if (p && box) box.innerHTML = gmPreDetalhe(p); };
 A.gprelista = () => { const box = $('#gm-pre-res'); if (box && GM.pre) box.innerHTML = gmPreLista(); };
+A.gpreCm = i => { const p = GM.pre?.res[+i]; if (p) cmLevar(p.displayName?.text || '', gmPreOnde(p).split(' · ')[0]); };
