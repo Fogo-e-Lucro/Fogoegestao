@@ -1,5 +1,5 @@
 /* Comercial (Fase D, parte 3): o funil de vendas da agência. Só administrador.
-   Os leads moram na tabela crm_deals do projeto Comercial, com login próprio, igual ao painel /admin.
+   Os leads são os mesmos do painel /admin (tabela crm_deals). A entrada é pelo login do app: o site confere esse login e devolve uma sessão do banco (api/comercial-entrar do site), sem senha a mais.
    Nada grava ao abrir ou atualizar a tela: toda escrita sai de um clique (mover, remarcar, salvar, criar).
    Prefixo cm / CM. A URL e a chave pública do banco ficam só em comercial_cfg.js. */
 const CM_ETP = [['novo_lead', 'Novo lead', '#8a8f98'], ['contato_feito', 'Contato feito', '#2563eb'], ['reuniao_marcada', 'Reunião marcada', '#7c3aed'], ['negociacao', 'Negociação', '#d97706'], ['follow_up', 'Follow-up', '#0d9488'], ['fechado_win', 'Fechado', '#15803d'], ['perdido', 'Perdido', '#dc2626']];
@@ -12,8 +12,8 @@ const CM_TZ = {timeZone: 'America/Sao_Paulo'}, CM_DT = o => new Intl.DateTimeFor
 const CM_F = {dm: CM_DT({day: '2-digit', month: '2-digit'}), hm: CM_DT({hour: '2-digit', minute: '2-digit'}), sem: CM_DT({weekday: 'short'}),
   d: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric'}), dh: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})};
 const CM_R0 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0}), CM_R2 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
-/* st: ini (ainda não abriu) | carr | login | erro | ok. k: o estado que já está pintado. g: muda no logout, pra uma carga atrasada não repovoar a tela. */
-const CM = {st: 'ini', leads: [], seg: 'todos', met: '', etp: '', resp: '', q: '', cv: 'kanban', fech: false, sb: null, k: '', pre: null, ab: null, ld: false, g: 0};
+/* st: ini (ainda não abriu) | carr | erro | ok. k: o estado que já está pintado. em: o motivo quando o login não tem acesso. g: muda no logout, pra uma carga atrasada não repovoar a tela. */
+const CM = {st: 'ini', leads: [], seg: 'todos', met: '', etp: '', resp: '', q: '', cv: 'kanban', fech: false, sb: null, k: '', em: '', pre: null, ab: null, ld: false, g: 0};
 
 /* datas, dinheiro e texto */
 const cmD = (f, v) => { const d = new Date(typeof v === 'string' && v.length <= 10 ? v + 'T12:00:00' : v); return v && !isNaN(d) ? CM_F[f].format(d).replace(/[,.]/g, '') : ''; };
@@ -150,7 +150,7 @@ function cmPreenche() {
 }
 const cmAtu = () => { if (CM.st === 'ok' && $('#cm-c')) mantemFoco(sec('comercial'), cmPreenche); };
 
-/* esqueleto de cada estado. Só repinta quando o estado muda (CM.k), senão uma senha em digitação sumia a cada novidade do app. */
+/* esqueleto de cada estado. Só repinta quando o estado muda (CM.k), senão a busca em digitação sumia a cada novidade do app. */
 function cmTela() {
   const s = sec('comercial'), topo = `<div class="topo"><div><h2>Comercial</h2><p class="lock">${ic('lock-simple')}Só administradores veem esta aba</p></div>${CM.st === 'ok' ? `<button class="bt pri" data-a="cmnovo">${ic('plus')}Novo lead</button>` : ''}</div>`;
   if (CM.st === 'ok') {
@@ -161,12 +161,8 @@ ${CM.cv === 'lista' ? `<select class="slc" id="cm-etp" data-ch="cmetp" aria-labe
 <button class="chip${CM.fech ? ' on' : ''}" data-a="cmfech" aria-pressed="${CM.fech}">Fechados e perdidos</button>
 <button class="ib" id="cm-rf" data-a="cmatual" aria-label="Atualizar a lista"${CM.ld ? ' disabled' : ''}>${ic('arrows-clockwise')}</button><button class="bt sec" data-a="cmcsv">${ic('export')}Exportar</button></div><div id="cm-c"></div>`;
     cmPreenche();
-  } else if (CM.st === 'login') {
-    s.innerHTML = `${topo}<div class="cmlg"><h3>Entrar no Comercial</h3><p class="meta">Use o e-mail e a senha do painel de leads.</p>
-<form class="fm" data-f="cmlogin"><label>E-mail<input name="e" type="email" required autocomplete="username"></label><label>Senha<input name="s" type="password" required autocomplete="current-password"></label>
-<p id="cm-err" role="alert"></p><button class="bt pri w" type="submit">Entrar</button></form></div>`;
   } else if (CM.st === 'erro') {
-    s.innerHTML = `${topo}<div class="cmlg"><h3>O Comercial não respondeu</h3><p class="meta">O banco do Comercial não abriu agora. Confira a internet e tente de novo.</p><button class="bt pri w" data-a="cmtent">Tentar de novo</button></div>`;
+    s.innerHTML = `${topo}<div class="cmlg"><h3>${CM.em ? 'Sem acesso ao Comercial' : 'O Comercial não respondeu'}</h3><p class="meta">${CM.em || 'O banco do Comercial não abriu agora. Confira a internet e tente de novo.'}</p><button class="bt pri w" data-a="cmtent">Tentar de novo</button></div>`;
   } else s.innerHTML = `${topo}<p class="vz spn">Carregando.</p>`;
 }
 R.comercial = () => {
@@ -177,15 +173,25 @@ R.comercial = () => {
 
 /* banco: o supabase-js só entra na primeira vez que a aba abre */
 const cmRes = async q => { try { return await q; } catch (e) { return {error: e}; } };
+/* entrada sem senha: o site confere o login do app (só e-mail liberado em COMERCIAL_EMAILS no servidor do site) e devolve um código de uso único do banco do Comercial */
+const CM_PONTE = 'https://fogoelucro.com.br/api/comercial-entrar';
+async function cmPonte() {
+  const sb = CM.sb, u = _auth.currentUser;
+  if (!u) throw Object.assign(new Error('sem login'), {st: 401});
+  const r = await fetch(CM_PONTE, {method: 'POST', body: await u.getIdToken()});
+  if (!r.ok) throw Object.assign(new Error('ponte ' + r.status), {st: r.status});
+  const {token_hash} = await r.json();
+  const {error} = await sb.auth.verifyOtp({token_hash, type: 'magiclink'});
+  if (error) throw error;
+}
 async function cmIni() {
-  const g = CM.g; CM.st = 'carr';
+  const g = CM.g; CM.st = 'carr'; CM.em = '';
   try {
-    if (!CM.sb) { const {createClient} = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4/+esm'); CM.sb = createClient(CM_CFG.url, CM_CFG.anon); }
-    const {data, error} = await CM.sb.auth.getSession();
+    if (!CM.sb) { const {createClient} = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.4/+esm'); const sb = CM.sb = createClient(CM_CFG.url, CM_CFG.anon, {auth: {persistSession: false}}); sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && CM.sb === sb && CM.st === 'ok') { CM.st = 'ini'; pjScheduleRender(); } }); }
+    await cmPonte();
     if (g !== CM.g) return;
-    if (error) throw error;
-    if (data.session) await cmCarrega(); else CM.st = 'login';
-  } catch (e) { if (g === CM.g) CM.st = 'erro'; }
+    await cmCarrega();
+  } catch (e) { if (g === CM.g) { CM.st = 'erro'; if (e?.st === 403) CM.em = 'Este login ainda não foi liberado no Comercial. Fale com o David.'; } }
   if (g === CM.g) pjScheduleRender();
 }
 /* lê todos os leads. Devolve true se deu certo. Na atualização, falhar não derruba a tela, só avisa. */
@@ -193,28 +199,20 @@ async function cmCarrega(ref) {
   const g = CM.g, {data, error} = await cmRes(CM.sb.from('crm_deals').select('*').order('created_at', {ascending: false}));
   if (g !== CM.g) return false;
   if (error) {
-    if (error.code === 'PGRST301' || /jwt/i.test(error.message || '')) CM.st = 'login';
-    else if (!ref) CM.st = 'erro';
+    if (!ref || error.code === 'PGRST301' || /jwt/i.test(error.message || '')) CM.st = 'erro';
     else toast('Não deu para atualizar. Tente de novo.', 3500, 'error');
     return false;
   }
   CM.leads = data || []; CM.st = 'ok'; return true;
 }
-/* saiu do app: some com os leads da memória (a sessão do banco continua no navegador, como no painel) */
+/* saiu do app: some com os leads da memória e encerra a sessão do banco que o login do app abriu */
 function cmSair() {
-  Object.assign(CM, {st: 'ini', k: '', leads: [], seg: 'todos', met: '', etp: '', resp: '', q: '', cv: 'kanban', fech: false, pre: null, ld: false, g: CM.g + 1});
+  const sb = CM.sb;
+  Object.assign(CM, {st: 'ini', k: '', em: '', sb: null, leads: [], seg: 'todos', met: '', etp: '', resp: '', q: '', cv: 'kanban', fech: false, pre: null, ld: false, g: CM.g + 1});
+  sb?.auth.signOut({scope: 'local'}).catch(() => {});
   const s = sec('comercial'); if (s) s.innerHTML = '';
   if (CM.ab) { CM.ab = null; fecha(true); }
 }
-SUB.cmlogin = async fd => {
-  const g = CM.g, e = String(fd.get('e') || '').trim(), s = String(fd.get('s') || ''), err = t => { const x = $('#cm-err'); if (x) x.textContent = t; }, b = $('[data-view="comercial"] button[type=submit]');
-  if (!e || !s) return err('Preencha o e-mail e a senha.');
-  err(''); if (b) b.disabled = true;
-  const {error} = await cmRes(CM.sb.auth.signInWithPassword({email: e, password: s}));
-  if (g !== CM.g) return;
-  if (error) { if (b?.isConnected) b.disabled = false; return err(/invalid|credential/i.test(error.message || '') ? 'E-mail ou senha incorretos.' : 'Não consegui entrar. Tente de novo.'); }
-  CM.st = 'carr'; pjScheduleRender(); await cmCarrega(); pjScheduleRender();
-};
 A.cmtent = () => { CM.st = 'ini'; pjScheduleRender(); };
 
 /* escritas: só por clique. Mover etapa, remarcar, salvar a ficha e criar lead. Toda atualização leva updated_at. */
