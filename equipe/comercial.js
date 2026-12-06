@@ -278,7 +278,7 @@ SUB.cmficha = async fd => {
 /* lead novo: entra em Novo lead. pre vem do Pré-análise do Google (nome e cidade). */
 function cmNovo(pre) {
   pre = pre || {}; CM.ab = null;
-  abre(`${gh(ic('briefcase'), 'Novo lead')}<h3>Novo lead</h3><p class="meta">Entra em Novo lead. Lead do site chega sozinho.</p>
+  abre(`${gh(ic('briefcase'), 'Comercial')}<h3>Novo lead</h3><p class="meta">Entra em Novo lead. Lead do site chega sozinho.</p>
 <form class="fm" data-f="cmnovo"><label>Nome do restaurante<input name="n" required maxlength="200" autocomplete="off" value="${esc(pre.n || '')}"></label>
 <div class="two"><label>Instagram<input name="ig" placeholder="@ ou link" autocomplete="off"></label><label>Cidade<input name="cid" value="${esc(pre.cid || 'Fortaleza')}"></label></div>
 <div class="two"><label>Origem<select name="o">${opts(CM_ORIG.filter(o => o[0] !== 'lead_formulario'), 'prospeccao_ativa')}</select></label><label>Quem cuida<select name="r">${opts(CM_RESP, 'david')}</select></label></div>

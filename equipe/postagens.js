@@ -4,9 +4,9 @@
 
 const PG_T = {
   REELS: {n: 'Reels', s: 'Vídeo vertical', i: 'film-reel', l: 'Legenda (separada do roteiro)'},
-  FOTO: {n: 'Foto', s: 'Imagem única', i: 'image', l: 'Legenda'},
+  FOTO: {n: 'Foto', s: 'Imagem única', i: 'image', l: 'Legenda', gop: 1},
   CARROSSEL: {n: 'Carrossel', s: 'Várias artes', i: 'images', l: 'Legenda do carrossel'},
-  STORY: {n: 'Story', s: '24 horas', i: 'device-mobile', l: 'Chamada do story'}
+  STORY: {n: 'Story', s: '24 horas', i: 'device-mobile', l: 'Chamada do story', gop: 1}
 };
 const PG_OBJ = {
   Atrair: {f: 'Topo do funil', h: 'Pra quem ainda não conhece: parar o scroll e virar seguidor novo', e: ['Reels de tendência com áudio da moda', 'Meme, humor, "adivinha o prato"', 'Curiosidade da cozinha, bastidor engraçado', 'Opinião polêmica ("é errado comer X com Y?")', 'UGC (cliente postou algo bom)', 'Trend que dá pra encaixar']},
@@ -30,7 +30,7 @@ const pgVideo = u => /^(data:video\/|blob:)/.test(u) || /\.(mp4|mov|webm|m4v|avi
 const pgMid = p => (Array.isArray(p.imagens) ? p.imagens : []).filter(u => typeof u === 'string' && u);
 const pgMed = u => pgVideo(u) ? `<video src="${esc(u)}#t=0.1" muted playsinline preload="metadata"></video>` : `<img src="${esc(u)}" loading="lazy" alt="">`;
 const pgT = p => PG_T[p.tipo] || PG_T.FOTO;
-const pgTit = p => p.gancho || p.pratoDestaque || 'Sem gancho';
+const pgTit = p => p.gancho || p.pratoDestaque || (pgT(p).gop ? pgT(p).n : 'Sem gancho');
 const pgData = p => String(p.dataPublicacao || '');
 const pgThumb = p => { const m = pgMid(p)[0]; return m ? pgMed(m) : `<span class="sf">${ic(pgT(p).i)}</span>`; };
 const pgOrd = (a, b) => pgData(a).localeCompare(pgData(b)) || String(a.horario || '99:99').localeCompare(String(b.horario || '99:99')) || tsMs(a.criadoEm) - tsMs(b.criadoEm);
@@ -108,7 +108,7 @@ function pgPlan() {
   const doMes = p => pgData(p).slice(0, 7) === pgM, todosMes = posts.filter(doMes), mes = cx ? cx.ps.filter(doMes) : todosMes, nMes = new Map();
   todosMes.forEach(p => { const x = ix.porN.get(norm(p.restaurante)); if (x) nMes.set(x.k, (nMes.get(x.k) || 0) + 1); });
   const cl = ix.l.filter(x => x.c || nMes.has(x.k) || x.k === pgC);
-  const fil = cl.length ? `<div class="cats-w pgcw" data-sc><div class="cats" role="group" aria-label="Ver o planejamento de"><button type="button" class="cat${pgC ? '' : ' on'}" aria-pressed="${!pgC}" data-a="pgCliF" data-v="">${ic('squares-four')}<span>Geral <em>${todosMes.length}</em></span></button>${cl.map(x => `<button type="button" class="cat${pgC === x.k ? ' on' : ''}${nMes.get(x.k) ? '' : ' zero'}" aria-pressed="${pgC === x.k}" data-a="pgCliF" data-v="${esc(x.k)}">${pgAv(x, 24)}<span>${esc(x.nome)} <em>${nMes.get(x.k) || 0}</em></span></button>`).join('')}</div></div>` : '';
+  const fil = cl.length ? `<div class="cats-w pgcw" data-sc><div class="cats" role="group" aria-label="Ver o planejamento de"><button type="button" class="cat${pgC ? '' : ' on'}" aria-pressed="${!pgC}" data-a="pgCliF" data-v="">${ic('squares-four')}<span>Geral <em>${todosMes.length}</em></span></button>${(cl.length > 12 ? cl.filter(x => x.k === pgC) : cl).map(x => `<button type="button" class="cat${pgC === x.k ? ' on' : ''}${nMes.get(x.k) ? '' : ' zero'}" aria-pressed="${pgC === x.k}" data-a="pgCliF" data-v="${esc(x.k)}">${pgAv(x, 24)}<span>${esc(x.nome)} <em>${nMes.get(x.k) || 0}</em></span></button>`).join('')}${cl.length > 12 ? `<label class="busca plq">${ic('magnifying-glass')}<input type="search" list="pg-clq" data-in="pgCliQ" value="${esc(pgCq)}" placeholder="Buscar cliente" aria-label="Buscar cliente" autocomplete="off"></label><datalist id="pg-clq">${cl.map(x => `<option value="${esc(x.nome)}" label="${nn(nMes.get(x.k) || 0, 'post', 'posts')} no mês">`).join('')}</datalist>` : ''}</div></div>` : '';
   const nav = `<div class="plh"><h3>${esc(cap(d1.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'})))}</h3><button type="button" class="ib" data-a="pgMes" data-v="-1" aria-label="Mês anterior">${ic('caret-left')}</button><button type="button" class="ib" data-a="pgMes" data-v="1" aria-label="Próximo mês">${ic('caret-right')}</button><button type="button" class="bt sec pg-mini" data-a="pgMes" data-v="hoje">Hoje</button></div>`;
   const chip = p => { const x = ix.porN.get(norm(p.restaurante));
     return `<span class="cc${pgMid(p).length ? '' : ' sa'}">${cx ? ic(pgT(p).i) + `<span class="ell">${esc(pgTit(p))}</span>` : (x ? pgAv(x, 16) : '') + `<span class="ell">${esc(x ? x.nome : 'Sem cliente')}</span>`}</span>`; };
@@ -236,7 +236,9 @@ const pgIrMes = (alvo, d) => { pgAnim = alvo < pgM ? 'l' : alvo > pgM ? 'r' : ''
 A.pgMes = v => { const h = hojeStr(); if (v === 'hoje') return pgIrMes(h.slice(0, 7), h); const [a, m] = pgM.split('-').map(Number); pgIrMes(pjDateStr(new Date(a, m - 1 + Number(v), 1)).slice(0, 7)); };
 A.pgDia = ds => { if (ds.slice(0, 7) !== pgM) return pgIrMes(ds.slice(0, 7), ds); pgD = ds; pgAnim = 'd'; pjScheduleRender();
   if (matchMedia('(max-width:980px)').matches) setTimeout(() => { const e = $('.pld'); if (e && e.getBoundingClientRect().top > innerHeight - 140) e.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 80); };
-A.pgCliF = k => { pgC = k || ''; pjScheduleRender(); };
+let pgCq = ''; /* texto da busca de cliente, guardado pra não sumir se a tela redesenhar no meio da digitação */
+A.pgCliF = k => { pgC = k || ''; pgCq = ''; pjScheduleRender(); };
+IN.pgCliQ = v => { pgCq = v; const t = norm(String(v || '').trim()), x = t && pgIdx().l.find(y => norm(y.nome) === t); if (x && x.k !== pgC) A.pgCliF(x.k); };
 A.pgOf = v => { pgO = v; pgAnim = 'o'; pjScheduleRender(); };
 A.pgCopiaL = id => pgCopiar(posts.find(x => x.id === id)?.legenda, 'Legenda copiada', 'A legenda está em branco');
 
@@ -271,7 +273,7 @@ const pgRefMid = f => { const m = $('#pg-mid'); if (m && pgF === f) { m.innerHTM
 const pgAberto = f => pgF === f && !$('#gav').hidden && $('#pg-mid');
 
 function pgFormHtml(f) {
-  const tp = PG_T[f.tipo] ? f.tipo : 'REELS', nomes = pgIdx().l.map(x => x.nome), ed = f.modo === 'edita';
+  const tp = PG_T[f.tipo] ? f.tipo : 'REELS', gop = PG_T[tp].gop, nomes = pgIdx().l.map(x => x.nome), ed = f.modo === 'edita';
   const card = (nome, k, ch, on, corpo) => `<label class="pg-op"><input type="radio" name="${nome}" value="${esc(k)}" data-ch="${ch}"${on ? ' checked' : ''}>${corpo}</label>`;
   const opc = (txt, hint) => `<span>${txt} <em class="pg-h">${hint}</em></span>`;
   return `<h3>${{novo: 'Nova postagem', edita: 'Editar postagem', dup: 'Duplicar postagem'}[f.modo]}</h3>${f.modo === 'dup' ? '<p class="meta">Escolha o dia e salve.</p>' : ''}
@@ -282,7 +284,7 @@ function pgFormHtml(f) {
 <div class="two"><label>Data de publicação<input type="date" name="d" value="${esc(f.data)}" required></label><label>Horário<input type="time" name="h" value="${esc(f.hora)}" data-ch="pgHm"></label></div>
 <div class="pg-chips" role="group" aria-label="Horários rápidos">${PG_HORAS.map(h => `<button type="button" class="pg-chip${f.hora === h ? ' on' : ''}" data-a="pgHora" data-v="${h}" aria-pressed="${f.hora === h}">${h}</button>`).join('')}</div>
 <label>${opc('Prato ou tema', 'opcional')}<input name="pr" value="${esc(f.prato)}" placeholder="Ex: burrata da casa, rodízio de terça"></label>
-<label>Gancho<input name="g" data-in="pgcel" value="${esc(f.gancho)}" placeholder="Frase que prende em 2 segundos" required></label>
+<label><span>Gancho <em class="pg-h" id="pg-gop"${gop ? '' : ' hidden'}>opcional</em></span><input name="g" data-in="pgcel" value="${esc(f.gancho)}" placeholder="Frase que prende em 2 segundos"${gop ? '' : ' required'}></label>
 <label id="pg-lbsc"${tp === 'REELS' ? '' : ' hidden'}>Roteiro do vídeo<textarea name="sc" placeholder="Cenas, falas, cortes">${esc(f.script)}</textarea></label>
 <label>${opc('Música', 'opcional')}<input name="mu" data-in="pgcel" value="${esc(f.musica)}" placeholder="Nome da música ou do áudio"></label>
 <label><span id="pg-lbleg">${PG_T[tp].l}</span><textarea name="lg" rows="6" maxlength="2200" data-in="pgleg" placeholder="Escreva a legenda como você fala com o cliente"${tp === 'STORY' ? '' : ' required'}>${esc(f.legenda)}</textarea><span class="pg-cnt"><em id="pg-n">${f.legenda.length}/2200</em><button type="button" class="u" data-a="pgCopiaF">Copiar</button></span></label>
@@ -308,9 +310,12 @@ function pgCelHtml(tp) {
 }
 /* troca o conteúdo sem reiniciar o vídeo que já está tocando */
 const pgCelRef = () => { const t = $('#pg-tel'); if (!t || !pgF) return; const tp = PG_T[pgF.tipo] ? pgF.tipo : 'REELS', m = t.querySelector('.fone-md > img, .fone-md > video'); t.innerHTML = pgCelHtml(tp); t.dataset.t = tp; const n = m && t.querySelector('.fone-md > img, .fone-md > video'); if (n && n.tagName === m.tagName && n.getAttribute('src') === m.getAttribute('src')) n.replaceWith(m); };
+/* retrato do formulário, pra saber se ficou coisa sem salvar */
+const pgSnap = () => { const fm = $('#gav .pg-fm'); return fm ? JSON.stringify([[...new FormData(fm)].filter(([, v]) => typeof v === 'string'), pgF ? pgF.imgs.map(u => typeof u === 'string' ? u : 1) : []]) : ''; };
 function pgAbre(f) {
   pgF = f; abre(gh(ic('calendar-plus'), 'Postagens') + `<div class="pg-ed"><div class="pg-edf">${pgFormHtml(f)}</div><aside class="pg-cel" aria-label="Prévia no celular"><button type="button" class="bt sec pg-mini pg-celb" data-a="pgCelV" aria-expanded="false">${ic('device-mobile')}Prévia no celular</button><div class="pg-tel" id="pg-tel"></div><p class="pg-celn">Prévia aproximada</p></aside></div>`, false, 'pgl'); pgCelRef();
   $('#gav input[name="' + (!f.cli ? 'c' : f.data ? 'g' : 'd') + '"]')?.focus();
+  const base = pgSnap(); $('#gav').sujo = () => pgF === f && pgSnap() !== base;
 }
 const pgNovo = (k, data = hojeStr()) => { const x = k ? pgIdx().porK.get(k) : null; pgAbre({modo: 'novo', id: pgId(), orig: null, cli: x ? x.nome : '', tipo: 'REELS', obj: '', data, hora: '18:00', prato: '', gancho: '', script: '', legenda: '', link: '', notas: '', musica: '', imgs: [], rep: '', qtd: 4}); };
 A.novoPost = k => pgNovo(k);
@@ -320,7 +325,7 @@ A.pgDup = id => { const p = posts.find(x => x.id === id); if (!p) return; pgAbre
 
 CH.pgTipo = v => {
   if (!pgF || !PG_T[v]) return; pgF.tipo = v;
-  $('#pg-lbsc').hidden = v !== 'REELS'; $('#pg-lbleg').textContent = PG_T[v].l; $('#pg-arq').multiple = v === 'CARROSSEL'; $('#gav textarea[name="lg"]').required = v !== 'STORY'; pgCelRef();
+  $('#pg-lbsc').hidden = v !== 'REELS'; $('#pg-lbleg').textContent = PG_T[v].l; $('#pg-arq').multiple = v === 'CARROSSEL'; $('#gav textarea[name="lg"]').required = v !== 'STORY'; $('#gav input[name="g"]').required = !PG_T[v].gop; $('#pg-gop').hidden = !PG_T[v].gop; pgCelRef();
 };
 CH.pgObj = v => { if (pgF) pgF.obj = v; $('#pg-objinfo').innerHTML = pgObjInfo(v); };
 CH.pgRep = v => { $('#pg-qtd').hidden = !v; };
@@ -362,7 +367,7 @@ SUB.pgPost = async fd => {
   const f = pgF; if (!f || f.salvando) return;
   const s = k => String(fd.get(k) || '').trim(), tipo = fd.get('tp'), obj = fd.get('ob');
   if (f.imgs.some(u => typeof u !== 'string')) return toast('Espere a mídia terminar de subir.');
-  const falta = [!s('c') && 'Cliente', !s('d') && 'Data de publicação', !s('g') && 'Gancho', !s('lg') && tipo !== 'STORY' && 'Legenda', !PG_T[tipo] && 'Formato', !PG_OBJ[obj] && 'Objetivo'].filter(Boolean);
+  const falta = [!s('c') && 'Cliente', !s('d') && 'Data de publicação', !s('g') && !PG_T[tipo]?.gop && 'Gancho', !s('lg') && tipo !== 'STORY' && 'Legenda', !PG_T[tipo] && 'Formato', !PG_OBJ[obj] && 'Objetivo'].filter(Boolean);
   if (falta.length) return toast('Falta preencher: ' + falta.join(', '));
   const x = pgIdx().l.find(y => norm(y.nome) === norm(s('c')));
   if (!x) return toast('Escolha um cliente da lista.');

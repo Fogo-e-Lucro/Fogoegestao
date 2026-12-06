@@ -950,7 +950,7 @@ A.glink = () => {
   const l = gmLoc(GM.cur), m = gmD(GM.cur).mn;
   if (!l || !m || m.link == null) return;
   GM.ml = l;
-  abre(`${gh(ic('link'), 'Link do cardápio')}<h3>Link do cardápio</h3><p class="meta">${esc(l.title || 'Perfil')} · Abre no botão Cardápio do perfil. Deixe vazio e salve pra tirar.</p>
+  abre(`${gh(ic('link'), 'Cardápio no Google')}<h3>Link do cardápio</h3><p class="meta">${esc(l.title || 'Perfil')} · Abre no botão Cardápio do perfil. Deixe vazio e salve pra tirar.</p>
 <form class="fm" data-f="glink"><label>Link<input type="url" inputmode="url" name="u" value="${esc(m.link)}" placeholder="https://seurestaurante.com.br/cardapio"></label><button class="bt pri w" type="submit">Salvar link</button></form>`);
 };
 SUB.glink = async fd => {
@@ -1070,7 +1070,7 @@ function gmAnal(l, d) {
 <div class="card full"><div class="ch"><h3>Pontos do perfil</h3><small>${itens.filter(x => x[0]).length} de ${itens.length} em dia</small></div><ul class="gck">${itens.map(gmLi).join('')}</ul></div>${hist}</div>`;
 }
 CH.gkw = v => { gmD(GM.cur).kw = v; pjScheduleRender(); };
-A.gkwn = () => abre(`${gh(ic('magnifying-glass'), 'Outra busca')}<h3>Outra busca</h3><p class="meta">O que o cliente digita no Google pra achar um restaurante como este.</p>
+A.gkwn = () => abre(`${gh(ic('magnifying-glass'), 'Posição no Google')}<h3>Outra busca</h3><p class="meta">O que o cliente digita no Google pra achar um restaurante como este.</p>
 <form class="fm" data-f="gkwn"><label>Busca<input name="k" required maxlength="80" autocomplete="off" placeholder="pizza perto de mim"></label><button class="bt pri w" type="submit">Usar esta busca</button></form>`);
 SUB.gkwn = fd => {
   const k = String(fd.get('k') || '').trim().toLowerCase(), d = gmD(GM.cur);

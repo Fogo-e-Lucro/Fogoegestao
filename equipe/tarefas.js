@@ -177,7 +177,7 @@ A.novaT = () => {
   const no = S.tl ? arvore().find(n => n.k === S.tl) : null, l0 = no?.l[0] || arvore().find(n => n.tipo === 'lista')?.k.slice(2);
   if (!l0) return toast('Nenhuma lista liberada pra você.');
   const eu = meuUid(), quem = S.tq !== 'todas' && S.tq !== 'eu' && membro(S.tq) ? S.tq : eu;
-  abre(gh(ic('list-checks'), 'Nova tarefa') + `<h3>Nova tarefa</h3><p class="meta">Post não é tarefa: ele fica em Postagens.</p>
+  abre(gh(ic('list-checks'), 'Tarefas') + `<h3>Nova tarefa</h3><p class="meta">Post não é tarefa: ele fica em Postagens.</p>
 <form class="fm" data-f="novaT"><label>O que fazer<input name="t" required maxlength="80" placeholder="Ex.: Cardápio de bebidas" autocomplete="off"></label>
 <label>Lista<select name="l">${optLista(l0)}</select></label>
 <div class="two"><label>Cliente<select name="c"><option value="">Da agência</option>${opts(clientes().map(c => [c.id, nomeCli(c)]), '')}</select></label><label>Quem faz<select name="q">${opts(pjMembers.map(m => [m.uid || m.id, m.name || 'Sem nome']), quem)}</select></label></div>

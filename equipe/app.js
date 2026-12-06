@@ -199,12 +199,19 @@ const go = h => { if (!$('#gav').hidden) fecha(); if (location.hash !== h) try {
 
 /* casca: pops, janela lateral, voltar do navegador */
 let volta = null, voltando = false;
-A.fecha = () => fecha();
+/* fechar pela mão (X, fundo, Esc, voltar do navegador): janela com coisa sem salvar pergunta antes */
+async function fechaMao() {
+  const g = $('#gav');
+  if ($('#conf').open) return;
+  if (!g.hidden && g.sujo?.() && !await pjConfirmDanger({title: 'Fechar sem salvar?', message: 'O que você preencheu aqui vai se perder.', cancelLabel: 'Continuar editando', confirmLabel: 'Fechar sem salvar'})) return;
+  fecha();
+}
+A.fecha = () => fechaMao();
 A.pop = v => { const p = $('#p-' + v), abrir = p.hidden; fechaPops(); p.hidden = !abrir; pjNotifPanelOpen = abrir && v === 'sino';
   if (pjNotifPanelOpen) pjRenderNotifPanel();
   if (abrir && v === 'busca') { const i = p.querySelector('input'); i.value = ''; $('#br').innerHTML = ''; i.focus(); } };
 function fechaPops() { document.querySelectorAll('.pop').forEach(p => { p.hidden = true; }); pjNotifPanelOpen = false; }
-function abre(html, foco = true, cls = '') { const g = $('#gav'); if (g.hidden) { volta = document.activeElement; if (!history.state?.gav) try { history.pushState({gav: 1}, ''); } catch (e) {} } g.className = 'gav' + (cls ? ' ' + cls : ''); g.innerHTML = html; g.hidden = false; $('#veu').hidden = false; delete g.dataset.t; delete g.dataset.l; if (foco) { const b = g.querySelector('[data-a="fecha"]'); if (b) b.focus({preventScroll: true}); } }
+function abre(html, foco = true, cls = '') { const g = $('#gav'); if (g.hidden) { volta = document.activeElement; if (!history.state?.gav) try { history.pushState({gav: 1}, ''); } catch (e) {} } g.className = 'gav' + (cls ? ' ' + cls : ''); g.innerHTML = html; g.sujo = null; g.hidden = false; $('#veu').hidden = false; delete g.dataset.t; delete g.dataset.l; if (foco) { const b = g.querySelector('[data-a="fecha"]'); if (b) b.focus({preventScroll: true}); } }
 function fecha(semVoltar) { const g = $('#gav'), aberta = !g.hidden, t = g.dataset.t; if (aberta && !calmo()) fantasma(g); g.hidden = true; $('#veu').hidden = true;
   if (t) { salvaTextosT(); limpaTarefa(); }
   delete g.dataset.t; delete g.dataset.l;
@@ -222,7 +229,7 @@ document.addEventListener('click', e => {
   if (el.closest('.pop') && !el.closest('.tm-pop') && el.dataset.a !== 'pop') fechaPops(); // a lista de responsáveis fica aberta pra marcar vários
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if ($('#conf').open || $('#luz').open) return; if ([...document.querySelectorAll('.pop')].some(p => !p.hidden)) { fechaPops(); return; } if (!$('#gav').hidden) fecha(); return; }
+  if (e.key === 'Escape') { if ($('#conf').open || $('#luz').open) return; if ([...document.querySelectorAll('.pop')].some(p => !p.hidden)) { fechaPops(); return; } if (!$('#gav').hidden) fechaMao(); return; }
   if (e.key === 'Enter' && e.target.matches?.('[data-in="busca"]')) { $('#br .pi')?.click(); return; }
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.id === 'pjCommentInput') { e.preventDefault(); A.tcom(); return; }
   const el = e.target.closest?.('[data-a][tabindex]');
@@ -245,7 +252,7 @@ addEventListener('popstate', e => {
   const aberta = !$('#gav').hidden;
   if (voltando) { voltando = false; if (aberta) try { history.pushState({gav: 1}, ''); } catch (e) {} return; }
   if (e.state?.gav) { if (!aberta) { voltando = true; history.back(); } }
-  else if (aberta) fecha(true);
+  else if (aberta) { if ($('#gav').sujo?.()) { try { history.pushState({gav: 1}, ''); } catch (e) {} fechaMao(); } else fecha(true); }
 });
 
 /* sino: notificações não lidas, minhas tarefas de hoje ou atrasadas, revisões do Max prontas */
