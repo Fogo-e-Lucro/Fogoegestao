@@ -140,6 +140,64 @@ function redesenha() {
   pjUpdateNotifBell();
 }
 
+/* Barra de baixo do celular, igual BDN e Cheflist: faixa em brasa com a bolinha que afunda, corre por baixo e sobe na aba nova.
+   Só liga com nav.tabs.liq; sem o motor, o CSS pinta a barra parada. */
+const liq = (() => {
+  const nav = $('.tabs.liq'); if (!nav) return null;
+  const TOPO = 32, RAIO = 20, VAO = 5, AFUNDA = 40, DUR = 760, CURVA = 26, VALE = {cy: -18, rh: 42, f: 36};
+  const lerp = (a, b, t) => a + (b - a) * t, n2 = v => Math.round(v * 100) / 100;
+  const CURVAS = {entra: t => t * t, sai: t => 1 - (1 - t) * (1 - t), vai: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, sobe: t => { const u = t * t * (3 - 2 * t) - 1; return 1 + 2.25 * u * u * u + 1.25 * u * u; }};
+  nav.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" focusable="false"><defs><linearGradient id="liq-g" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b23319"/><stop offset=".5" stop-color="#8f2711"/><stop offset="1" stop-color="#5c180a"/></linearGradient></defs><circle r="0" fill="url(#liq-g)"/><path fill="url(#liq-g)"/></svg>');
+  const svg = nav.firstElementChild, bola = svg.querySelector('circle'), barra = svg.querySelector('path');
+  const est = {x: 0, s: 1, v: 0, w: 0};
+  let fila = [], seg = null, t0 = 0, raf = 0, chave;
+  function caminho(w, cx, cy, rh, f) {
+    const ini = `M-10 ${TOPO + 400}L-10 ${TOPO}`, fim = `L${w + 10} ${TOPO}L${w + 10} ${TOPO + 400}Z`;
+    if (rh + cy <= .05) return ini + fim;
+    const dx = Math.sqrt((rh + f) ** 2 - (f - cy) ** 2), hy = TOPO + cy, k = rh / (rh + f), px = dx * k, py = hy + (f - cy) * k;
+    return `${ini}L${n2(cx - dx)} ${TOPO}A${n2(f)} ${n2(f)} 0 0 1 ${n2(cx - px)} ${n2(py)}A${n2(rh)} ${n2(rh)} 0 ${py < hy ? 1 : 0} 0 ${n2(cx + px)} ${n2(py)}A${n2(f)} ${n2(f)} 0 0 1 ${n2(cx + dx)} ${TOPO}${fim}`;
+  }
+  const centro = k => { const a = k && nav.querySelector(`[data-r="${k}"]`); if (!a || a.hidden) return null; const r = a.getBoundingClientRect(); return r.left - nav.getBoundingClientRect().left + r.width / 2; };
+  function desenhar() {
+    const s = est.s, k = Math.min(Math.max(s, 0), 1), by = lerp(0, AFUNDA, s);
+    const fundo = s < 0 ? by : lerp(0, VALE.cy, k), rh = lerp(RAIO + VAO, VALE.rh, k) + 12 * est.w, f = lerp(CURVA, VALE.f, k);
+    bola.setAttribute('cx', n2(est.x)); bola.setAttribute('cy', n2(TOPO + by)); bola.setAttribute('r', est.v > 0 ? n2(RAIO * (1 - .45 * k)) : 0);
+    barra.setAttribute('d', caminho(nav.clientWidth, est.x, lerp(-rh, fundo - 8 * est.w, est.v), rh, f));
+  }
+  function quadro(agora) {
+    raf = 0; if (t0 < 0) t0 = agora; // começa no 1º quadro: a tela nova pode demorar pra montar
+    for (;;) {
+      if (!seg) { seg = fila.shift(); if (!seg) break; seg.de = est[seg.p]; seg.w0 = est.w; }
+      const p = seg.dur > 0 ? Math.min(1, Math.max(0, (agora - t0) / seg.dur)) : 1;
+      est[seg.p] = lerp(seg.de, seg.para, CURVAS[seg.c](p));
+      est.w = seg.w0 * (1 - p) + (seg.p === 'x' ? Math.sin(Math.PI * p) : 0);
+      if (p < 1) break;
+      t0 += seg.dur; seg = null;
+    }
+    desenhar();
+    if (seg || fila.length) raf = requestAnimationFrame(quadro);
+  }
+  function irPara(nova, ja) {
+    if (nova === chave && !ja) return;
+    chave = nova;
+    const x = centro(nova);
+    cancelAnimationFrame(raf); raf = 0; seg = null; fila = [];
+    if (ja || calmo() || !svg.getBoundingClientRect().width) { Object.assign(est, x == null ? {s: 1, v: 0} : {x, s: 0, v: 1}); est.w = 0; desenhar(); return; }
+    const vai = (p, para, dur, c) => fila.push({p, para, dur, c});
+    const afundar = () => { if (est.s < 1) vai('s', 1, .22 * DUR * (1 - Math.max(0, est.s)), 'entra'); };
+    if (x == null) { afundar(); if (est.v > 0) vai('v', 0, .3 * DUR * est.v, 'sai'); }
+    else if (est.v < .01) { Object.assign(est, {x, s: 1}); vai('v', 1, .3 * DUR, 'sai'); vai('s', 0, .42 * DUR, 'sobe'); }
+    else {
+      if (Math.abs(x - est.x) > .5) { afundar(); if (est.v < 1) vai('v', 1, .3 * DUR * (1 - est.v), 'sai'); vai('x', x, .36 * DUR, 'vai'); }
+      else if (est.v < 1) vai('v', 1, .3 * DUR * (1 - est.v), 'sai');
+      vai('s', 0, .42 * DUR * Math.max(.3, Math.min(1, est.s)), 'sobe');
+    }
+    t0 = -1; raf = requestAnimationFrame(quadro);
+  }
+  desenhar(); nav.dataset.pronta = '';
+  new ResizeObserver(() => irPara(chave, true)).observe(nav);
+  return {irPara, ajustar: () => irPara(chave, true)};
+})();
 /* rota e permissão */
 function rota() {
   if (document.body.dataset.auth !== 'dentro') return;
@@ -151,6 +209,7 @@ function rota() {
   document.body.dataset.v = v || '';
   document.querySelectorAll('[data-view]').forEach(s => { s.hidden = s.dataset.view !== v; });
   document.querySelectorAll('[data-r]').forEach(a => { const on = a.dataset.r === v; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  liq?.irPara(v || null);
   if (!v) return toast('Você ainda não tem acesso a nenhuma tela. Fale com o administrador.', 5000);
   scrollTo(0, 0); R[v](S.rotaArg); contados = new Set(); vemTela(sec(v)); contaNum(sec(v));
 }
@@ -191,6 +250,7 @@ function fantasma(g) {
 function applyTabVisibility() {
   document.querySelectorAll('[data-r]').forEach(a => { a.hidden = !pode(a.dataset.r); });
   document.querySelectorAll('[data-pode]').forEach(a => { a.hidden = !pode(a.dataset.pode); });
+  liq?.ajustar();
   if (document.body.dataset.auth !== 'dentro') return;
   const quer = (location.hash.slice(1) || 'hoje').split('-')[0];
   if (document.body.dataset.v !== quer && pode(quer) || !pode(document.body.dataset.v)) rota();
