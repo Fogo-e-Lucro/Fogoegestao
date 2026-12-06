@@ -149,6 +149,7 @@ const liq = (() => {
   const CURVAS = {entra: t => t * t, sai: t => 1 - (1 - t) * (1 - t), vai: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, sobe: t => { const u = t * t * (3 - 2 * t) - 1; return 1 + 2.25 * u * u * u + 1.25 * u * u; }};
   nav.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" focusable="false"><defs><linearGradient id="liq-g" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b23319"/><stop offset=".5" stop-color="#8f2711"/><stop offset="1" stop-color="#5c180a"/></linearGradient></defs><circle r="0" fill="url(#liq-g)"/><path fill="url(#liq-g)"/></svg>');
   const svg = nav.firstElementChild, bola = svg.querySelector('circle'), barra = svg.querySelector('path');
+  const mais = nav.querySelector('.mais'), folha = $('#p-mais');
   const est = {x: 0, s: 1, v: 0, w: 0};
   let fila = [], seg = null, t0 = 0, raf = 0, chave;
   function caminho(w, cx, cy, rh, f) {
@@ -157,7 +158,7 @@ const liq = (() => {
     const dx = Math.sqrt((rh + f) ** 2 - (f - cy) ** 2), hy = TOPO + cy, k = rh / (rh + f), px = dx * k, py = hy + (f - cy) * k;
     return `${ini}L${n2(cx - dx)} ${TOPO}A${n2(f)} ${n2(f)} 0 0 1 ${n2(cx - px)} ${n2(py)}A${n2(rh)} ${n2(rh)} 0 ${py < hy ? 1 : 0} 0 ${n2(cx + px)} ${n2(py)}A${n2(f)} ${n2(f)} 0 0 1 ${n2(cx + dx)} ${TOPO}${fim}`;
   }
-  const centro = k => { const a = k && nav.querySelector(`[data-r="${k}"]`); if (!a || a.hidden) return null; const r = a.getBoundingClientRect(); return r.left - nav.getBoundingClientRect().left + r.width / 2; };
+  const centro = k => { let a = k && nav.querySelector(`[data-r="${k}"]`); if (a?.classList.contains('fora')) a = mais; if (!a || a.hidden) return null; const r = a.getBoundingClientRect(); return r.left - nav.getBoundingClientRect().left + r.width / 2; };
   function desenhar() {
     const s = est.s, k = Math.min(Math.max(s, 0), 1), by = lerp(0, AFUNDA, s);
     const fundo = s < 0 ? by : lerp(0, VALE.cy, k), rh = lerp(RAIO + VAO, VALE.rh, k) + 12 * est.w, f = lerp(CURVA, VALE.f, k);
@@ -180,6 +181,7 @@ const liq = (() => {
   function irPara(nova, ja) {
     if (nova === chave && !ja) return;
     chave = nova;
+    mais?.classList.toggle('on', !!nova && !!nav.querySelector(`[data-r="${nova}"].fora`));
     const x = centro(nova);
     cancelAnimationFrame(raf); raf = 0; seg = null; fila = [];
     if (ja || calmo() || !svg.getBoundingClientRect().width) { Object.assign(est, x == null ? {s: 1, v: 0} : {x, s: 0, v: 1}); est.w = 0; desenhar(); return; }
@@ -196,14 +198,24 @@ const liq = (() => {
   }
   desenhar(); nav.dataset.pronta = '';
   new ResizeObserver(() => irPara(chave, true)).observe(nav);
-  return {irPara, ajustar: () => irPara(chave, true)};
+  /* Mais de 5 abas: ficam as 4 primeiras e o resto vai pra folha do Mais, igual BDN e Cheflist */
+  function dividir() {
+    if (!mais || !folha) return;
+    const abas = [...nav.querySelectorAll('a[data-r]')], vis = abas.filter(a => !a.hidden), sobra = vis.length > 5 ? vis.slice(4) : [];
+    abas.forEach(a => a.classList.toggle('fora', sobra.includes(a)));
+    mais.hidden = !sobra.length;
+    folha.innerHTML = sobra.map(a => `<a class="pi${a.dataset.r === document.body.dataset.v ? ' on' : ''}" href="#${a.dataset.r}" data-r="${a.dataset.r}"><span class="ico"><i class="ph-bold ${a.querySelector('.aba-vazado').classList[1]}"></i></span><span class="pt"><b>${a.textContent.trim()}</b></span></a>`).join('');
+  }
+  dividir();
+  return {irPara, ajustar: () => { dividir(); irPara(chave, true); }};
 })();
 /* rota e permissão */
+const inicio = () => matchMedia('(max-width:860px)').matches ? 'tarefas' : 'hoje'; // no celular o app abre em Tarefas, a aba principal
 function rota() {
   if (document.body.dataset.auth !== 'dentro') return;
   if (!$('#gav').hidden) fecha(true);
   fechaPops();
-  const h = location.hash.slice(1) || 'hoje', i = h.indexOf('-'), v0 = i < 0 ? h : h.slice(0, i);
+  const h = location.hash.slice(1) || inicio(), i = h.indexOf('-'), v0 = i < 0 ? h : h.slice(0, i);
   const v = pode(v0) ? v0 : Object.keys(PODE).find(pode);
   S.rotaArg = i < 0 ? null : h.slice(i + 1);
   document.body.dataset.v = v || '';
@@ -252,7 +264,7 @@ function applyTabVisibility() {
   document.querySelectorAll('[data-pode]').forEach(a => { a.hidden = !pode(a.dataset.pode); });
   liq?.ajustar();
   if (document.body.dataset.auth !== 'dentro') return;
-  const quer = (location.hash.slice(1) || 'hoje').split('-')[0];
+  const quer = (location.hash.slice(1) || inicio()).split('-')[0];
   if (document.body.dataset.v !== quer && pode(quer) || !pode(document.body.dataset.v)) rota();
 }
 const go = h => { if (!$('#gav').hidden) fecha(); if (location.hash !== h) try { history[history.state?.gav ? 'replaceState' : 'pushState'](null, '', location.href.split('#')[0] + h); } catch (e) { location.hash = h; return; } rota(); };

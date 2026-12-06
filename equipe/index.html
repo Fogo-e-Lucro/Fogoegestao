@@ -801,18 +801,22 @@ a.mfc{text-decoration:none}
 @media (max-width:860px){
 .tabs.liq{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0}
 .tabs.liq>svg{position:absolute;left:0;top:-32px;width:100%;height:calc(100% + 32px);overflow:visible;pointer-events:none;z-index:-1}
-.tabs.liq a{color:rgba(255,255,255,.85);-webkit-tap-highlight-color:transparent}
-.tabs.liq a.on{color:#fff;font-weight:700}
-.tabs.liq a:focus-visible{outline:2px solid #fff;outline-offset:-3px;border-radius:12px}
+.tabs.liq>a,.tabs.liq>.mais{color:rgba(255,255,255,.85);font-size:11px;-webkit-tap-highlight-color:transparent}
+.tabs.liq>.mais{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0;font-weight:600;min-width:0}
+.tabs.liq>a.fora{display:none}
+.tabs.liq>.on{color:#fff;font-weight:700}
+.tabs.liq>:focus-visible{outline:2px solid #fff;outline-offset:-3px;border-radius:12px}
 .tabs.liq .aba-ic{position:relative;display:grid;place-items:center;font-size:22px;transition:translate 180ms cubic-bezier(.5,0,.75,0)}
 .tabs.liq .aba-ic>i{grid-area:1/1;transition:opacity 1ms 110ms}
-.tabs.liq .aba-cheio,.tabs.liq a.on .aba-vazado{opacity:0}
-.tabs.liq a.on .aba-cheio{opacity:1}
-.tabs.liq a.on .aba-ic>i{transition-delay:470ms}
-.tabs.liq a.on .aba-ic{translate:0 -22px;transition:translate 300ms cubic-bezier(.34,1.45,.55,1) 450ms}
+.tabs.liq .aba-cheio,.tabs.liq>.on .aba-vazado{opacity:0}
+.tabs.liq>.on .aba-cheio{opacity:1}
+.tabs.liq>.on .aba-ic>i{transition-delay:470ms}
+.tabs.liq>.on .aba-ic{translate:0 -22px;transition:translate 300ms cubic-bezier(.34,1.45,.55,1) 450ms}
 .tabs.liq:not([data-pronta]){background:linear-gradient(90deg,#b23319,#8f2711 50%,#5c180a)}
-.tabs.liq:not([data-pronta]) a.on .aba-ic::before{content:"";position:absolute;inset:-9px;z-index:-1;border-radius:50%;background:#8f2711}
+.tabs.liq:not([data-pronta])>.on .aba-ic::before{content:"";position:absolute;inset:-9px;z-index:-1;border-radius:50%;background:#8f2711}
 main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}.toast{bottom:calc(100px + env(safe-area-inset-bottom))}
+#p-mais{position:fixed;top:auto;bottom:calc(92px + env(safe-area-inset-bottom));right:10px;width:min(250px,calc(100vw - 20px))}
+#p-mais .pi.on .ico{background:#dc2d08;color:#fff}#p-mais .pi.on b{color:#dc2d08}
 }
 </style>
 </head><body data-auth="carregando">
@@ -832,7 +836,7 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}.toast{bottom:calc
 <button class="pi" data-a="ajustes" data-pode="ajustes"><span class="ico"><i class="ph-bold ph-gear"></i></span><span class="pt"><b>Ajustes</b></span></button>
 <button class="pi" data-a="sair"><span class="ico"><i class="ph-bold ph-sign-out"></i></span><span class="pt"><b>Sair</b></span></button></div></div></header>
 <main><section data-view="hoje" hidden></section><section data-view="postagens" hidden></section><section data-view="tarefas" hidden></section><section data-view="comercial" hidden></section><section data-view="google" hidden></section><section data-view="clientes" hidden></section><section data-view="equipe" hidden></section><section data-view="metricas" hidden></section><section data-view="ajustes" hidden></section></main>
-<nav class="tabs liq" aria-label="Menu"><a href="#hoje" data-r="hoje"><span class="aba-ic"><i class="ph-bold ph-house aba-vazado"></i><i class="ph-bold ph-house-fill aba-cheio"></i></span>Hoje</a><a href="#postagens" data-r="postagens"><span class="aba-ic"><i class="ph-bold ph-image-square aba-vazado"></i><i class="ph-bold ph-image-square-fill aba-cheio"></i></span>Postagens</a><a href="#tarefas" data-r="tarefas"><span class="aba-ic"><i class="ph-bold ph-list-checks aba-vazado"></i><i class="ph-bold ph-list-checks-fill aba-cheio"></i></span>Tarefas</a><a href="#comercial" data-r="comercial"><span class="aba-ic"><i class="ph-bold ph-briefcase aba-vazado"></i><i class="ph-bold ph-briefcase-fill aba-cheio"></i></span>Comercial</a><a href="#google" data-r="google"><span class="aba-ic"><i class="ph-bold ph-google-logo aba-vazado"></i><i class="ph-bold ph-google-logo-fill aba-cheio"></i></span>Google</a><a href="#metricas" data-r="metricas"><span class="aba-ic"><i class="ph-bold ph-chart-bar aba-vazado"></i><i class="ph-bold ph-chart-bar-fill aba-cheio"></i></span>Métricas</a><a href="#clientes" data-r="clientes"><span class="aba-ic"><i class="ph-bold ph-storefront aba-vazado"></i><i class="ph-bold ph-storefront-fill aba-cheio"></i></span>Clientes</a></nav>
+<nav class="tabs liq" aria-label="Menu"><a href="#tarefas" data-r="tarefas"><span class="aba-ic"><i class="ph-bold ph-list-checks aba-vazado"></i><i class="ph-bold ph-list-checks-fill aba-cheio"></i></span>Tarefas</a><a href="#hoje" data-r="hoje"><span class="aba-ic"><i class="ph-bold ph-house aba-vazado"></i><i class="ph-bold ph-house-fill aba-cheio"></i></span>Hoje</a><a href="#postagens" data-r="postagens"><span class="aba-ic"><i class="ph-bold ph-image-square aba-vazado"></i><i class="ph-bold ph-image-square-fill aba-cheio"></i></span>Postagens</a><a href="#clientes" data-r="clientes"><span class="aba-ic"><i class="ph-bold ph-storefront aba-vazado"></i><i class="ph-bold ph-storefront-fill aba-cheio"></i></span>Clientes</a><a href="#comercial" data-r="comercial"><span class="aba-ic"><i class="ph-bold ph-briefcase aba-vazado"></i><i class="ph-bold ph-briefcase-fill aba-cheio"></i></span>Comercial</a><a href="#google" data-r="google"><span class="aba-ic"><i class="ph-bold ph-google-logo aba-vazado"></i><i class="ph-bold ph-google-logo-fill aba-cheio"></i></span>Google</a><a href="#metricas" data-r="metricas"><span class="aba-ic"><i class="ph-bold ph-chart-bar aba-vazado"></i><i class="ph-bold ph-chart-bar-fill aba-cheio"></i></span>Métricas</a><button type="button" class="mais" data-a="pop" data-v="mais" aria-label="Mais telas" hidden><span class="aba-ic"><i class="ph-bold ph-squares-four aba-vazado"></i><i class="ph-bold ph-squares-four-fill aba-cheio"></i></span>Mais</button></nav><div class="pop" id="p-mais" hidden></div>
 <div id="veu" data-a="fecha" hidden></div>
 <aside id="gav" class="gav" role="dialog" aria-modal="true" aria-label="Detalhes" hidden></aside>
 <p id="toast" class="toast" role="status" hidden></p>
