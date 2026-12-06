@@ -1201,7 +1201,7 @@ function pjRenderActivityComment(c, isReply) {
     revHtml = revHtml.replace(/<li>([\s\S]*?)<\/li>/g, (m, x) => { const k = i++, ok = feitos.includes(k);
       return `<li class="pj-rev-li${ok ? ' ok' : ''}"><input type="checkbox" class="pj-rev-check"${ok ? ' checked' : ''} onchange="pjRevResolver(this,'${c.id}',${k})" aria-label="Marcar como resolvido"><span>${x}</span></li>`; });
   }
-  const name = rev ? 'Max revisou' : (m?.name || m?.email || 'Alguém');
+  const name = rev ? 'Max revisou' : (m?.name || 'Alguém');
   const time = c.createdAt?.toDate ? pjRelTime(c.createdAt.toDate()) : (c.createdAt?.toMillis ? pjRelTime(new Date(c.createdAt.toMillis())) : '');
   const _me = _auth?.currentUser?.uid || _currentUser?.uid;
   // Autor ou admin podem apagar; id 'c_' é o otimista ainda não salvo

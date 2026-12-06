@@ -5,18 +5,20 @@ const hjSaud = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia
 const hjLin = p => `<div class="lin" role="button" tabindex="0" data-a="post" data-v="${esc(p.id)}"><div class="th">${pgThumb(p)}</div><div class="tt"><b>${p.horario ? `<em>${esc(p.horario)}</em>` : ''}${esc(pgTit(p))}</b><span>${esc(p.restaurante || 'Sem cliente')}, ${esc(pgT(p).n)}</span><small>${ic('target')}${esc(p.objetivo || 'Sem objetivo')}</small></div><div class="acoes">${pgPill(pgMid(p).length ? ['s-ok', 'Com arte'] : ['s-risco', 'Sem arte'])}</div></div>`;
 const hjMais = (l, n) => l.length > n ? `<p class="vz">E mais ${l.length - n}.</p>` : '';
 
+/* só as tarefas dos espaços que a pessoa pode ver, igual à tela Tarefas */
+const hjVis = () => visiveis(arvore());
 /* tarefas paradas esperando o cliente: pelo nome do status, já que o app não tem um campo só pra isso */
-const hjEsp = () => pjAllTasks.filter(t => !pjIsDone(t) && /cliente|aprova/.test(norm(stDe(t)?.name || ''))).sort((a, b) => tsMs(a.updatedAt) - tsMs(b.updatedAt));
+const hjEsp = () => hjVis().filter(t => !pjIsDone(t) && /cliente|aprova/.test(norm(stDe(t)?.name || ''))).sort((a, b) => tsMs(a.updatedAt) - tsMs(b.updatedAt));
 const hjDias = t => { const ms = tsMs(t.updatedAt); return ms ? Math.max(0, Math.floor((Date.now() - ms) / 864e5)) : -1; };
 const hjEr = t => { const d = hjDias(t);
   return `<div class="er${d >= 3 ? ' tarde' : ''}" role="button" tabindex="0" data-a="task" data-v="${esc(t.id)}">${avC(cliDe(t) || {nome: nomeCliT(t)}, 32)}<div><b>${esc(t.title)}</b><p>${esc(nomeCliT(t))}, ${esc(stDe(t).name)}</p></div><em>${d < 0 ? '' : d === 0 ? 'desde hoje' : d === 1 ? 'há 1 dia' : 'há ' + d + ' dias'}</em></div>`; };
 
 /* revisões do Max: prontas hoje e quantas ainda estão na fila */
 function hjMax() {
-  const ini = +dia(hojeStr()), l = []; let fila = 0;
-  pjRevDocs.forEach((d, id) => { const p = d && d.pedido; if (!p) return;
+  const ini = +dia(hojeStr()), l = [], vis = new Map(hjVis().map(t => [t.id, t])); let fila = 0;
+  pjRevDocs.forEach((d, id) => { const p = d && d.pedido, t = vis.get(id); if (!p || !t) return;
     if (['novo', 'fila', 'rodando', 'espera'].includes(p.estado)) fila++;
-    else if (p.estado === 'pronto' && pjRevMs(p.criadoEm) >= ini) { const t = pjAllTasks.find(x => x.id === id); if (t) l.push({t, p}); } });
+    else if (p.estado === 'pronto' && pjRevMs(p.criadoEm) >= ini) l.push({t, p}); });
   return {fila, l: l.sort((a, b) => pjRevMs(b.p.criadoEm) - pjRevMs(a.p.criadoEm))};
 }
 
@@ -31,7 +33,7 @@ function hjSemPost(ix, fim = semanaDia(6)) {
 /* saúde por cliente, só pelo que dá pra medir: tarefa atrasada (1 ou 2 atenção, 3 ou mais risco). Vale pro Hoje e pra tela Clientes */
 function hjSaude(ix) {
   const h = hojeStr(), d = dia(h); d.setDate(d.getDate() - 45); const lim = pjDateStr(d), n = new Map(), abertas = new Set();
-  pjAllTasks.forEach(t => { if (pjIsDone(t)) return; const k = cliKey(t); abertas.add(k); if (atrasada(t) && ix.porK.has(k)) n.set(k, (n.get(k) || 0) + 1); });
+  hjVis().forEach(t => { if (pjIsDone(t)) return; const k = cliKey(t); abertas.add(k); if (atrasada(t) && ix.porK.has(k)) n.set(k, (n.get(k) || 0) + 1); });
   const ruim = [...n].map(([k, c]) => ({x: ix.porK.get(k), c})).sort((a, b) => b.c - a.c || a.x.nome.localeCompare(b.x.nome, 'pt-BR'));
   const ok = ix.l.filter(x => !n.has(x.k) && (abertas.has(x.k) || x.ps.some(p => pgData(p) >= lim)));
   return {n, ruim, ok, nr: ruim.filter(o => o.c >= 3).length};

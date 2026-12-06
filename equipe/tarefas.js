@@ -23,6 +23,9 @@ const recTxt = r => {
   return !P ? '' : n === 1 ? P[0] : `A cada ${n} ${P[1]}`;
 };
 
+/* quem já entrou no sistema: convite pendente não é pessoa ainda */
+const gente = () => pjMembers.filter(m => !m.pending);
+
 /* pastas e listas que a pessoa pode ver, na ordem: espaço, listas soltas, pastas com suas listas */
 function arvore() {
   const nos = [];
@@ -87,7 +90,7 @@ function rowT(t, ln) {
   const done = pjIsDone(t), st = stDe(t), as = (t.assignees || []).slice(0, 3), id = esc(t.id);
   return `<div class="tr${done ? ' feita' : ''}" role="button" tabindex="0" data-a="task" data-v="${id}"><button class="ckc${done ? ' ok' : ''}" data-a="tck" data-v="${id}" aria-label="${done ? 'Reabrir' : 'Concluir'}">${done ? ic('check') : ''}</button>
 <div class="tx"><div class="t1"><b>${esc(t.title)}</b>${selosT(t)}</div>${ln ? `<p class="lnm">${ic('list')}${esc(listaDe(t.listId)?.name)}</p>` : ''}<p class="tm">${esc(nomeCliT(t))} · ${prazoT(t)}${as[0] ? ' · ' + esc(primeiro(as[0])) : ''}</p></div>
-<span class="tc">${cliT(t)}</span><span class="tp${atrasada(t) ? ' ruim' : ''}">${prazoT(t)}</span><span class="ts"><span class="spl" style="--c:${esc(st.color || '#64748b')}">${esc(st.name)}</span></span><span class="avs">${as.map(u => pa(u, 26)).join('')}</span></div>`;
+<span class="tc">${cliT(t)}</span><span class="tp${atrasada(t) ? ' ruim' : ''}">${prazoT(t)}</span><span class="ts"><span class="spl" style="--c:${esc(st.color || '#64748b')}" title="${esc(st.name)}"><span>${esc(st.name)}</span></span></span><span class="avs">${as.map(u => pa(u, 26)).join('')}</span></div>`;
 }
 function cardT(t) {
   const id = esc(t.id), sl = selosT(t), as = (t.assignees || []).slice(0, 3);
@@ -109,7 +112,7 @@ function rTarefas() {
   const cli = [...cl].filter(([k]) => k !== '_ag').sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')); if (cl.has('_ag')) cli.push(['_ag', 'Da agência']);
   if (S.tc && !cl.has(S.tc)) S.tc = '';
   /* pessoas */
-  const chips = [['todas', 'Todas', ''], ['eu', 'Minhas', pa(eu, 20)], ...pjMembers.filter(m => (m.uid || m.id) !== eu).map(m => [m.uid || m.id, String(m.name || '').split(' ')[0], pa(m.uid || m.id, 20)])];
+  const chips = [['todas', 'Todas', ''], ['eu', 'Minhas', pa(eu, 20)], ...gente().filter(m => (m.uid || m.id) !== eu).map(m => [m.uid || m.id, String(m.name || '').split(' ')[0], pa(m.uid || m.id, 20)])];
   if (!chips.some(c => c[0] === S.tq)) S.tq = 'todas';
   const de = (q, t) => q === 'todas' || (t.assignees || []).includes(q === 'eu' ? eu : q);
   const f0 = todas.filter(t => (!S.tc || cliKey(t) === S.tc) && diaOk(t)), base = f0.filter(t => de(S.tq, t));
@@ -263,7 +266,7 @@ function metaT(t, aberto) {
   const nomes = as.slice(0, 2).map(primeiro).join(', ') + (as.length > 2 ? ' +' + (as.length - 2) : '');
   const rotulos = (t.labels || []).map(x => typeof x === 'string' ? x : x?.name || '').filter(Boolean);
   return `<label class="tm-ch tm-st" style="--c:${esc(st.color || '#64748b')}"><i class="dot" style="--e:#fff"></i><select data-ch="tst" aria-label="Status">${opts(stsLista(t.listId).map(s => [s.id, s.name]), st.id)}</select></label>
-<div class="tm-pop"><button class="tm-ch" data-a="tresp" aria-haspopup="true" aria-expanded="${!!aberto}">${as.length ? `<span class="avs">${as.slice(0, 3).map(u => pa(u, 20)).join('')}</span><span>${esc(nomes)}</span>` : `${ic('user')}<span>Quem faz</span>`}</button><div class="pop"${aberto ? '' : ' hidden'}>${pjMembers.map(m => { const u = m.uid || m.id, on = as.includes(u); return `<button class="pi sel${on ? ' on' : ''}" data-a="tresp1" data-v="${esc(u)}" aria-pressed="${on}"><span class="ck-box">${on ? ic('check') : ''}</span>${pa(u, 24)}<span>${esc(m.name || 'Sem nome')}</span></button>`; }).join('')}</div></div>
+<div class="tm-pop"><button class="tm-ch" data-a="tresp" aria-haspopup="true" aria-expanded="${!!aberto}">${as.length ? `<span class="avs">${as.slice(0, 3).map(u => pa(u, 20)).join('')}</span><span>${esc(nomes)}</span>` : `${ic('user')}<span>Quem faz</span>`}</button><div class="pop"${aberto ? '' : ' hidden'}>${gente().map(m => { const u = m.uid || m.id, on = as.includes(u); return `<button class="pi sel${on ? ' on' : ''}" data-a="tresp1" data-v="${esc(u)}" aria-pressed="${on}"><span class="ck-box">${on ? ic('check') : ''}</span>${pa(u, 24)}<span>${esc(m.name || 'Sem nome')}</span></button>`; }).join('')}</div></div>
 <label class="tm-ch${atrasada(t) ? ' ruim' : ''}">${ic('calendar-blank')}<input type="date" data-ch="tdue" aria-label="Data de entrega" value="${esc(t.dueDate || '')}"></label>
 <label class="tm-ch">${ic('clock')}<input type="time" data-ch="ttime" aria-label="Hora" value="${esc(t.dueTime || '')}"></label>
 <label class="tm-ch tm-pr" style="--c:${pr[0]}">${ic(pr[1])}<select data-ch="tpri" aria-label="Prioridade">${opts(PJ_PRIORITIES.map(p => [p.id, p.label]), t.priority || 'normal')}</select></label>
@@ -318,7 +321,7 @@ A.tdup = () => pjDuplicateTask(pjCurrentTaskId);
 A.texc = () => pjDeleteTaskModal(pjCurrentTaskId);
 A.at = () => {
   const ta = $('#pjCommentInput'); if (!ta) return;
-  const eu = meuUid(), u = (tAtual()?.assignees || []).find(x => x !== eu) || pjMembers.map(m => m.uid || m.id).find(x => x !== eu);
+  const eu = meuUid(), u = (tAtual()?.assignees || []).find(x => x !== eu) || gente().map(m => m.uid || m.id).find(x => x !== eu);
   ta.setRangeText('@' + (u ? primeiro(u) + ' ' : ''), ta.selectionStart, ta.selectionEnd, 'end'); ta.focus();
 };
 A.tfmt = (v, el) => {
