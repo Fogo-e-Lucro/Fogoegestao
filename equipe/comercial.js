@@ -2,7 +2,7 @@
    Os leads são os mesmos do painel /admin (tabela crm_deals). A entrada é pelo login do app: o site confere esse login e devolve uma sessão do banco (api/comercial-entrar do site), sem senha a mais.
    Nada grava ao abrir ou atualizar a tela: toda escrita sai de um clique (mover, remarcar, salvar, criar).
    Prefixo cm / CM. A URL e a chave pública do banco ficam só em comercial_cfg.js. */
-const CM_ETP = [['novo_lead', 'Novo lead', '#8a8f98'], ['contato_feito', 'Contato feito', '#2563eb'], ['reuniao_marcada', 'Reunião marcada', '#7c3aed'], ['negociacao', 'Negociação', '#d97706'], ['follow_up', 'Follow-up', '#0d9488'], ['fechado_win', 'Fechado', '#15803d'], ['perdido', 'Perdido', '#dc2626']];
+const CM_ETP = [['novo_lead', 'Novo lead', '#4A5B52', 'user-plus'], ['contato_feito', 'Contato feito', '#0062CC', 'chat-circle-text'], ['reuniao_marcada', 'Reunião marcada', '#0E7490', 'calendar-check'], ['negociacao', 'Negociação', '#C2410C', 'handshake'], ['follow_up', 'Follow-up', '#A16207', 'arrows-clockwise'], ['fechado_win', 'Fechado', '#148F4B', 'trophy'], ['perdido', 'Perdido', '#C9353A', 'x-circle']];
 const CM_ETN = Object.fromEntries(CM_ETP.map(e => [e[0], e[1]])), CM_ETC = Object.fromEntries(CM_ETP.map(e => [e[0], e[2]])), CM_FECH = ['fechado_win', 'perdido'];
 const CM_ORIG = [['lead_formulario', 'Formulário do site'], ['indicacao', 'Indicação'], ['abrasel', 'ABRASEL'], ['prospeccao_ativa', 'Prospecção ativa']];
 const CM_RESP = [['david', 'David'], ['eduarda', 'Eduarda']];
@@ -87,7 +87,9 @@ function cmVis(tudo) {
 const cmVazio = (a, b) => `<p class="vz"><b>${a}</b><br>${b}</p>`;
 const cmAv = (r, s = 24) => r ? `<span class="pa" style="--pc:${PAL[[...String(r)].reduce((a, c) => a + c.charCodeAt(0), 0) % PAL.length]};--s:${s}px" title="${esc(cmResp(r))}">${esc(cmResp(r).charAt(0).toUpperCase())}</span>` : '';
 const cmLinkWa = l => { const w = cmWa(l.whatsapp); return w ? `<a class="wa" data-a="wa" href="https://api.whatsapp.com/send?phone=${w}" target="_blank" rel="noopener" draggable="false" aria-label="Abrir o WhatsApp de ${esc(l.name)}">${ic('whatsapp-logo')}</a>` : ''; };
-const cmAnel = p => `<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="#ececf0" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="#1d1d1f" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(113.1 * p).toFixed(1)} 113.1" transform="rotate(-90 22 22)"/></svg>`;
+/* cartão verde de propostas: anéis girando ao fundo (igual ao painel do site) e o anel de quantas já têm retorno marcado */
+const cmAneis = `<svg class="aneis" viewBox="0 0 600 600" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map(k => `<circle cx="300" cy="300" r="${44 * k}" pathLength="100" stroke-dasharray="93 7" stroke-opacity="${(0.088 + 0.012 * k).toFixed(3)}" transform="rotate(${67 * (k - 1)} 300 300)"/>`).join('')}</svg>`;
+const cmAnel = (a, b) => `<div class="ring-c"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="38.5" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="7"/><circle cx="42" cy="42" r="38.5" fill="none" stroke="#30D158" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(241.9 * a / b).toFixed(1)} 241.9" transform="rotate(-90 42 42)"/></svg><strong>${a}/${b}</strong><small>com retorno</small></div>`;
 const cmProp = l => l.valor_proposta_cents != null ? cmDinheiro(l.valor_proposta_cents) : '<span class="g">sem proposta</span>';
 
 function cmStats() {
@@ -95,8 +97,8 @@ function cmStats() {
     novos = b.filter(CM_MP.novos), hoje = novos.filter(l => new Date(l.created_at) >= cmDia0()).length,
     ret = b.filter(CM_MP.retornos), atr = ret.filter(l => cmRet(l)[1] === 'ruim').length,
     fech = b.filter(CM_MP.fechados), fv = fech.reduce((s, l) => s + (Number(l.valor_proposta_cents) || 0), 0);
-  const k = (m, a, v, sub, tom = '', extra = '') => `<button class="kpi${CM.met === m ? ' on' : ''}" data-a="cmmet" data-v="${m}" aria-pressed="${CM.met === m}"><div><span>${a}</span><b>${v}</b><small${tom ? ` class="${tom}"` : ''}>${sub}</small></div>${extra}</button>`;
-  return k('mesa', 'Propostas na mesa', cmDinheiro(soma), mesa.length ? `em ${nn(mesa.length, 'lead', 'leads')} · ${comRet} com retorno` : 'nenhuma proposta aberta', '', comRet ? cmAnel(comRet / mesa.length) : '')
+  const k = (m, a, v, sub, tom = '', extra = '', cls = '') => `<button class="kpi${cls}${CM.met === m ? ' on' : ''}" data-a="cmmet" data-v="${m}" aria-pressed="${CM.met === m}">${cls ? cmAneis : ''}<div><span>${a}</span><b>${v}</b><small${tom ? ` class="${tom}"` : ''}>${sub}</small></div>${extra}</button>`;
+  return k('mesa', 'Propostas na mesa', cmDinheiro(soma), mesa.length ? `em ${nn(mesa.length, 'lead', 'leads')}` : 'nenhuma proposta aberta', '', mesa.length ? cmAnel(comRet, mesa.length) : '', ' hero')
     + k('novos', 'Novos sem contato', novos.length, hoje ? `${hoje} ${hoje === 1 ? 'chegou' : 'chegaram'} hoje` : 'nenhum chegou hoje', hoje ? 'bom' : '')
     + k('retornos', 'Retornos pra hoje', ret.length, atr ? nn(atr, 'atrasado', 'atrasados') : 'nenhum atrasado', atr ? 'ruim' : '')
     + k('fechados', 'Fechados no mês', fech.length, fv ? `${cmDinheiro(fv)} em contratos` : fech.length ? 'sem valor informado' : 'nenhum ainda');
@@ -110,9 +112,9 @@ function cmCard(l) {
 <div class="r2">${ig}<span class="qd ${r ? r[1] : ''}">${r ? r[0] : cmIdade(l.created_at)}</span></div><div class="r3">${l3}</div><div class="r4"><span>${cmProp(l)}</span>${cmAv(l.responsavel)}</div></div>`;
 }
 function cmKanban(vl) {
-  const cols = CM_ETP.filter(([k]) => CM.fech || CM.met === 'fechados' || !CM_FECH.includes(k)).map(([k, n, cor]) => [k, n, cor, vl.filter(l => cmEtapa(l) === k)]).filter(c => !CM.met || c[3].length);
-  return `<div class="kbw" data-sc><div class="kb">${cols.map(([k, n, cor, ls]) => { const sm = ls.reduce((s, l) => s + (Number(l.valor_proposta_cents) || 0), 0);
-    return `<div class="kc" data-drop="${k}"><div class="kh"><i class="dot" style="--e:${cor}"></i>${n}<em>${ls.length}</em>${sm ? `<small>${cmDinheiro(sm)}</small>` : ''}</div>${ls.length ? ls.map(cmCard).join('') : '<p class="vz">Nenhum lead aqui</p>'}</div>`; }).join('')}</div></div>`;
+  const cols = CM_ETP.filter(([k]) => CM.fech || CM.met === 'fechados' || !CM_FECH.includes(k)).map(([k, n, cor, i]) => [k, n, cor, i, vl.filter(l => cmEtapa(l) === k)]).filter(c => !CM.met || c[4].length);
+  return `<div class="kbw" data-sc><div class="kb">${cols.map(([k, n, cor, i, ls]) => { const sm = ls.reduce((s, l) => s + (Number(l.valor_proposta_cents) || 0), 0);
+    return `<div class="kc" data-drop="${k}"><div class="kh"><span class="ki" style="--e:${cor}">${ic(i)}</span><div><b>${n}</b><small>${nn(ls.length, 'lead', 'leads')}${sm ? ' · ' + cmDinheiro(sm) : ''}</small></div></div><div class="kl" data-sc>${ls.length ? ls.map(cmCard).join('') : '<p class="vz">Nenhum lead aqui</p>'}</div></div>`; }).join('')}</div></div>`;
 }
 function cmLista(vl) {
   return `<div class="tbw" data-sc><table class="tb"><thead><tr><th>Nome</th><th>Etapa</th><th>Origem</th><th>Cidade</th><th>Quem</th><th class="num">Proposta</th><th>Retorno</th></tr></thead><tbody>${vl.map(l => { const r = cmRet(l), h = cmHandle(l.instagram_url), e = cmEtapa(l);
@@ -140,6 +142,7 @@ function cmPreenche() {
   $('#cm-sg').innerHTML = `<div class="segs">${CM_SEGS.map(([k, n]) => `<button class="chip${CM.seg === k ? ' on' : ''}" data-a="cmseg" data-v="${k}" aria-pressed="${CM.seg === k}">${n}<span class="q">${cnt(k)}</span></button>`).join('')}</div>
 <div class="segc" role="tablist">${[['kanban', 'kanban', 'Kanban'], ['lista', 'list', 'Lista'], ['follow', 'phone', 'Follow-up']].map(([k, i, n]) => `<button class="${CM.cv === k ? 'on' : ''}" role="tab" aria-selected="${CM.cv === k}" data-a="cmcv" data-v="${k}">${ic(i)}${n}</button>`).join('')}</div>`;
   $('#cm-st').innerHTML = cmStats();
+  const tt = $('#cm-tt'); if (tt) tt.innerHTML = {todos: 'Todos os <em>leads</em>', site: 'Leads do <em>site</em>', prosp: 'Leads de <em>prospecção</em>', outros: 'Outros <em>leads</em>'}[CM.seg] || 'Comercial';
   let corpo, n = vl.length === tot ? nn(tot, 'lead', 'leads') : `${vl.length} de ${nn(tot, 'lead', 'leads')}`;
   if (!tot) corpo = cmVazio('Nenhum lead ainda', 'Cadastre o primeiro lead no botão Novo lead.');
   else if (!vl.length) corpo = cmVazio('Nada encontrado', 'Ajuste a busca ou limpe os filtros para ver todos.');
@@ -152,7 +155,7 @@ const cmAtu = () => { if (CM.st === 'ok' && $('#cm-c')) mantemFoco(sec('comercia
 
 /* esqueleto de cada estado. Só repinta quando o estado muda (CM.k), senão a busca em digitação sumia a cada novidade do app. */
 function cmTela() {
-  const s = sec('comercial'), topo = `<div class="topo"><div><h2>Comercial</h2><p class="lock">${ic('lock-simple')}Só administradores veem esta aba</p></div>${CM.st === 'ok' ? `<button class="bt pri" data-a="cmnovo">${ic('plus')}Novo lead</button>` : ''}</div>`;
+  const s = sec('comercial'), topo = `<div class="topo"><div><h2 id="cm-tt">Comercial</h2><p class="lock">${ic('lock-simple')}Só administradores veem esta aba</p></div>${CM.st === 'ok' ? `<button class="bt pri" data-a="cmnovo">${ic('plus')}Novo lead</button>` : ''}</div>`;
   if (CM.st === 'ok') {
     s.innerHTML = `${topo}<div class="vw" id="cm-sg"></div><div class="kpis" id="cm-st"></div>
 <div class="tool"><label class="busca">${ic('magnifying-glass')}<input type="search" data-in="cmq" value="${esc(CM.q)}" placeholder="Buscar nome, @ ou cidade" aria-label="Buscar lead"></label>
