@@ -140,30 +140,31 @@ function redesenha() {
   pjUpdateNotifBell();
 }
 
-/* Barra de baixo do celular, igual BDN e Cheflist: faixa em brasa com a bolinha que afunda, corre por baixo e sobe na aba nova.
+/* Barra de baixo do celular, igual BDN e Cheflist: faixa de vidro branco com a bolinha que afunda, corre por baixo e sobe na aba nova.
    Só liga com nav.tabs.liq; sem o motor, o CSS pinta a barra parada. */
 const liq = (() => {
   const nav = $('.tabs.liq'); if (!nav) return null;
   const TOPO = 32, RAIO = 20, VAO = 5, AFUNDA = 40, DUR = 760, CURVA = 26, VALE = {cy: -18, rh: 42, f: 36};
   const lerp = (a, b, t) => a + (b - a) * t, n2 = v => Math.round(v * 100) / 100;
   const CURVAS = {entra: t => t * t, sai: t => 1 - (1 - t) * (1 - t), vai: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, sobe: t => { const u = t * t * (3 - 2 * t) - 1; return 1 + 2.25 * u * u * u + 1.25 * u * u; }};
-  nav.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" focusable="false"><defs><linearGradient id="liq-g" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b23319"/><stop offset=".5" stop-color="#8f2711"/><stop offset="1" stop-color="#5c180a"/></linearGradient></defs><circle r="0" fill="url(#liq-g)"/><path fill="url(#liq-g)"/></svg>');
+  nav.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" focusable="false"><defs><filter id="liq-s" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#18181f" flood-opacity=".18"/></filter></defs><circle r="0" fill="#fff" filter="url(#liq-s)"/><path fill="#fff" fill-opacity=".74" stroke="#18181f" stroke-opacity=".09"/></svg><div class="vidro"></div>');
   const svg = nav.firstElementChild, bola = svg.querySelector('circle'), barra = svg.querySelector('path');
-  const mais = nav.querySelector('.mais'), folha = $('#p-mais');
+  const vidro = svg.nextElementSibling, mais = nav.querySelector('.mais'), folha = $('#p-mais');
   const est = {x: 0, s: 1, v: 0, w: 0};
   let fila = [], seg = null, t0 = 0, raf = 0, chave;
-  function caminho(w, cx, cy, rh, f) {
-    const ini = `M-10 ${TOPO + 400}L-10 ${TOPO}`, fim = `L${w + 10} ${TOPO}L${w + 10} ${TOPO + 400}Z`;
+  function caminho(w, cx, cy, rh, f, T0 = TOPO) {
+    const ini = `M-10 ${T0 + 400}L-10 ${T0}`, fim = `L${w + 10} ${T0}L${w + 10} ${T0 + 400}Z`;
     if (rh + cy <= .05) return ini + fim;
-    const dx = Math.sqrt((rh + f) ** 2 - (f - cy) ** 2), hy = TOPO + cy, k = rh / (rh + f), px = dx * k, py = hy + (f - cy) * k;
-    return `${ini}L${n2(cx - dx)} ${TOPO}A${n2(f)} ${n2(f)} 0 0 1 ${n2(cx - px)} ${n2(py)}A${n2(rh)} ${n2(rh)} 0 ${py < hy ? 1 : 0} 0 ${n2(cx + px)} ${n2(py)}A${n2(f)} ${n2(f)} 0 0 1 ${n2(cx + dx)} ${TOPO}${fim}`;
+    const dx = Math.sqrt((rh + f) ** 2 - (f - cy) ** 2), hy = T0 + cy, k = rh / (rh + f), px = dx * k, py = hy + (f - cy) * k;
+    return `${ini}L${n2(cx - dx)} ${T0}A${n2(f)} ${n2(f)} 0 0 1 ${n2(cx - px)} ${n2(py)}A${n2(rh)} ${n2(rh)} 0 ${py < hy ? 1 : 0} 0 ${n2(cx + px)} ${n2(py)}A${n2(f)} ${n2(f)} 0 0 1 ${n2(cx + dx)} ${T0}${fim}`;
   }
   const centro = k => { let a = k && nav.querySelector(`[data-r="${k}"]`); if (a?.classList.contains('fora')) a = mais; if (!a || a.hidden) return null; const r = a.getBoundingClientRect(); return r.left - nav.getBoundingClientRect().left + r.width / 2; };
   function desenhar() {
     const s = est.s, k = Math.min(Math.max(s, 0), 1), by = lerp(0, AFUNDA, s);
     const fundo = s < 0 ? by : lerp(0, VALE.cy, k), rh = lerp(RAIO + VAO, VALE.rh, k) + 12 * est.w, f = lerp(CURVA, VALE.f, k);
     bola.setAttribute('cx', n2(est.x)); bola.setAttribute('cy', n2(TOPO + by)); bola.setAttribute('r', est.v > 0 ? n2(RAIO * (1 - .45 * k)) : 0);
-    barra.setAttribute('d', caminho(nav.clientWidth, est.x, lerp(-rh, fundo - 8 * est.w, est.v), rh, f));
+    const args = [nav.clientWidth, est.x, lerp(-rh, fundo - 8 * est.w, est.v), rh, f];
+    barra.setAttribute('d', caminho(...args)); vidro.style.clipPath = `path('${caminho(...args, 0)}')`; // o vidro fica só na caixa da barra e acompanha o recorte da bolinha
   }
   function quadro(agora) {
     raf = 0; if (t0 < 0) t0 = agora; // começa no 1º quadro: a tela nova pode demorar pra montar
