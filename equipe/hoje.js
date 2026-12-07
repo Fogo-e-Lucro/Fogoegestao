@@ -1,7 +1,7 @@
 /* Hoje: o plano do dia, só com o que o app já carregou (posts, tarefas, revisões do Max e clientes).
    Nada aqui manda mensagem: o lembrete pelo WhatsApp do protótipo não entrou. */
 
-const hjSaud = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+const hjSaud = () => saudacao();
 const hjLin = p => `<div class="lin" role="button" tabindex="0" data-a="post" data-v="${esc(p.id)}"><div class="th">${pgThumb(p)}</div><div class="tt"><b>${p.horario ? `<em>${esc(p.horario)}</em>` : ''}${esc(pgTit(p))}</b><span>${esc(p.restaurante || 'Sem cliente')}, ${esc(pgT(p).n)}</span><small>${ic('target')}${esc(p.objetivo || 'Sem objetivo')}</small></div><div class="acoes">${pgPill(pgMid(p).length ? ['s-ok', 'Com arte'] : ['s-risco', 'Sem arte'])}</div></div>`;
 const hjMais = (l, n) => l.length > n ? `<p class="vz">E mais ${l.length - n}.</p>` : '';
 

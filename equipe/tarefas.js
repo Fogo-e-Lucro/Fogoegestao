@@ -3,6 +3,11 @@
 const PRIO = {urgent: ['#dc2626', 'lightning'], high: ['#c2410c', 'flag'], normal: ['#475569', 'flag'], low: ['#64748b', 'flag']};
 const DIAS = [['', 'Qualquer dia'], ['atras', 'Atrasadas'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Esta semana'], ['prox', 'Próxima semana'], ['sem', 'Sem prazo']];
 const ORDEM_ST = {pending: 0, active: 1, closed: 2};
+const ICO_ST = {pending: 'clock', active: 'hourglass-medium', closed: 'check-circle'};
+/* cor de cada grupo pela posição na ordem dos status, como as etapas do Comercial (só na tela; o status no banco não muda) */
+const COR_ORD = ['#4A5B52', '#0062CC', '#0E7490', '#C2410C', '#A16207', '#7C3AED', '#BE185D'];
+const corOrdem = l => { let a = 0; l.forEach((g, i) => { g.i = i; g.oc = g.b !== 'closed' ? COR_ORD[a++ % COR_ORD.length] : /cancel|perd|recus/i.test(g.n) ? '#C9353A' : '#15803d'; }); return l; };
+const cabG = (g, n) => `<span class="ki" style="--e:${esc(g.oc || g.cor)};--k:${g.i || 0}">${ic(ICO_ST[g.b] || 'clock')}</span><span class="kn"><b>${esc(g.n)}</b><small>${nn(n, 'tarefa', 'tarefas')}</small></span>`;
 let _criando = false, _comUnsub = null, _respEra = false, _sujo = {}, _salvaT = 0;
 try { const v = localStorage.getItem('fg_tv'); if (v === 'lista' || v === 'kanban') S.tv = v; } catch (e) {}
 
@@ -57,7 +62,7 @@ function optLista(sel) {
 function grupos(ids) {
   const unico = ids.length === 1, m = new Map();
   ids.forEach(id => stsLista(id).forEach(s => { const k = unico ? s.id : norm(s.name); if (!m.has(k)) m.set(k, {k, n: s.name, cor: s.color || '#64748b', b: pjStatusBucket(s)}); }));
-  return {unico, g: [...m.values()].sort((a, b) => (ORDEM_ST[a.b] ?? 1) - (ORDEM_ST[b.b] ?? 1))};
+  return {unico, g: corOrdem([...m.values()].sort((a, b) => (ORDEM_ST[a.b] ?? 1) - (ORDEM_ST[b.b] ?? 1)))};
 }
 function diaOk(t) {
   const v = S.td, d = t.dueDate;
@@ -86,11 +91,11 @@ function selosT(t) {
   if (ck.length) h += `<span class="rv gr">${ck.filter(x => x.done).length}/${ck.length}</span>`;
   return h;
 }
-function rowT(t, ln) {
+function rowT(t, ln, g) {
   const done = pjIsDone(t), st = stDe(t), as = (t.assignees || []).slice(0, 3), id = esc(t.id);
   return `<div class="tr${done ? ' feita' : ''}" role="button" tabindex="0" data-a="task" data-v="${id}"><button class="ckc${done ? ' ok' : ''}" data-a="tck" data-v="${id}" aria-label="${done ? 'Reabrir' : 'Concluir'}">${done ? ic('check') : ''}</button>
 <div class="tx"><div class="t1"><b>${esc(t.title)}</b>${selosT(t)}</div>${ln ? `<p class="lnm">${ic('list')}${esc(listaDe(t.listId)?.name)}</p>` : ''}<p class="tm">${esc(nomeCliT(t))} · ${prazoT(t)}${as[0] ? ' · ' + esc(primeiro(as[0])) : ''}</p></div>
-<span class="tc">${cliT(t)}</span><span class="tp${atrasada(t) ? ' ruim' : ''}">${prazoT(t)}</span><span class="ts"><span class="spl" style="--c:${esc(st.color || '#64748b')}" title="${esc(st.name)}"><span>${esc(st.name)}</span></span></span><span class="avs">${as.map(u => pa(u, 26)).join('')}</span></div>`;
+<span class="tc">${cliT(t)}</span><span class="tp${atrasada(t) ? ' ruim' : ''}">${prazoT(t)}</span><span class="ts"><span class="spl" style="--c:${esc(g?.oc || st.color || '#64748b')}" title="${esc(st.name)}"><span>${esc(st.name)}</span></span></span><span class="avs">${as.map(u => pa(u, 26)).join('')}</span></div>`;
 }
 function cardT(t) {
   const id = esc(t.id), sl = selosT(t), as = (t.assignees || []).slice(0, 3);
@@ -124,8 +129,8 @@ function rTarefas() {
   const grp = g => vis.filter(t => (G.unico ? stDe(t).id : norm(stDe(t).name)) === g.k).sort((a, b) => g.b === 'closed' ? kd(b).localeCompare(kd(a)) : kd(a).localeCompare(kd(b)));
   const filtro = S.tq !== 'todas' || S.tc || S.td, ln = !no || no.tipo !== 'lista';
   const corpo = no && !todas.some(naLista) ? `<div class="tg"><p class="vz tvz">Nenhuma tarefa nesta lista.${no.l.length ? ' <button class="u" data-a="novaT">Criar a primeira</button>' : ''}</p></div>`
-    : S.tv === 'kanban' ? `<div class="kbw" data-sc><div class="kb">${G.g.map(g => { const l = grp(g); return `<div class="kc" data-drop="${esc(g.k)}"><div class="kh"><span class="tgs" style="--c:${esc(g.cor)}">${esc(g.n)}</span><em>${l.length}</em></div>${l.map(cardT).join('') || '<p class="vz">Nada aqui.</p>'}</div>`; }).join('')}</div></div>`
-    : G.g.map(g => { const l = grp(g), fe = S.fechados[g.k] ?? g.b === 'closed'; return `<div class="tg${fe ? ' fe' : ''}"><button class="tgh" data-a="tg" data-v="${esc(g.k)}" aria-expanded="${!fe}">${ic('caret-down')}<span class="tgs" style="--c:${esc(g.cor)}">${esc(g.n)}</span><em>${l.length}</em></button>${fe ? '' : l.map(t => rowT(t, ln)).join('') || '<p class="vz tvz">Nada aqui.</p>'}</div>`; }).join('');
+    : S.tv === 'kanban' ? `<div class="kbw" data-sc><div class="kb">${G.g.map(g => { const l = grp(g); return `<div class="kc" data-drop="${esc(g.k)}"><div class="kh">${cabG(g, l.length)}</div>${l.map(cardT).join('') || '<p class="vz">Nada aqui.</p>'}</div>`; }).join('')}</div></div>`
+    : G.g.map(g => { const l = grp(g), fe = S.fechados[g.k] ?? g.b === 'closed'; return `<div class="tg${fe ? ' fe' : ''}"><button class="tgh" data-a="tg" data-v="${esc(g.k)}" aria-expanded="${!fe}">${ic('caret-down')}${cabG(g, l.length)}</button>${fe ? '' : l.map(t => rowT(t, ln, g)).join('') || '<p class="vz tvz">Nada aqui.</p>'}</div>`; }).join('');
   const arv = `<nav class="arv" aria-label="Pastas e listas"><button class="no${S.tl ? '' : ' on'}" data-a="tl" data-v="">${ic('list-checks')}<span>Todas as tarefas</span><em>${ab0.length}</em></button>${nos.map(n => `<button class="no n${n.nivel}${S.tl === n.k ? ' on' : ''}" data-a="tl" data-v="${esc(n.k)}" style="--e:${esc(n.cor)}">${n.tipo === 'espaco' ? `<i class="dot" style="--e:${esc(n.cor)}"></i>` : ic(n.tipo === 'pasta' ? 'folder' : 'list')}<span>${esc(n.n)}</span><em>${ab0.filter(t => n.l.includes(t.listId)).length}</em></button>`).join('')}</nav>`;
   const optNo = `<option value="">Todas as listas</option>` + nos.map(n => `<option value="${esc(n.k)}"${S.tl === n.k ? ' selected' : ''}>${'&nbsp;&nbsp;'.repeat(n.nivel - 1)}${esc(n.n)}</option>`).join('');
   el.innerHTML = `<div class="tsk">${arv}<div class="tcol"><div class="topo"><div>${no ? `<p class="trilha">${['Tarefas', ...no.cam].map(esc).join(' › ')}</p><h2>${esc(no.n)}</h2>` : '<h2>Tarefas</h2>'}<p>${nn(ab.length, 'aberta', 'abertas')}, ${nn(at, 'atrasada', 'atrasadas')}${filtro ? ' · <button class="u" data-a="tlimpa">Limpar filtros</button>' : ''}</p></div><div class="mbar"><div class="segc" role="tablist" aria-label="Ver como">${[['lista', 'list', 'Lista'], ['kanban', 'kanban', 'Kanban']].map(([k, i, n]) => `<button class="${S.tv === k ? 'on' : ''}" role="tab" aria-selected="${S.tv === k}" data-a="tv" data-v="${k}">${ic(i)}${n}</button>`).join('')}</div><button class="bt pri" data-a="novaT">${ic('plus')}Nova tarefa</button></div></div>
@@ -172,32 +177,84 @@ function soltaTarefa(id, k) {
   pjUpdateTask(id, {statusId: s.id}); pjScheduleRender(); toast('Foi pra ' + limpa(s.name));
 }
 
-/* nova tarefa */
+/* nova tarefa: em seções, com várias pessoas, hora, prioridade, repetição, checklist e anexos */
+const NT_REP = [['', 'Não repete'], ...['daily', 'weekly', 'monthly', 'yearly'].map(p => [p, recTxt({pattern: p})])];
+let ntArq = [];
+const ntSts = lid => { const ss = stsLista(lid), p = ss.find(s => pjStatusBucket(s) === 'pending') || ss[0]; return opts(ss.map(s => [s.id, s.name]), p?.id); };
+CH.ntl = v => { const s = $('#gav select[name="s"]'); if (s) s.innerHTML = ntSts(v); };
+const ntLinha = () => `<div class="nt-ckl"><span class="cb" aria-hidden="true"></span><input name="ck" maxlength="120" placeholder="Item do checklist" enterkeyhint="next" autocomplete="off" aria-label="Item do checklist"><button type="button" class="ib" data-a="ntckx" aria-label="Tirar item">${ic('x')}</button></div>`;
+A.ntck = (v, el) => {
+  const box = $('#ntCk'); if (!box) return;
+  const r = el?.closest?.('.nt-ckl'), ult = box.lastElementChild?.querySelector('input');
+  if (!r && ult && !ult.value.trim()) return ult.focus();
+  if (r) r.insertAdjacentHTML('afterend', ntLinha()); else box.insertAdjacentHTML('beforeend', ntLinha());
+  (r ? r.nextElementSibling : box.lastElementChild).querySelector('input').focus();
+};
+A.ntckx = (v, el) => { const r = el.closest('.nt-ckl'); if (r.parentElement.children.length > 1) r.remove(); else r.querySelector('input').value = ''; };
+const ntArqLista = () => { const ul = $('#ntArqs'); if (ul) ul.innerHTML = ntArq.map((f, i) => `<li class="pg-mi">${ic('file')}<span class="pg-mn">${esc(f.name)}</span><small class="g">${tamArq(f.size)}</small><button type="button" class="ib" data-a="ntarqx" data-v="${i}" aria-label="Tirar ${esc(f.name)}">${ic('x')}</button></li>`).join(''); };
+CH.ntanx = (v, el) => { ntArq.push(...[...el.files].filter(f => f.size)); el.value = ''; ntArqLista(); };
+A.ntarqx = v => { ntArq.splice(+v, 1); ntArqLista(); };
+/* Enter não cria a tarefa sem querer: no título pula pros detalhes, no checklist abre outro item; Ctrl ou Cmd + Enter cria */
+document.addEventListener('keydown', e => {
+  const f = e.key === 'Enter' && !e.isComposing && e.target.closest?.('form[data-f="novaT"]'); if (!f) return;
+  if (e.metaKey || e.ctrlKey) { e.preventDefault(); f.requestSubmit(); return; }
+  if (e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  if (e.target.name === 'ck') { if (e.target.value.trim()) A.ntck(null, e.target); }
+  else if (e.target.name === 't') f.querySelector('[name="det"]')?.focus();
+});
 A.novaT = () => {
   const no = S.tl ? arvore().find(n => n.k === S.tl) : null, l0 = no?.l[0] || arvore().find(n => n.tipo === 'lista')?.k.slice(2);
   if (!l0) return toast('Nenhuma lista liberada pra você.');
   const eu = meuUid(), quem = S.tq !== 'todas' && S.tq !== 'eu' && membro(S.tq) ? S.tq : eu;
+  ntArq = [];
+  const pess = gente().map(m => { const u = m.uid || m.id; return `<label class="fgc nt-p">${pa(u, 26)}<input type="checkbox" name="q" value="${esc(u)}"${u === quem ? ' checked' : ''}>${esc(primeiro(u))}</label>`; }).join('');
+  const pri = PJ_PRIORITIES.map(p => `<label class="nt-op" style="--c:${PRIO[p.id][0]}">${ic(PRIO[p.id][1])}<input type="radio" name="p" value="${p.id}"${p.id === 'normal' ? ' checked' : ''}>${esc(p.label)}</label>`).join('');
   abre(gh(ic('list-checks'), 'Tarefas') + `<h3>Nova tarefa</h3><p class="meta">Post não é tarefa: ele fica em Postagens.</p>
-<form class="fm" data-f="novaT"><label>O que fazer<input name="t" required maxlength="80" placeholder="Ex.: Cardápio de bebidas" autocomplete="off"></label>
-<label>Lista<select name="l">${optLista(l0)}</select></label>
-<div class="two"><label>Cliente<select name="c"><option value="">Da agência</option>${opts(clientes().map(c => [c.id, nomeCli(c)]), '')}</select></label><label>Quem faz<select name="q">${opts(pjMembers.map(m => [m.uid || m.id, m.name || 'Sem nome']), quem)}</select></label></div>
-<label>Prazo<input type="date" name="d"></label>
-<label>Detalhes<textarea name="det" placeholder="O que precisa ficar pronto"></textarea></label>
-<button class="bt pri w" type="submit">Criar tarefa</button></form>`, false);
+<form class="fm ntf" data-f="novaT"><div class="nt-corpo">
+<section class="nt-sec"><h4>O que fazer</h4>
+<label>Título<input name="t" required maxlength="80" placeholder="Ex.: Cardápio de bebidas" autocomplete="off" enterkeyhint="next"></label>
+<label>Detalhes<textarea name="det" placeholder="O que precisa ficar pronto"></textarea></label></section>
+<section class="nt-sec"><h4>Onde fica</h4>
+<label>Lista<select name="l" data-ch="ntl">${optLista(l0)}</select></label>
+<label>Cliente<select name="c"><option value="">Da agência</option>${opts(clientes().map(c => [c.id, nomeCli(c)]), '')}</select></label>
+<label>Status<select name="s">${ntSts(l0)}</select></label></section>
+<section class="nt-sec"><h4>Quem faz</h4><div class="nt-pes" role="group" aria-label="Quem faz">${pess || '<p class="fnota">Ninguém da equipe por aqui ainda.</p>'}</div></section>
+<section class="nt-sec"><h4>Quando</h4>
+<div class="two"><label>Data<input type="date" name="d"></label><label>Hora<input type="time" name="h"></label></div>
+<label>Repetir<select name="r">${opts(NT_REP, '')}</select></label>
+<p class="fnota">Hora e repetição valem quando a tarefa tem data.</p></section>
+<section class="nt-sec"><h4>Prioridade</h4><div class="nt-pri" role="radiogroup" aria-label="Prioridade">${pri}</div></section>
+<section class="nt-sec"><h4>Checklist</h4><div id="ntCk" class="nt-ck">${ntLinha()}</div><button type="button" class="nt-mais" data-a="ntck">${ic('plus')}Adicionar item</button></section>
+<section class="nt-sec"><h4>Anexos</h4><label class="pg-up">${ic('upload-simple')}<b>Escolher arquivos</b><span>Fotos, PDF e documentos</span><input type="file" class="pg-file" multiple data-ch="ntanx"></label><ul id="ntArqs" class="pg-ml"></ul></section>
+</div><div class="nt-pe"><button class="bt pri w" type="submit">Criar tarefa</button></div></form>`, false, 'ntg');
+  const f = $('#gav form'), foto = () => JSON.stringify([...new FormData(f)]) + ntArq.length, base = foto();
+  $('#gav').sujo = () => f.isConnected && foto() !== base;
   $('#gav input[name="t"]').focus();
 };
 SUB.novaT = fd => {
   const titulo = String(fd.get('t') || '').trim(), lid = fd.get('l'), l = listaDe(lid); if (!titulo || !l) return;
-  const ss = stsLista(lid), st = ss.find(s => pjStatusBucket(s) === 'pending') || ss[0], c = cliPorId(fd.get('c')), q = fd.get('q');
+  const ss = stsLista(lid), st = ss.find(s => s.id === fd.get('s')) || ss.find(s => pjStatusBucket(s) === 'pending') || ss[0], c = cliPorId(fd.get('c'));
   if (!c && !l.noClient) return toast('Essa lista pede cliente. Escolha um antes de criar.');
+  const d = fd.get('d') || '', h = fd.get('h') || '', r = fd.get('r') || '';
+  if ((h || r) && !d) return toast('Escolha a data pra usar hora ou repetição.');
+  const cks = fd.getAll('ck').map(x => String(x).trim()).filter(Boolean), arqs = ntArq.slice(), agora = Date.now();
   /* o pjQuickCreateTask abre a janela sozinho, antes de gravar: seguro a abertura, pego o id e preencho */
   _criando = true; try { pjQuickCreateTask(lid, st.id)?.catch?.(() => {}); } finally { _criando = false; }
   const id = pjCurrentTaskId; pjCurrentTaskId = null;
   if (!id) return toast('Não deu pra criar a tarefa. Tente de novo.');
-  pjUpdateTask(id, {title: titulo, description: String(fd.get('det') || '').trim(), client: c ? nomeCli(c) : '', clienteId: c ? c.id : '', assignees: q ? [q] : [], dueDate: fd.get('d') || null});
+  /* hora, repetição e checklist só entram quando preenchidos: a tarefa fica com o mesmo formato da que o app antigo cria */
+  const u = {title: titulo, description: String(fd.get('det') || '').trim(), client: c ? nomeCli(c) : '', clienteId: c ? c.id : '', assignees: fd.getAll('q'), dueDate: d || null, priority: fd.get('p') || 'normal'};
+  if (d && h) u.dueTime = h;
+  if (r) u.recurrence = {pattern: r, interval: 1};
+  if (cks.length) u.subtasks = cks.map((t, i) => ({id: 'st_' + agora + '_' + i, title: t, done: false, doneAt: null}));
+  pjUpdateTask(id, u);
+  /* o envio do anexo guarda o id da tarefa logo no começo, então dá pra soltar o pjCurrentTaskId em seguida */
+  if (arqs.length) { pjCurrentTaskId = id; try { arqs.forEach(f => pjAddTaskAttachment(f)); } finally { pjCurrentTaskId = null; } }
+  ntArq = [];
   S.tq = 'todas'; S.tc = ''; S.td = '';
   const no = S.tl ? arvore().find(n => n.k === S.tl) : null; if (no && !no.l.includes(lid)) S.tl = 'l:' + lid;
-  fecha(); refaz(); toast('Tarefa criada em ' + limpa(l.name));
+  fecha(); refaz(); toast('Tarefa criada em ' + limpa(l.name) + (arqs.length ? '. Os anexos estão subindo.' : ''));
 };
 
 /* janela da tarefa */

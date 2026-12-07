@@ -144,13 +144,13 @@ function redesenha() {
    Só liga com nav.tabs.liq; sem o motor, o CSS pinta a barra parada. */
 const liq = (() => {
   const nav = $('.tabs.liq'); if (!nav) return null;
-  const TOPO = 32, RAIO = 20, VAO = 5, AFUNDA = 40, DUR = 760, CURVA = 26, VALE = {cy: -18, rh: 42, f: 36};
+  const TOPO = 32, RAIO = 20, MAIOR = 1.2, VAO = 5, AFUNDA = 40, DUR = 760, CURVA = 26, VALE = {cy: -18, rh: 42, f: 36};
   const lerp = (a, b, t) => a + (b - a) * t, n2 = v => Math.round(v * 100) / 100;
   const CURVAS = {entra: t => t * t, sai: t => 1 - (1 - t) * (1 - t), vai: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, sobe: t => { const u = t * t * (3 - 2 * t) - 1; return 1 + 2.25 * u * u * u + 1.25 * u * u; }};
   nav.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" focusable="false"><defs><filter id="liq-s" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#18181f" flood-opacity=".2"/></filter><linearGradient id="liq-v" gradientUnits="userSpaceOnUse" x1="0" y1="32" x2="0" y2="100"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".22" stop-color="#f6f7fa" stop-opacity=".58"/><stop offset="1" stop-color="#e8ebf1" stop-opacity=".5"/></linearGradient><radialGradient id="liq-b" fx=".36" fy=".26"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fcfcfd"/><stop offset="1" stop-color="#dde1e9"/></radialGradient><clipPath id="liq-c"><path/></clipPath></defs><circle r="0" fill="url(#liq-b)" stroke="#fff" stroke-width="1.5" filter="url(#liq-s)"/><path fill="url(#liq-v)" stroke="#18181f" stroke-opacity=".14"/><path fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="3" clip-path="url(#liq-c)"/></svg><div class="vidro"></div>');
   const svg = nav.firstElementChild, bola = svg.querySelector('circle'), [corte, barra, brilho] = svg.querySelectorAll('path'); // corte: só o lado de dentro do brilho da borda
   const vidro = svg.nextElementSibling, mais = nav.querySelector('.mais'), folha = $('#p-mais');
-  const est = {x: 0, s: 1, v: 0, w: 0};
+  const est = {x: 0, s: 1, v: 0, w: 0, g: 1}; // g: tamanho da bolinha (MAIOR na Tarefas)
   let fila = [], seg = null, t0 = 0, raf = 0, chave;
   function caminho(w, cx, cy, rh, f, T0 = TOPO) {
     const ini = `M-10 ${T0 + 400}L-10 ${T0}`, fim = `L${w + 10} ${T0}L${w + 10} ${T0 + 400}Z`;
@@ -161,8 +161,8 @@ const liq = (() => {
   const centro = k => { let a = k && nav.querySelector(`[data-r="${k}"]`); if (a?.classList.contains('fora')) a = mais; if (!a || a.hidden) return null; const r = a.getBoundingClientRect(); return r.left - nav.getBoundingClientRect().left + r.width / 2; };
   function desenhar() {
     const s = est.s, k = Math.min(Math.max(s, 0), 1), by = lerp(0, AFUNDA, s);
-    const fundo = s < 0 ? by : lerp(0, VALE.cy, k), rh = lerp(RAIO + VAO, VALE.rh, k) + 12 * est.w, f = lerp(CURVA, VALE.f, k);
-    bola.setAttribute('cx', n2(est.x)); bola.setAttribute('cy', n2(TOPO + by)); bola.setAttribute('r', est.v > 0 ? n2(RAIO * (1 - .45 * k)) : 0);
+    const fundo = s < 0 ? by : lerp(0, VALE.cy, k), rh = lerp(RAIO * est.g + VAO, VALE.rh, k) + 12 * est.w, f = lerp(CURVA, VALE.f, k);
+    bola.setAttribute('cx', n2(est.x)); bola.setAttribute('cy', n2(TOPO + by)); bola.setAttribute('r', est.v > 0 ? n2(RAIO * est.g * (1 - .45 * k)) : 0);
     const args = [nav.clientWidth, est.x, lerp(-rh, fundo - 8 * est.w, est.v), rh, f];
     const d = caminho(...args); [corte, barra, brilho].forEach(p => p.setAttribute('d', d)); vidro.style.clipPath = `path('${caminho(...args, 0)}')`; // o vidro fica só na caixa da barra e acompanha o recorte da bolinha
   }
@@ -183,26 +183,33 @@ const liq = (() => {
     if (nova === chave && !ja) return;
     chave = nova;
     mais?.classList.toggle('on', !!nova && !!nav.querySelector(`[data-r="${nova}"].fora`));
-    const x = centro(nova);
+    const x = centro(nova), g = nova === 'tarefas' ? MAIOR : 1;
     cancelAnimationFrame(raf); raf = 0; seg = null; fila = [];
-    if (ja || calmo() || !svg.getBoundingClientRect().width) { Object.assign(est, x == null ? {s: 1, v: 0} : {x, s: 0, v: 1}); est.w = 0; desenhar(); return; }
+    if (ja || calmo() || !svg.getBoundingClientRect().width) { Object.assign(est, x == null ? {s: 1, v: 0} : {x, s: 0, v: 1, g}); est.w = 0; desenhar(); return; }
     const vai = (p, para, dur, c) => fila.push({p, para, dur, c});
     const afundar = () => { if (est.s < 1) vai('s', 1, .22 * DUR * (1 - Math.max(0, est.s)), 'entra'); };
     if (x == null) { afundar(); if (est.v > 0) vai('v', 0, .3 * DUR * est.v, 'sai'); }
-    else if (est.v < .01) { Object.assign(est, {x, s: 1}); vai('v', 1, .3 * DUR, 'sai'); vai('s', 0, .42 * DUR, 'sobe'); }
+    else if (est.v < .01) { Object.assign(est, {x, s: 1, g}); vai('v', 1, .3 * DUR, 'sai'); vai('s', 0, .42 * DUR, 'sobe'); }
     else {
       if (Math.abs(x - est.x) > .5) { afundar(); if (est.v < 1) vai('v', 1, .3 * DUR * (1 - est.v), 'sai'); vai('x', x, .36 * DUR, 'vai'); }
       else if (est.v < 1) vai('v', 1, .3 * DUR * (1 - est.v), 'sai');
+      vai('g', g, 0, 'vai'); // troca o tamanho com a bolinha afundada
       vai('s', 0, .42 * DUR * Math.max(.3, Math.min(1, est.s)), 'sobe');
     }
     t0 = -1; raf = requestAnimationFrame(quadro);
   }
   desenhar(); nav.dataset.pronta = '';
   new ResizeObserver(() => irPara(chave, true)).observe(nav);
-  /* Mais de 5 abas: ficam as 4 primeiras e o resto vai pra folha do Mais, igual BDN e Cheflist */
+  /* Tarefas fica no meio: as outras abas se dividem meio a meio dos lados dela (até 2 de cada lado; o Mais conta como uma e fica no fim).
+     Quem tem data-guarda (Clientes) vai sempre pra folha do Mais. Sem Tarefas: as 4 primeiras e o resto no Mais, igual BDN e Cheflist */
   function dividir() {
     if (!mais || !folha) return;
-    const abas = [...nav.querySelectorAll('a[data-r]')], vis = abas.filter(a => !a.hidden), sobra = vis.length > 5 ? vis.slice(4) : [];
+    const abas = [...nav.querySelectorAll('a[data-r]')], vis = abas.filter(a => !a.hidden), tar = vis.find(a => a.dataset.r === 'tarefas');
+    const guarda = vis.filter(a => a.hasAttribute('data-guarda')), livres = vis.filter(a => a !== tar && !a.hasAttribute('data-guarda'));
+    const n = tar ? 4 : 5, cabe = guarda.length || livres.length > n ? n - 1 : n, sobra = [...livres.slice(cabe), ...guarda];
+    const lado = [...livres.slice(0, cabe), ...(sobra.length ? [mais] : [])], e = Math.ceil(lado.length / 2), d = lado.length - e;
+    if (tar && e) lado[e - 1].after(tar); // muda de lugar de verdade, pra ordem do teclado bater com a tela
+    nav.style.gridTemplateColumns = tar && e ? [...Array(e).fill(2 / e + 'fr'), '1.3fr', ...(d ? Array(d).fill(2 / d + 'fr') : ['2fr'])].join(' ') : '';
     abas.forEach(a => a.classList.toggle('fora', sobra.includes(a)));
     mais.hidden = !sobra.length;
     folha.innerHTML = sobra.map(a => `<a class="pi${a.dataset.r === document.body.dataset.v ? ' on' : ''}" href="#${a.dataset.r}" data-r="${a.dataset.r}"><span class="ico"><i class="ph-bold ${a.querySelector('.aba-vazado').classList[1]}"></i></span><span class="pt"><b>${a.textContent.trim()}</b></span></a>`).join('');
@@ -457,10 +464,16 @@ async function carregaMembros() {
   if (!_acessoMembers.some(m => String(m.email).toLowerCase() === _ADMIN.toLowerCase())) _acessoMembers.push({email: _ADMIN, name: 'Administrador', role: 'admin'});
   _fotoPorEmail = {}; _acessoMembers.forEach(m => { if (m.email && m.photoUrl) _fotoPorEmail[String(m.email).toLowerCase()] = m.photoUrl; });
 }
+/* saudação do topo: segunda de manhã, sexta à noite e fim de semana têm a sua; vale também pro título do Hoje */
+const saudacao = (d = new Date()) => { const h = d.getHours(), w = d.getDay(); return w === 1 && h >= 5 && h < 12 ? 'Bom início de semana' : (w === 5 && h >= 17) || w === 6 || w === 0 ? 'Bom final de semana' : h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+let _ola = '';
+const ola = () => { const e = $('#ola'); if (e) e.innerHTML = esc(saudacao()) + (_ola ? `, <b>${esc(_ola)}</b>` : ''); };
+setInterval(ola, 60000);
 function preencheEu(u) {
   const f = window._fgMyPhoto || u.photoURL, n = membro(u.uid)?.name || u.displayName || 'Você';
   $('#euBt').innerHTML = $('#euAv').innerHTML = f ? `<img src="${esc(f)}" alt="" referrerpolicy="no-referrer">` : esc(n.charAt(0).toUpperCase());
   $('#euNome').textContent = n;
+  _ola = n === 'Você' ? '' : n.split(' ')[0]; ola();
 }
 
 /* presença: a cada 60 s, ao voltar pra aba, e offline ao sair */
