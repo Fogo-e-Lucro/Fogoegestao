@@ -413,7 +413,7 @@ const docs = s => s.docs.map(d => ({id: d.id, ...d.data()}));
 function ouveTudo() {
   const on = (q, f, nome, erro) => pjUnsubs.push(q.onSnapshot(f, e => { console.warn('[pj]', nome, e.code); erro?.(e); }));
   const ordem = (a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.name || '').localeCompare(String(b.name || ''));
-  on(pjC('pj_members'), s => { pjMembers = aplicaFotos(docs(s)); pjScheduleRender(); renderMemberList(); }, 'pj_members');
+  on(pjC('pj_members'), s => { pjMembers = aplicaFotos(docs(s)); pjScheduleRender(); renderMemberList(); if (_auth.currentUser) preencheEu(_auth.currentUser); }, 'pj_members');
   on(pjC('pj_spaces').orderBy('order'), s => { pjSpaces = docs(s); pjScheduleRender(); }, 'pj_spaces');
   on(pjC('pj_folders'), s => { pjFolders = docs(s).sort(ordem); pjScheduleRender(); }, 'pj_folders');
   on(pjC('pj_lists'), s => { pjLists = s.docs.map(d => ({folderId: null, ...d.data(), id: d.id})).sort(ordem); pjScheduleRender(); }, 'pj_lists');
