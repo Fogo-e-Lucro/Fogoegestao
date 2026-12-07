@@ -5,7 +5,8 @@ const DIAS = [['', 'Qualquer dia'], ['atras', 'Atrasadas'], ['hoje', 'Hoje'], ['
 const ORDEM_ST = {pending: 0, active: 1, closed: 2};
 const ICO_ST = {pending: 'clock', active: 'hourglass-medium', closed: 'check-circle'};
 /* cor de cada grupo pela posição na ordem dos status, como as etapas do Comercial (só na tela; o status no banco não muda) */
-const COR_ORD = ['#4A5B52', '#0062CC', '#0E7490', '#C2410C', '#A16207', '#7C3AED', '#BE185D'];
+/* cores do cartaz do BDN que o David aprovou: grafite, azul, petróleo, caramelo, brasa e vinho, mais oliva pro 7º grupo (sem roxo, que dá cara de IA) */
+const COR_ORD = ['#374151', '#2F62EE', '#0E7490', '#A0660A', '#C8401F', '#BE185D', '#5F6B0B'];
 const corOrdem = l => { let a = 0; l.forEach((g, i) => { g.i = i; g.oc = g.b !== 'closed' ? COR_ORD[a++ % COR_ORD.length] : /cancel|perd|recus/i.test(g.n) ? '#C9353A' : '#15803d'; }); return l; };
 const cabG = (g, n) => `<span class="ki" style="--e:${esc(g.oc || g.cor)};--k:${g.i || 0}">${ic(ICO_ST[g.b] || 'clock')}</span><span class="kn"><b>${esc(g.n)}</b><small>${nn(n, 'tarefa', 'tarefas')}</small></span>`;
 let _criando = false, _comUnsub = null, _respEra = false, _sujo = {}, _salvaT = 0;
@@ -210,6 +211,8 @@ A.novaT = () => {
   ntArq = [];
   const pess = gente().map(m => { const u = m.uid || m.id; return `<label class="fgc nt-p">${pa(u, 26)}<input type="checkbox" name="q" value="${esc(u)}"${u === quem ? ' checked' : ''}>${esc(primeiro(u))}</label>`; }).join('');
   const pri = PJ_PRIORITIES.map(p => `<label class="nt-op" style="--c:${PRIO[p.id][0]}">${ic(PRIO[p.id][1])}<input type="radio" name="p" value="${p.id}"${p.id === 'normal' ? ' checked' : ''}>${esc(p.label)}</label>`).join('');
+  /* etiquetas da equipe (as mesmas do app antigo): só aparecem quando existe alguma */
+  const tgs = pjTags.map(t => `<label class="nt-tg" style="--c:${/^#[0-9a-f]{3,8}$/i.test(t.color || '') ? t.color : '#4A5B52'}"><input type="checkbox" name="tg" value="${esc(t.id)}">${esc(t.name || 'Etiqueta')}</label>`).join('');
   abre(gh(ic('list-checks'), 'Tarefas') + `<h3>Nova tarefa</h3><p class="meta">Post não é tarefa: ele fica em Postagens.</p>
 <form class="fm ntf" data-f="novaT"><div class="nt-corpo">
 <section class="nt-sec"><h4>O que fazer</h4>
@@ -225,6 +228,7 @@ A.novaT = () => {
 <label>Repetir<select name="r">${opts(NT_REP, '')}</select></label>
 <p class="fnota">Hora e repetição valem quando a tarefa tem data.</p></section>
 <section class="nt-sec"><h4>Prioridade</h4><div class="nt-pri" role="radiogroup" aria-label="Prioridade">${pri}</div></section>
+${tgs ? `<section class="nt-sec"><h4>Etiquetas</h4><div class="nt-tgs" role="group" aria-label="Etiquetas">${tgs}</div></section>` : ''}
 <section class="nt-sec"><h4>Checklist</h4><div id="ntCk" class="nt-ck">${ntLinha()}</div><button type="button" class="nt-mais" data-a="ntck">${ic('plus')}Adicionar item</button></section>
 <section class="nt-sec"><h4>Anexos</h4><label class="pg-up">${ic('upload-simple')}<b>Escolher arquivos</b><span>Fotos, PDF e documentos</span><input type="file" class="pg-file" multiple data-ch="ntanx"></label><ul id="ntArqs" class="pg-ml"></ul></section>
 </div><div class="nt-pe"><button class="bt pri w" type="submit">Criar tarefa</button></div></form>`, false, 'ntg');
@@ -248,6 +252,8 @@ SUB.novaT = fd => {
   if (d && h) u.dueTime = h;
   if (r) u.recurrence = {pattern: r, interval: 1};
   if (cks.length) u.subtasks = cks.map((t, i) => ({id: 'st_' + agora + '_' + i, title: t, done: false, doneAt: null}));
+  const tgs = fd.getAll('tg').filter(x => pjTags.some(t => t.id === x));
+  if (tgs.length) u.tags = tgs;
   pjUpdateTask(id, u);
   /* o envio do anexo guarda o id da tarefa logo no começo, então dá pra soltar o pjCurrentTaskId em seguida */
   if (arqs.length) { pjCurrentTaskId = id; try { arqs.forEach(f => pjAddTaskAttachment(f)); } finally { pjCurrentTaskId = null; } }

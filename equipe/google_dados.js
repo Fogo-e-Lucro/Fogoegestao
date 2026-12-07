@@ -359,7 +359,7 @@ async function _cwFetch(path, opts = {}) {
   const r = await fetch(`${CW_API}/${path}`, {
     ...opts,
     headers: { 'Content-Type': 'application/json', 'x-firebase-id-token': token, ...(opts.headers || {}) },
-  }).catch(() => { throw new Error("Sem conexão com o Google. Confira a internet e tente de novo."); });
+  }).catch(() => { throw new Error("Sem conexão. Confira a internet e tente de novo."); });
   const json = await r.json().catch(() => ({}));
   // code: o Perfil no Google decide o texto pelo motivo (nao_conectado, reconectar)
   if (!r.ok || json.ok === false) throw Object.assign(new Error(json.mensagem || json.error || `Erro ${r.status}`), { code: json.error });

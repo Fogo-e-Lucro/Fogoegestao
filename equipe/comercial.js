@@ -113,8 +113,8 @@ function cmCard(l) {
 }
 function cmKanban(vl) {
   const cols = CM_ETP.filter(([k]) => CM.fech || CM.met === 'fechados' || !CM_FECH.includes(k)).map(([k, n, cor, i]) => [k, n, cor, i, vl.filter(l => cmEtapa(l) === k)]).filter(c => !CM.met || c[4].length);
-  return `<div class="kbw" data-sc><div class="kb">${cols.map(([k, n, cor, i, ls]) => { const sm = ls.reduce((s, l) => s + (Number(l.valor_proposta_cents) || 0), 0);
-    return `<div class="kc" data-drop="${k}"><div class="kh"><span class="ki" style="--e:${cor}">${ic(i)}</span><div><b>${n}</b><small>${nn(ls.length, 'lead', 'leads')}${sm ? ' · ' + cmDinheiro(sm) : ''}</small></div></div><div class="kl" data-sc>${ls.length ? ls.map(cmCard).join('') : '<p class="vz">Nenhum lead aqui</p>'}</div></div>`; }).join('')}</div></div>`;
+  return `<div class="kbw" data-sc><div class="kb">${cols.map(([k, n, cor, i, ls], x) => { const sm = ls.reduce((s, l) => s + (Number(l.valor_proposta_cents) || 0), 0);
+    return `<div class="kc" data-drop="${k}"><div class="kh"><span class="ki" style="--e:${cor};--k:${x}">${ic(i)}</span><div><b>${n}</b><small>${nn(ls.length, 'lead', 'leads')}${sm ? ' · ' + cmDinheiro(sm) : ''}</small></div></div><div class="kl" data-sc>${ls.length ? ls.map(cmCard).join('') : '<p class="vz">Nenhum lead aqui</p>'}</div></div>`; }).join('')}</div></div>`;
 }
 function cmLista(vl) {
   return `<div class="tbw" data-sc><table class="tb"><thead><tr><th>Nome</th><th>Etapa</th><th>Origem</th><th>Cidade</th><th>Quem</th><th class="num">Proposta</th><th>Retorno</th></tr></thead><tbody>${vl.map(l => { const r = cmRet(l), h = cmHandle(l.instagram_url), e = cmEtapa(l);

@@ -1,8 +1,10 @@
-/* Equipe e Ajustes. Lê só o que o app já carregou e faz duas gravações: a revisão automática do Max
-   (app_config/revisor, os mesmos campos do app antigo, com merge) e os acessos de cada pessoa
-   (app_members e config/permissions, num lote só, só administrador).
+/* Equipe e Ajustes. Lê só o que o app já carregou e faz quatro gravações: a revisão automática do Max
+   (app_config/revisor, os mesmos campos do app antigo, com merge), os acessos de cada pessoa
+   (app_members e config/permissions, num lote só, só administrador),
+   as chaves das integrações (app_config/secrets, com merge, só administrador) e o cliente de cada loja
+   do Cardápio Web (pelo servidor, igual ao app antigo).
    Fora de propósito: e-mail, WhatsApp e senha temporária de ninguém, Convidar, Remover pessoa, Trocar foto,
-   chaves e botões de reconectar, Avisos (o app não tem preferência de aviso que o servidor leia) e Nova lista. */
+   o WhatsApp das integrações (fica no app antigo), Avisos (o app não tem preferência de aviso que o servidor leia) e Nova lista. */
 
 const eqUid = m => m.uid || m.id;
 const eqLista = () => pjMembers.filter(m => m.email && !m.pending).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
@@ -84,11 +86,83 @@ CH.ajRev = async (uid, el) => {
   } catch (e) { ajRevLig = ant; el.checked = !liga; toast('Não consegui salvar. Tente de novo.', 5000, 'error'); }
   finally { el.disabled = false; }
 };
-A.ajustes = () => { fechaPops(); ajRevLig = undefined; go('#ajustes'); };
+A.ajustes = () => { fechaPops(); ajRevLig = undefined; ajCw = undefined; ajK = ajKD = ''; go('#ajustes'); };
 A.ajEsp = v => eqAbrir('todas', v);
 
 /* conexões: só conta quantos clientes têm o campo preenchido no cadastro. Não lê chave, token nem conta ligada */
 const ajCad = [['instagram-logo', '#be185d', 'Instagram', 'ig'], ['google-logo', '#dc2d08', 'Google Maps', 'gmbLink'], ['storefront', '#b91c1c', 'iFood', 'ifoodUrl']];
+
+/* chaves das integrações: os mesmos campos de app_config/secrets do app antigo, com merge, só administrador.
+   A tela só diz se cada chave está guardada; o valor nunca volta pro campo nem aparece aqui */
+let ajK = '', ajKD = '', ajKSalva = false;
+const ajKeys = [
+  ['claude', 'chat-circle-text', '#374151', 'Claude', 'Respostas e posts do Google escritos pela IA'],
+  ['meta_token', 'instagram-logo', '#be185d', 'Meta', 'Métricas do Instagram e do Facebook'],
+  ['google_places', 'map-pin', '#dc2d08', 'Google Places', 'Busca dos perfis no Google Maps'],
+  ['dataforseo', 'target', '#0E7490', 'DataForSEO', 'Posição no Google Maps por bairro'],
+  ['imagebb', 'image', '#A0660A', 'ImgBB', 'Imagens que sobem pelo app antigo'],
+  ['fcm_vapid', 'bell', '#2F62EE', 'Aviso no celular', 'Notificação no celular pelo app antigo']];
+A.ajKey = k => { ajK = ajK === k ? '' : k; ajKD = ''; redesenha(); if (ajK) sec('ajustes')?.querySelector('[data-in="ajKey"]')?.focus(); };
+IN.ajKey = v => { ajKD = v; };
+SUB.ajKey = async fd => {
+  const k = ajK, v = String(fd.get('v') || '').trim(), n = ajKeys.find(x => x[0] === k)?.[3];
+  if (!n || !userIsAdmin() || ajKSalva) return;
+  if (!v) return toast('Cole a chave antes de salvar.');
+  ajKSalva = true;
+  try { await pjC('app_config').doc('secrets').set({[k]: v}, {merge: true}); }
+  catch (e) { ajKSalva = false; toast('Não consegui salvar. Tente de novo.', 5000, 'error'); return; }
+  window._appConfig = {...(window._appConfig || {}), [k]: v}; _appConfigToLS(window._appConfig);
+  ajK = ajKD = ''; ajKSalva = false; toast(`Chave do ${n} guardada.`); pjScheduleRender();
+  if (k === 'meta_token') mtGuardaToken(v); // as métricas leem primeiro o token do navegador, igual ao app antigo
+};
+const ajChaves = () => !userIsAdmin() ? '' : `<div class="card"><div class="ch"><h3>Chaves</h3><small>o valor nunca aparece aqui</small></div>${ajKeys.map(([k, i, c, n, u]) => { const ab = ajK === k, tem = !!getApiKey(k);
+  return `<button class="ajl acb" data-a="ajKey" data-v="${k}" aria-expanded="${ab}"><span class="ajc" style="--c:${c}">${ic(i)}</span><div><b>${n}</b><small>${u}</small></div><span class="pill${tem ? '' : ' ruim'}">${tem ? 'Guardada' : 'Falta colocar'}</span>${ic(ab ? 'caret-down' : 'caret-right')}</button>`
+    + (ab ? `<form class="ajk" data-f="ajKey"><input type="password" name="v" data-in="ajKey" value="${esc(ajKD)}" placeholder="Cole a chave nova" autocomplete="new-password" spellcheck="false" aria-label="Chave nova do ${n}"><button class="bt sec" type="button" data-a="ajKey" data-v="${k}">Cancelar</button><button class="bt pri" type="submit">Salvar</button></form>` : ''); }).join('')}</div>`;
+
+/* Cardápio Web: as mesmas três chamadas do app antigo (lojas, autorizar e sincronizar), pelo _cwFetch do Google.
+   ajCw: undefined = não leu, null = lendo, false = não consegui ler. ajCwFaz: '' ou o que está rodando.
+   Depois de autorizar, o servidor devolve pro app antigo (padrão dele), igual ao Google antes da volta nova */
+let ajCw, ajCwFaz = '';
+function ajCwLe() {
+  if (ajCw !== undefined) return;
+  ajCw = null;
+  _cwFetch('cw-lojas').then(d => { ajCw = d; }, () => { ajCw = false; }).then(pjScheduleRender);
+}
+A.ajCwLiga = async () => {
+  if (!userIsAdmin() || ajCwFaz) return;
+  ajCwFaz = 'liga'; pjScheduleRender();
+  try { const {authorizeUrl: u} = await _cwFetch('cw-oauth-start', {method: 'POST', body: '{}'});
+    if (!String(u).startsWith('https://')) throw new Error('Não consegui abrir a autorização do Cardápio Web.'); location.href = u; }
+  catch (e) { ajCwFaz = ''; pjScheduleRender(); toast(e.message, 5000, 'error'); }
+};
+A.ajCwSync = async () => {
+  if (!userIsAdmin() || ajCwFaz) return;
+  ajCwFaz = 'sync'; pjScheduleRender();
+  try { const r = await _cwFetch('cw-sync', {method: 'POST'});
+    const p = [nn(r.lojas?.length || 0, 'loja', 'lojas'), nn(r.diasGravados || 0, 'dia', 'dias')];
+    if (r.naoVinculadas?.length) p.push(r.naoVinculadas.length + ' sem cliente');
+    if (r.alertas?.length) p.push(nn(r.alertas.length, 'alerta', 'alertas'));
+    toast('Sincronizado: ' + p.join(', ') + '.'); ajCw = undefined; }
+  catch (e) { toast(e.message, 5000, 'error'); }
+  finally { ajCwFaz = ''; pjScheduleRender(); }
+};
+CH.ajCwCli = async (cli, el) => {
+  const l = ajCw?.lojas?.find(x => String(x.id) === el.dataset.v); if (!l || !userIsAdmin()) return;
+  const ant = l.clienteId || '';
+  el.disabled = true;
+  try { await _cwFetch('cw-lojas', {method: 'POST', body: JSON.stringify({lojaId: el.dataset.v, clienteId: cli || null})});
+    l.clienteId = cli || null; l.vinculoAuto = false; toast('Vínculo salvo. Sincronize pra atualizar o painel.'); }
+  catch (e) { el.value = ant; toast(e.message, 5000, 'error'); }
+  finally { el.disabled = false; pjScheduleRender(); }
+};
+const ajCwCard = () => {
+  if (!userIsAdmin()) return '';
+  ajCwLe();
+  const d = ajCw, lj = d?.lojas || [], cl = clientes();
+  const corpo = d == null ? '<p class="vz spn">Lendo as lojas do Cardápio Web.</p>' : d === false ? '<p class="vz">Não consegui ler o Cardápio Web.</p>'
+    : lj.map(l => `<label class="ajl ajs"><span class="ajc" style="--c:#b91c1c">${ic('storefront')}</span><div><b>${esc(l.nome || 'Loja sem nome')}</b>${l.vinculoAuto && l.clienteId ? '<small>Ligada sozinha pelo nome</small>' : ''}</div><select data-ch="ajCwCli" data-v="${esc(l.id)}" aria-label="Cliente da loja ${esc(l.nome || '')}"><option value="">Sem cliente</option>${cl.map(c => `<option value="${esc(c.id)}"${c.id === l.clienteId ? ' selected' : ''}>${esc(nomeCli(c))}</option>`).join('')}</select></label>`).join('') || '<p class="vz">Nenhuma loja ainda. Conecte e sincronize.</p>';
+  return `<div class="card"><div class="ch"><h3>Cardápio Web</h3>${d ? `<small>${d.conectado ? 'Conectado' : 'Não conectado'} · ${nn(lj.length, 'loja', 'lojas')}</small>` : ''}</div><p class="sb">Faturamento de cada loja por dia, ligado ao cliente. Uma autorização cobre todas as lojas e a sincronização roda sozinha todo dia às 8h.</p>${corpo}<div class="mbar"><button class="bt pri" data-a="ajCwLiga"${ajCwFaz ? ' disabled' : ''}>${ic('plug')}${ajCwFaz === 'liga' ? 'Abrindo' : d?.conectado ? 'Reconectar' : 'Conectar'}</button><button class="bt sec" data-a="ajCwSync"${ajCwFaz ? ' disabled' : ''}>${ic('arrows-clockwise')}${ajCwFaz === 'sync' ? 'Sincronizando' : 'Sincronizar agora'}</button></div></div>`;
+};
 
 R.ajustes = () => {
   ajRevLe();
@@ -103,6 +177,6 @@ R.ajustes = () => {
       : `<button class="ajl acb" data-a="acVer" data-v="${esc(u)}">${pa(u, 36)}<div><b>${nm}</b><small>${esc(acResumo(m.email))}</small></div><span class="pill">Equipe</span>${ic('caret-right')}</button>`; }).join('')}</div>
 <div class="card"><div class="ch"><h3>Conexões</h3><small>no cadastro dos clientes</small></div>${ajCad.map(([i, c, n, k]) => `<div class="ajl"><span class="ajc" style="--c:${c}">${ic(i)}</span><div><b>${n}</b><small>Cadastrado em ${_bdClientes.filter(x => String(x[k] || '').trim()).length} de ${tot} clientes</small></div></div>`).join('')}</div>
 <div class="card"><div class="ch"><h3>Max</h3></div><div class="ajp"><img src="max.webp" alt=""><div><b>Revisão automática</b><small>Quando a tarefa da pessoa marcada vai pra Análise, o Max revisa sozinho as artes novas dela, mesmo com o app fechado. Se achar erro, a tarefa volta pra Em Andamento.</small></div></div>${rev}</div>
-<div class="card"><div class="ch"><h3>Espaços e listas</h3></div>${sp.map(n => `<div class="ajl"><span class="ajc" style="--c:${esc(n.cor)}">${ic('folder')}</span><div><b>${esc(n.n)}</b><small>${nn(n.l.length, 'lista', 'listas')}</small></div><button class="lk" data-a="ajEsp" data-v="${esc(n.k)}">Abrir${ic('caret-right')}</button></div>`).join('') || '<p class="vz">Nenhum espaço liberado pra você.</p>'}</div>
+<div class="card"><div class="ch"><h3>Espaços e listas</h3></div>${sp.map(n => `<div class="ajl"><span class="ajc" style="--c:${esc(n.cor)}">${ic('folder')}</span><div><b>${esc(n.n)}</b><small>${nn(n.l.length, 'lista', 'listas')}</small></div><button class="lk" data-a="ajEsp" data-v="${esc(n.k)}">Abrir${ic('caret-right')}</button></div>`).join('') || '<p class="vz">Nenhum espaço liberado pra você.</p>'}</div>${ajChaves()}${ajCwCard()}
 </div>`;
 };

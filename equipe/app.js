@@ -2,7 +2,7 @@
    Tudo no nível de cima, porque o dados.js chama estas funções pelo nome. */
 const R = {};
 const A = {}, CH = {}, SUB = {}, IN = {};
-let pjUnsubs = [], _bdClientes = [], posts = [], _fotoPorEmail = {};
+let pjUnsubs = [], _bdClientes = [], posts = [], _fotoPorEmail = {}, pjTags = [];
 const _deletedPostIds = new Set();
 
 /* utilitários */
@@ -417,6 +417,7 @@ function ouveTudo() {
   on(pjC('pj_spaces').orderBy('order'), s => { pjSpaces = docs(s); pjScheduleRender(); }, 'pj_spaces');
   on(pjC('pj_folders'), s => { pjFolders = docs(s).sort(ordem); pjScheduleRender(); }, 'pj_folders');
   on(pjC('pj_lists'), s => { pjLists = s.docs.map(d => ({folderId: null, ...d.data(), id: d.id})).sort(ordem); pjScheduleRender(); }, 'pj_lists');
+  on(pjC('pj_tags'), s => { pjTags = docs(s).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))); }, 'pj_tags');
   const desde = Date.now() - 60000;
   const ms = ts => typeof ts === 'number' ? ts : (ts && ts.toMillis ? ts.toMillis() : (ts && ts.seconds ? ts.seconds * 1000 : 0));
   const recente = (t, tipo) => tipo === 'added' ? ms(t.createdAt) > desde : (!ms(t.updatedAt) || ms(t.updatedAt) > desde);
@@ -454,7 +455,7 @@ function paraTudo() {
   pjUnsubs.forEach(f => { try { f(); } catch (_) {} }); pjUnsubs = [];
   if (pjNotifUnsub) { try { pjNotifUnsub(); } catch (_) {} pjNotifUnsub = null; }
   clearInterval(_pres); _pres = null;
-  pjSpaces = []; pjFolders = []; pjLists = []; pjMembers = []; pjAllTasks = []; pjTasks = {}; _bdClientes = []; posts = [];
+  pjSpaces = []; pjFolders = []; pjLists = []; pjMembers = []; pjAllTasks = []; pjTasks = {}; _bdClientes = []; posts = []; pjTags = [];
   if (typeof cmSair === 'function') cmSair();
 }
 
