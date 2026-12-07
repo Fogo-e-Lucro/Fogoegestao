@@ -147,8 +147,8 @@ const liq = (() => {
   const TOPO = 32, RAIO = 20, VAO = 5, AFUNDA = 40, DUR = 760, CURVA = 26, VALE = {cy: -18, rh: 42, f: 36};
   const lerp = (a, b, t) => a + (b - a) * t, n2 = v => Math.round(v * 100) / 100;
   const CURVAS = {entra: t => t * t, sai: t => 1 - (1 - t) * (1 - t), vai: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, sobe: t => { const u = t * t * (3 - 2 * t) - 1; return 1 + 2.25 * u * u * u + 1.25 * u * u; }};
-  nav.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" focusable="false"><defs><filter id="liq-s" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#18181f" flood-opacity=".18"/></filter></defs><circle r="0" fill="#fff" filter="url(#liq-s)"/><path fill="#fff" fill-opacity=".74" stroke="#18181f" stroke-opacity=".09"/></svg><div class="vidro"></div>');
-  const svg = nav.firstElementChild, bola = svg.querySelector('circle'), barra = svg.querySelector('path');
+  nav.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" focusable="false"><defs><filter id="liq-s" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#18181f" flood-opacity=".2"/></filter><linearGradient id="liq-v" gradientUnits="userSpaceOnUse" x1="0" y1="32" x2="0" y2="100"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".22" stop-color="#f6f7fa" stop-opacity=".58"/><stop offset="1" stop-color="#e8ebf1" stop-opacity=".5"/></linearGradient><radialGradient id="liq-b" fx=".36" fy=".26"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fcfcfd"/><stop offset="1" stop-color="#dde1e9"/></radialGradient><clipPath id="liq-c"><path/></clipPath></defs><circle r="0" fill="url(#liq-b)" stroke="#fff" stroke-width="1.5" filter="url(#liq-s)"/><path fill="url(#liq-v)" stroke="#18181f" stroke-opacity=".14"/><path fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="3" clip-path="url(#liq-c)"/></svg><div class="vidro"></div>');
+  const svg = nav.firstElementChild, bola = svg.querySelector('circle'), [corte, barra, brilho] = svg.querySelectorAll('path'); // corte: só o lado de dentro do brilho da borda
   const vidro = svg.nextElementSibling, mais = nav.querySelector('.mais'), folha = $('#p-mais');
   const est = {x: 0, s: 1, v: 0, w: 0};
   let fila = [], seg = null, t0 = 0, raf = 0, chave;
@@ -164,7 +164,7 @@ const liq = (() => {
     const fundo = s < 0 ? by : lerp(0, VALE.cy, k), rh = lerp(RAIO + VAO, VALE.rh, k) + 12 * est.w, f = lerp(CURVA, VALE.f, k);
     bola.setAttribute('cx', n2(est.x)); bola.setAttribute('cy', n2(TOPO + by)); bola.setAttribute('r', est.v > 0 ? n2(RAIO * (1 - .45 * k)) : 0);
     const args = [nav.clientWidth, est.x, lerp(-rh, fundo - 8 * est.w, est.v), rh, f];
-    barra.setAttribute('d', caminho(...args)); vidro.style.clipPath = `path('${caminho(...args, 0)}')`; // o vidro fica só na caixa da barra e acompanha o recorte da bolinha
+    const d = caminho(...args); [corte, barra, brilho].forEach(p => p.setAttribute('d', d)); vidro.style.clipPath = `path('${caminho(...args, 0)}')`; // o vidro fica só na caixa da barra e acompanha o recorte da bolinha
   }
   function quadro(agora) {
     raf = 0; if (t0 < 0) t0 = agora; // começa no 1º quadro: a tela nova pode demorar pra montar
