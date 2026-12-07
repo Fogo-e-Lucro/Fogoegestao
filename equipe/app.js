@@ -473,7 +473,7 @@ async function presenca(on = true) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) presenca(); });
 
 /* entrada */
-const msgEntrada = (m, ok) => { const e = $('.ent-er'); e.textContent = m || ''; e.hidden = !m; e.classList.toggle('ok', !!ok); };
+const msgEntrada = (m, ok) => { const e = $('.ent-er'); e.textContent = m || ''; e.hidden = !m; e.classList.toggle('ok', !!ok); if (m && !ok && !calmo()) e.parentNode.animate([{transform: 'none'}, {transform: 'translateX(-8px)'}, {transform: 'translateX(7px)'}, {transform: 'translateX(-4px)'}, {transform: 'none'}], {duration: 380, easing: 'ease-out'}); };
 function erroEntrada(e) {
   const c = String(e?.code || '');
   if (/popup-closed-by-user|cancelled-popup-request/.test(c)) return;

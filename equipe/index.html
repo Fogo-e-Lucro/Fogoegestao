@@ -510,11 +510,42 @@ body:not([data-auth="fora"]) #entrada{display:none}
 body[data-auth="carregando"]::after{content:"";position:fixed;top:50%;left:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border:3px solid var(--ln);border-top-color:var(--br);border-radius:50%;animation:gira .8s linear infinite}
 body[data-auth="carregando"]::before{content:"Abrindo o sistema";position:fixed;top:calc(50% + 28px);left:0;right:0;text-align:center;font-size:14px;font-weight:500;color:var(--g1)}
 @keyframes gira{to{transform:rotate(360deg)}}
-.ent{min-height:100vh;display:grid;place-items:center;padding:24px var(--px);background:var(--bg)}
-.ent-cx{width:min(380px,100%);background:#fff;border:1px solid var(--ln2);border-radius:20px;padding:32px 28px;display:grid;gap:14px;justify-items:center;text-align:center}
-.ent-cx h1.wm{font-size:26px} .ent-cx>p{color:var(--g1);font-size:14px;margin-top:-8px} .ent-g{height:46px;font-size:15px;margin-top:8px}
-.ent details{width:100%;text-align:left} .ent summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--g1);text-align:center;list-style:none;padding:6px} .ent summary::-webkit-details-marker{display:none}
-.ent-er{font-size:14px;color:var(--ri);font-weight:500} .ent-er.ok{color:var(--ok)}
+body[data-auth="fora"]{background:#1a1d23}
+.ent{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#1a1d23;overflow:clip}
+.ent-pal{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:28px;text-align:center;min-height:max(46dvh,310px);padding:calc(env(safe-area-inset-top) + 40px) var(--px) 52px;background:#1a1d23;color:#fff}
+.ent-aneis{position:absolute;right:-35%;top:28px;width:88%;translate:0 -50%;rotate:150deg;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;pointer-events:none;animation:gira 140s linear infinite}
+.ent-aneis>circle{stroke-dasharray:93 100;animation:ent-traco 1.6s cubic-bezier(.32,.72,0,1) calc(.15s + var(--i,0)*.12s) backwards}
+.ent-orb{transform-origin:300px 300px;animation:gira var(--d,60s) linear infinite var(--v,normal)}
+.ent-ponto{fill:#ff6a1f;stroke:none;opacity:.9;transform-box:fill-box;transform-origin:center;animation:ent-pop .6s cubic-bezier(.34,1.56,.64,1) calc(1.2s + var(--i,0)*.2s) backwards}
+.ent-marca,.ent-frase{position:relative}
+.ent-marca{display:grid;justify-items:center;gap:6px}
+.ent-logo{width:clamp(60px,17vw,76px);height:auto;margin-bottom:10px;overflow:visible}
+.ent-logo path{transform-box:fill-box;transform-origin:50% 100%;animation:ent-coluna .9s cubic-bezier(.3,.7,.2,1) calc(.2s + var(--i,0)*.14s) backwards,ent-chama calc(2.4s + var(--i,0)*.25s) ease-in-out calc(1.3s + var(--i,0)*.14s) infinite alternate}
+#entrada .ent-nome{font-size:clamp(32px,9vw,44px);color:#fff} #entrada .ent-nome span{color:inherit} #entrada .ent-nome .ent-e{color:#ff6a1f}
+.ent-m{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.ent-m>span{display:inline-block;animation:ent-palavra .85s cubic-bezier(.2,.8,.2,1) calc(.6s + var(--i,0)*.07s) backwards}
+.ent-sub{font-size:14px;font-weight:600;color:rgba(255,255,255,.7);animation:sobe .6s cubic-bezier(.3,.7,.2,1) .95s backwards}
+.ent-frase{font-size:13px;line-height:1.55;color:rgba(255,255,255,.6);text-wrap:balance;animation:sobe .7s cubic-bezier(.3,.7,.2,1) 1.5s backwards}
+.ent-cx{position:relative;flex:1;margin-top:-24px;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 100px 0 #fff;padding:36px var(--px) calc(env(safe-area-inset-bottom) + 32px);animation:ent-folha .9s cubic-bezier(.22,1.12,.36,1) .1s backwards}
+.ent-in{width:100%;max-width:380px;margin-inline:auto;display:grid;gap:14px}
+.ent-tt{font-size:34px;font-weight:700;letter-spacing:-.025em;line-height:1.1} .ent-tt .ent-m>span{animation-delay:.3s}
+#entrada .ent-g{position:relative;overflow:hidden;height:50px;font-size:16px;margin-top:6px;background:linear-gradient(135deg,#48484a,#1d1d1f 55%,#000);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 24px -12px rgba(10,10,10,.6);transition:filter .2s,transform .15s;animation:sobe .6s cubic-bezier(.3,.7,.2,1) .42s backwards}
+#entrada .ent-g:hover{filter:brightness(1.25)} #entrada .ent-g:active{transform:scale(.98)}
+.ent-brilho{position:absolute;top:0;bottom:0;left:0;width:33%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);transform:translateX(-120%) skewX(-20deg);pointer-events:none;animation:ent-brilho 4.6s ease-in-out 1.6s infinite}
+#entrada details{animation:sobe .6s cubic-bezier(.3,.7,.2,1) .52s backwards}
+#entrada summary{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;cursor:pointer;font-size:14px;font-weight:600;color:var(--g1);text-align:center;list-style:none;transition:color .2s}
+#entrada summary:hover,#entrada details[open] summary{color:var(--ink)} #entrada summary::-webkit-details-marker{display:none}
+#entrada details[open] .fm>*{animation:sobe .45s cubic-bezier(.3,.7,.2,1) backwards}
+#entrada details[open] .fm>:nth-child(2){animation-delay:.06s} #entrada details[open] .fm>:nth-child(3){animation-delay:.12s} #entrada details[open] .fm>:nth-child(4){animation-delay:.18s}
+.ent-er{font-size:14px;color:var(--ri);font-weight:500;text-align:center} .ent-er.ok{color:var(--ok)}
+@keyframes ent-traco{from{stroke-dashoffset:93}}
+@keyframes ent-pop{from{transform:scale(0);opacity:0}}
+@keyframes ent-coluna{0%{transform:scaleY(0)}55%{transform:scaleY(1.1)}72%{transform:scaleY(.94)}86%{transform:scaleY(1.02)}to{transform:none}}
+@keyframes ent-chama{0%{transform:none}35%{transform:scaleY(1.05) skewX(-1.6deg)}70%{transform:scaleY(.98) skewX(1deg)}to{transform:scaleY(1.03) skewX(-.6deg)}}
+@keyframes ent-palavra{from{transform:translateY(110%)}}
+@keyframes ent-folha{from{transform:translateY(80px)}}
+@keyframes ent-brilho{0%{transform:translateX(-120%) skewX(-20deg)}30%,to{transform:translateX(420%) skewX(-20deg)}}
+@media (min-width:900px){.ent{display:grid;grid-template-columns:1.15fr 1fr;background:#fff} .ent-pal{min-height:100dvh;align-items:flex-start;text-align:left;padding:clamp(72px,13vh,128px) 6% 56px 14%} .ent-marca{justify-items:start} .ent-aneis{right:-12%;top:54%;width:46%;rotate:315deg} .ent-logo{width:88px;margin-bottom:18px} #entrada .ent-nome{font-size:clamp(44px,3.9vw,58px)} .ent-sub{font-size:17px} .ent-frase{font-size:18px;max-width:32ch} .ent-cx{margin:0;border-radius:0;box-shadow:none;display:grid;align-content:center;padding:48px var(--px)} .ent-tt{font-size:40px}}
 .eu img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .pj-avatar{width:28px;height:28px;border-radius:50%;flex:none;background-size:cover;background-position:center;display:grid;place-items:center;overflow:hidden} .pj-avatar img{width:100%;height:100%;object-fit:cover}
 .pj-avatar-rev{background:url(max.webp) center/cover} img.pa{object-fit:cover;background:#e5e5ea}
@@ -821,10 +852,12 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}.toast{bottom:calc
 }
 </style>
 </head><body data-auth="carregando">
-<div id="entrada" class="ent"><div class="ent-cx"><img src="logo-fogo-gestao.svg" alt="" width="56" height="56"><h1 class="wm">Fogo <span>&amp;</span> Gestão</h1><p>Área da equipe</p>
-<button class="bt pri w ent-g" data-a="entrarG"><i class="ph-bold ph-google-logo"></i>Entrar com o Google</button>
-<details><summary>Entrar com e-mail e senha</summary><form class="fm" data-f="entrar"><label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="senha" type="password" autocomplete="current-password" required></label><button class="bt sec w" type="submit">Entrar</button><button class="u" type="button" data-a="esqueci">Esqueci a senha</button></form></details>
-<p class="ent-er" role="alert" hidden></p></div></div>
+<div id="entrada" class="ent"><section class="ent-pal"><svg class="ent-aneis" viewBox="0 0 600 600" aria-hidden="true"><circle cx="300" cy="300" r="44" pathLength="100" stroke-opacity=".14"/><circle cx="300" cy="300" r="88" pathLength="100" stroke-opacity=".152" transform="rotate(67 300 300)" style="--i:1"/><circle cx="300" cy="300" r="132" pathLength="100" stroke-opacity=".164" transform="rotate(134 300 300)" style="--i:2"/><circle cx="300" cy="300" r="176" pathLength="100" stroke-opacity=".176" transform="rotate(201 300 300)" style="--i:3"/><circle cx="300" cy="300" r="220" pathLength="100" stroke-opacity=".188" transform="rotate(268 300 300)" style="--i:4"/><circle cx="300" cy="300" r="264" pathLength="100" stroke-opacity=".2" transform="rotate(335 300 300)" style="--i:5"/><g transform="rotate(30 300 300)"><g class="ent-orb" style="--d:38s"><circle class="ent-ponto" cx="388" cy="300" r="6"/></g></g><g transform="rotate(200 300 300)"><g class="ent-orb" style="--d:64s;--v:reverse"><circle class="ent-ponto" cx="476" cy="300" r="6" style="--i:1"/></g></g><g transform="rotate(120 300 300)"><g class="ent-orb" style="--d:96s"><circle class="ent-ponto" cx="564" cy="300" r="6" style="--i:2"/></g></g></svg>
+<div class="ent-marca"><svg class="ent-logo" viewBox="62 44 388 416" aria-hidden="true"><defs><linearGradient id="ent-brasa" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="470"><stop offset="0" stop-color="#f5200a"/><stop offset=".45" stop-color="#f83a0c"/><stop offset="1" stop-color="#ff8a14"/></linearGradient></defs><g fill="url(#ent-brasa)"><path d="M66 422V330C66 266 132 308 146 222C164 270 174 264 174 330V422A34 34 0 0 1 140 456H100A34 34 0 0 1 66 422Z"/><path style="--i:1" d="M202 422V206C202 116 266 172 282 48C304 118 310 116 310 206V422A34 34 0 0 1 276 456H236A34 34 0 0 1 202 422Z"/><path style="--i:2" d="M338 422V276C338 202 404 250 418 150C438 206 446 200 446 276V422A34 34 0 0 1 412 456H372A34 34 0 0 1 338 422Z"/></g></svg><h1 class="wm ent-nome"><span class="ent-m"><span>Fogo</span></span> <span class="ent-m"><span class="ent-e" style="--i:1">&amp;</span></span> <span class="ent-m"><span style="--i:2">Gestão</span></span></h1><p class="ent-sub">Área da equipe</p></div><p class="ent-frase">Tarefas, postagens, clientes e métricas da agência.</p></section>
+<section class="ent-cx"><div class="ent-in"><h2 class="ent-tt"><span class="ent-m"><span>Entrar</span></span></h2>
+<button class="bt pri w ent-g" data-a="entrarG"><i class="ph-bold ph-google-logo"></i>Entrar com o Google<span class="ent-brilho" aria-hidden="true"></span></button>
+<details><summary><i class="ph-bold ph-envelope-simple"></i>Entrar com e-mail e senha</summary><form class="fm" data-f="entrar"><label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="senha" type="password" autocomplete="current-password" required></label><button class="bt sec w" type="submit">Entrar</button><button class="u" type="button" data-a="esqueci">Esqueci a senha</button></form></details>
+<p class="ent-er" role="alert" hidden></p></div></section></div>
 <header class="bar"><a class="wm" href="#hoje">Fogo <span>&amp;</span> Gestão</a>
 <nav aria-label="Menu"><a href="#hoje" data-r="hoje">Hoje</a><a href="#postagens" data-r="postagens">Postagens</a><a href="#tarefas" data-r="tarefas">Tarefas</a><a href="#comercial" data-r="comercial">Comercial</a><a href="#google" data-r="google">Google</a><a href="#metricas" data-r="metricas">Métricas</a><a href="#clientes" data-r="clientes">Clientes</a></nav>
 <div class="dir"><button class="ib" data-a="pop" data-v="busca" aria-label="Buscar"><i class="ph-bold ph-magnifying-glass"></i></button>
