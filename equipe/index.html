@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Fogo &amp; Gestão</title><meta name="robots" content="noindex"><link rel="icon" href="logo-fogo-gestao.svg">
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Fogo &amp; Gestão</title><meta name="robots" content="noindex"><link rel="icon" href="logo-fogo-gestao.svg"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="ph.css">
@@ -927,13 +927,14 @@ body[data-v="hoje"] .ola{display:none}
 .nt-mais{display:inline-flex;align-items:center;gap:6px;justify-self:start;height:36px;font-size:14px;font-weight:600}
 .nt-mais>i{font-size:16px}
 .nt-tgs{display:flex;flex-wrap:wrap;gap:8px}
-.fm .nt-tg{position:relative;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px 0 13px;border:1.5px solid var(--ln);border-radius:999px;background:#fff;font-size:14px;font-weight:600;cursor:pointer}
-.fm .nt-tg::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.fm .nt-tg,.tm-etq .nt-tg{position:relative;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px 0 13px;border:1.5px solid var(--ln);border-radius:999px;background:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.fm .nt-tg::before,.tm-etq .nt-tg::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
 .fm .nt-tg input{position:absolute;opacity:0;width:1px;height:1px;padding:0;border:0;pointer-events:none}
-.fm .nt-tg:has(input:checked){border-color:transparent;background:color-mix(in srgb,var(--c) 62%,#000);color:#fff}
-@supports (color:oklch(from red min(l,.55) c h)){.fm .nt-tg:has(input:checked){background:oklch(from var(--c) min(l,.55) c h)}}
-.fm .nt-tg:has(input:checked)::before{background:#fff}
+.fm .nt-tg:has(input:checked),.tm-etq .nt-tg[aria-pressed="true"]{border-color:transparent;background:color-mix(in srgb,var(--c) 62%,#000);color:#fff}
+@supports (color:oklch(from red min(l,.55) c h)){.fm .nt-tg:has(input:checked),.tm-etq .nt-tg[aria-pressed="true"]{background:oklch(from var(--c) min(l,.55) c h)}}
+.fm .nt-tg:has(input:checked)::before,.tm-etq .nt-tg[aria-pressed="true"]::before{background:#fff}
 .fm .nt-tg:has(input:focus-visible){outline:2px solid var(--br);outline-offset:2px}
+.tm-etq{flex-basis:100%}
 .ntf .pg-mi>i{font-size:20px;color:var(--g1);padding-left:6px}
 .ntf .pg-mi small{flex:none;font-size:12.5px}
 .nt-pe{flex:none;margin:0 -24px;padding:12px 24px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--ln2);background:#fff}
@@ -965,6 +966,7 @@ body[data-v="hoje"] .ola{display:none}
 <div class="pop" id="p-eu" hidden><div class="eu-top"><span class="eu" id="euAv">D</span><span class="pt"><b id="euNome"></b><span>Fogo &amp; Lucro</span></span></div>
 <a class="pi" href="#equipe" data-pode="equipe"><span class="ico"><i class="ph-bold ph-users"></i></span><span class="pt"><b>Equipe</b></span></a>
 <button class="pi" data-a="ajustes" data-pode="ajustes"><span class="ico"><i class="ph-bold ph-gear"></i></span><span class="pt"><b>Ajustes</b></span></button>
+<button class="pi" id="avisoCel" data-a="avisoCel" hidden><span class="ico"><i class="ph-bold ph-device-mobile"></i></span><span class="pt"><b>Avisos de tarefa</b><span></span></span></button>
 <button class="pi" data-a="sair"><span class="ico"><i class="ph-bold ph-sign-out"></i></span><span class="pt"><b>Sair</b></span></button></div></div></header>
 <main><section data-view="hoje" hidden></section><section data-view="postagens" hidden></section><section data-view="tarefas" hidden></section><section data-view="comercial" hidden></section><section data-view="google" hidden></section><section data-view="clientes" hidden></section><section data-view="equipe" hidden></section><section data-view="metricas" hidden></section><section data-view="ajustes" hidden></section></main>
 <nav class="tabs liq" aria-label="Menu"><a href="#hoje" data-r="hoje"><span class="aba-ic"><i class="ph-bold ph-house aba-vazado"></i><i class="ph-bold ph-house-fill aba-cheio"></i></span>Hoje</a><a href="#postagens" data-r="postagens"><span class="aba-ic"><i class="ph-bold ph-image-square aba-vazado"></i><i class="ph-bold ph-image-square-fill aba-cheio"></i></span>Postagens</a><a href="#tarefas" data-r="tarefas"><span class="aba-ic"><i class="ph-bold ph-list-checks aba-vazado"></i><i class="ph-bold ph-list-checks-fill aba-cheio"></i></span>Tarefas</a><a href="#comercial" data-r="comercial"><span class="aba-ic"><i class="ph-bold ph-briefcase aba-vazado"></i><i class="ph-bold ph-briefcase-fill aba-cheio"></i></span>Comercial</a><a href="#google" data-r="google"><span class="aba-ic"><i class="ph-bold ph-google-logo aba-vazado"></i><i class="ph-bold ph-google-logo-fill aba-cheio"></i></span>Google</a><a href="#metricas" data-r="metricas"><span class="aba-ic"><i class="ph-bold ph-chart-bar aba-vazado"></i><i class="ph-bold ph-chart-bar-fill aba-cheio"></i></span>Métricas</a><a href="#clientes" data-r="clientes" data-guarda><span class="aba-ic"><i class="ph-bold ph-storefront aba-vazado"></i><i class="ph-bold ph-storefront-fill aba-cheio"></i></span>Clientes</a><button type="button" class="mais" data-a="pop" data-v="mais" aria-label="Mais telas" hidden><span class="aba-ic"><i class="ph-bold ph-squares-four aba-vazado"></i><i class="ph-bold ph-squares-four-fill aba-cheio"></i></span>Mais</button></nav><div class="pop" id="p-mais" hidden></div>

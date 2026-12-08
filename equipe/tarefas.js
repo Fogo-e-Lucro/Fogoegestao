@@ -9,7 +9,7 @@ const ICO_ST = {pending: 'clock', active: 'hourglass-medium', closed: 'check-cir
 const COR_ORD = ['#374151', '#2F62EE', '#0E7490', '#A0660A', '#C8401F', '#BE185D', '#5F6B0B'];
 const corOrdem = l => { let a = 0; l.forEach((g, i) => { g.i = i; g.oc = g.b !== 'closed' ? COR_ORD[a++ % COR_ORD.length] : /cancel|perd|recus/i.test(g.n) ? '#C9353A' : '#15803d'; }); return l; };
 const cabG = (g, n) => `<span class="ki" style="--e:${esc(g.oc || g.cor)};--k:${g.i || 0}">${ic(ICO_ST[g.b] || 'clock')}</span><span class="kn"><b>${esc(g.n)}</b><small>${nn(n, 'tarefa', 'tarefas')}</small></span>`;
-let _criando = false, _comUnsub = null, _respEra = false, _sujo = {}, _salvaT = 0;
+let _criando = false, _comUnsub = null, _respEra = false, _sujo = {}, _salvaT = 0, _etqAb = false;
 try { const v = localStorage.getItem('fg_tv'); if (v === 'lista' || v === 'kanban') S.tv = v; } catch (e) {}
 
 const meuUid = () => _auth.currentUser?.uid;
@@ -279,7 +279,7 @@ function pjOpenTask(id, aba) {
   if (!g.hidden && g.dataset.t) salvaTextosT();
   if (_comUnsub) { _comUnsub(); _comUnsub = null; }
   if (id !== pjCurrentTaskId) { pjComments = []; pjReplyTo = null; pjClearAttach(); }
-  pjCurrentTaskId = id; S.tt = aba || 'tarefa';
+  pjCurrentTaskId = id; S.tt = aba || 'tarefa'; _etqAb = false;
   abre(janelaT(t), true, 'tmod'); g.dataset.t = id;
   pjRevBotao(id); pjRenderActivity(); pjRenderTaskAttachments(id);
   const l = $('#pjActivityList'); if (l) l.scrollTop = l.scrollHeight;
@@ -340,7 +340,15 @@ function metaT(t, aberto) {
 <label class="tm-ch">${c ? avC(c, 20) : ic('storefront')}<select data-ch="tcli" aria-label="Cliente"><option value="">${l?.noClient ? 'Da agência' : 'Escolher cliente'}</option>${opts(clientes().map(x => [x.id, nomeCli(x)]), c?.id)}${!c && raw ? `<option value="__x" selected>${esc(nomeCliT(t))}</option>` : ''}</select></label>
 <label class="tm-ch">${ic('list')}<select data-ch="tli" aria-label="Lista">${optLista(t.listId)}</select></label>`
     + (rec ? `<span class="tm-ch">${ic('repeat')}<span>${rec}</span></span>` : '') + rotulos.map(n => `<span class="tm-ch">${ic('tag')}<span>${esc(n)}</span></span>`).join('')
-    + tagsDe(t).map(x => `<span class="tm-ch etq" style="--c:${corTg(x.color)}">${ic('tag')}<span>${esc(x.name || 'Etiqueta')}</span></span>`).join('');
+    + tagsDe(t).map(x => `<span class="tm-ch etq" style="--c:${corTg(x.color)}">${ic('tag')}<span>${esc(x.name || 'Etiqueta')}</span></span>`).join('')
+    + etqT(t);
+}
+/* escolher etiqueta na janela: as mesmas do Criar tarefa, marca e desmarca na hora; id que sumiu do pj_tags continua guardado */
+function etqT(t) {
+  if (!pjTags.length) return '';
+  const l = Array.isArray(t.tags) ? t.tags : [], tem = tagsDe(t).length;
+  return `<button class="tm-ch" data-a="tetq" aria-expanded="${_etqAb}"${tem ? ' aria-label="Editar etiquetas" title="Editar etiquetas">' + ic('pencil-simple') : '>' + ic('tag') + '<span>Etiquetas</span>'}</button>`
+    + (_etqAb ? `<div class="nt-tgs tm-etq" role="group" aria-label="Etiquetas">${pjTags.map(x => `<button class="nt-tg" data-a="tetq1" data-v="${esc(x.id)}" aria-pressed="${l.includes(x.id)}" style="--c:${corTg(x.color)}">${esc(x.name || 'Etiqueta')}</button>`).join('')}</div>` : '');
 }
 const cklN = t => { const s = t.subtasks || []; return s.length ? s.filter(x => x.done).length + '/' + s.length : ''; };
 const cklT = t => (t.subtasks || []).map((s, i) => `<div class="ck-row"><button class="ck${s.done ? ' ok' : ''}" role="checkbox" aria-checked="${!!s.done}" data-a="cki" data-v="${i}"><span class="cb">${s.done ? ic('check') : ''}</span><span class="ck-l">${esc(s.title)}</span></button><button class="ck-x" data-a="ckx" data-v="${i}" aria-label="Tirar item">${ic('x')}</button></div>`).join('');
@@ -402,6 +410,8 @@ A.tfmt = (v, el) => {
 document.addEventListener('click', () => { const p = $('#tmMeta .pop'); _respEra = !!p && !p.hidden; }, true);
 A.tresp = (v, el) => { const p = $('#tmMeta .pop'); if (!p) return; p.hidden = _respEra; el.setAttribute('aria-expanded', !_respEra); };
 A.tresp1 = v => { const as = tAtual()?.assignees || []; salva({assignees: as.includes(v) ? as.filter(x => x !== v) : [...as, v]}); };
+A.tetq = () => { _etqAb = !_etqAb; tarefaParcial(true); };
+A.tetq1 = v => { const l = tAtual()?.tags, a = Array.isArray(l) ? l : []; salva({tags: a.includes(v) ? a.filter(x => x !== v) : [...a, v]}); };
 CH.tst = v => { const t = tAtual(), s = t && stsLista(t.listId).find(x => x.id === v); if (!s) return; salva({statusId: v}); toast('Foi pra ' + limpa(s.name)); };
 CH.tdue = v => salva({dueDate: v || null});
 CH.ttime = v => salva({dueTime: v || null});

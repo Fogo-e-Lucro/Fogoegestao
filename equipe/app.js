@@ -87,6 +87,47 @@ function pjFireDesktopNotif(titulo, sub, taskId) {
   if (!window.Notification || Notification.permission !== 'granted' || !document.hidden) return;
   try { const n = new Notification(limpa(titulo), {body: limpa(sub)}); n.onclick = () => { window.focus(); if (taskId) abreTarefa(taskId); n.close(); }; } catch (_) {}
 }
+/* avisos de tarefa no aparelho: mesmo pj_push_tokens e mesmo fg-push do app antigo.
+   No fogoegestao.com.br usa o sw.js da raiz (o do app antigo), assim o aviso não chega dobrado */
+let _avTk = null, _abreTask = new URLSearchParams(location.search).get('task');
+if (_abreTask) history.replaceState(history.state, '', location.pathname + location.hash);
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'fg-open-task' && e.data.taskId) abreTarefa(e.data.taskId); });
+function avEstado() {
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) return /iPhone|iPad|iPod/.test(navigator.userAgent) && !app ? 'install' : null;
+  return Notification.permission === 'denied' ? 'denied' : Notification.permission === 'granted' && _avTk ? 'ok' : 'ask';
+}
+const avScript = () => firebase.messaging ? Promise.resolve() : new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js'; s.onload = ok; s.onerror = erro; document.head.append(s); });
+async function avVapid() {
+  try { const v = localStorage.getItem('pj_fcm_vapid'); if (v) return v; } catch (_) {}
+  let v = '';
+  try { v = (await pjC('app_config').doc('secrets').get()).data()?.fcm_vapid || ''; } catch (_) {}
+  try { if (v) localStorage.setItem('pj_fcm_vapid', v); } catch (_) {}
+  return v;
+}
+async function avLiga() {
+  const u = _auth.currentUser;
+  if (!u || !('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') return avBotao();
+  try {
+    await avScript(); if (!firebase.messaging.isSupported()) return avBotao();
+    await navigator.serviceWorker.register(location.hostname === 'fogoegestao.com.br' ? '/sw.js' : 'sw.js');
+    const reg = await navigator.serviceWorker.ready, v = await avVapid();
+    _avTk = await firebase.messaging().getToken(v ? {vapidKey: v, serviceWorkerRegistration: reg} : {serviceWorkerRegistration: reg});
+    const ua = navigator.userAgent || '', device = /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/i.test(ua) ? 'ios' : 'desktop';
+    if (_avTk) await pjC('pj_push_tokens').doc(u.uid).set({tokens: {[_avTk]: {device, ua, updatedAt: firebase.firestore.FieldValue.serverTimestamp()}}}, {merge: true});
+  } catch (e) { console.warn('[avisos]', e?.message || e); }
+  avBotao();
+}
+const AV_TX = {install: 'No iPhone, adicione à Tela de Início', denied: 'Bloqueados neste navegador', ask: 'Ligar neste aparelho', ok: 'Ligados neste aparelho'};
+function avBotao() { const b = $('#avisoCel'), st = avEstado(); if (!b) return; b.hidden = !st; if (st) b.querySelector('.pt span').textContent = AV_TX[st]; }
+A.avisoCel = async () => {
+  fechaPops(); const st = avEstado();
+  if (st === 'install') return toast('No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início. Abra o app pelo ícone novo e ligue os avisos por lá.', 7000);
+  if (st === 'denied') return toast('Os avisos estão bloqueados. Libere as notificações deste site nas configurações do navegador e tente de novo.', 7000);
+  if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') { avBotao(); return toast('Os avisos não foram liberados.'); }
+  toast('Ligando os avisos', 9000); await avLiga();
+  toast(_avTk ? 'Avisos ligados neste aparelho.' : 'Os avisos não ligaram. Confira a internet e tente de novo.');
+};
 function pjToggleAttach() { pjAttachOpen = true; pjScheduleRender(); }
 function pjClearAttach() { pjPendingAttachment = null; const p = $('#pjCommentAttachPreview'); if (p) p.innerHTML = ''; }
 function renderMemberList() { if (document.body.dataset.v === 'equipe') pjScheduleRender(); }
@@ -445,6 +486,7 @@ function ouveTudo() {
     pjAllTasks = Array.from(byId.values());
     pjTasks = {}; pjAllTasks.forEach(t => { (pjTasks[t.listId] ||= []).push(t); });
     pjScheduleRender();
+    if (_abreTask) { const id = _abreTask; _abreTask = null; abreTarefa(id); }
   }, e => console.warn('[pj] pj_tasks', e.code)));
   pjUnsubs.push(pjRevOuvir());
   on(pjC('clientes_base'), s => { _bdClientes = docs(s).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')); pjScheduleRender(); }, 'clientes_base',
@@ -474,7 +516,7 @@ function preencheEu(u) {
   const f = window._fgMyPhoto || u.photoURL, n = membro(u.uid)?.name || u.displayName || 'Você';
   $('#euBt').innerHTML = $('#euAv').innerHTML = f ? `<img src="${esc(f)}" alt="" referrerpolicy="no-referrer">` : esc(n.charAt(0).toUpperCase());
   $('#euNome').textContent = n;
-  _ola = n === 'Você' ? '' : n.split(' ')[0]; ola();
+  _ola = n === 'Você' ? '' : n.split(' ')[0]; ola(); avBotao();
 }
 
 /* presença: a cada 60 s, ao voltar pra aba, e offline ao sair */
@@ -529,6 +571,6 @@ addEventListener('DOMContentLoaded', () => _auth.onAuthStateChanged(async user =
   if (tk !== _tk) return;
   preencheEu(user);
   estado('dentro');
-  ouveTudo(); presenca(); _pres = setInterval(presenca, 60000); ouveNotifs(user.uid);
+  ouveTudo(); presenca(); _pres = setInterval(presenca, 60000); ouveNotifs(user.uid); avLiga();
   applyTabVisibility(); if (!document.body.dataset.v) rota();
 }));
