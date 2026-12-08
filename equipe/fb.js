@@ -9,3 +9,6 @@ firebase.initializeApp({
 });
 const _db = firebase.firestore();
 const _auth = firebase.auth();
+// Cópia dos dados no aparelho, como no app antigo: abre com o que já baixou e atualiza em seguida.
+// Sem suporte (aba privada, outra aba presa) segue sem a cópia, baixando tudo como antes.
+_db.enablePersistence({synchronizeTabs: true}).catch(e => console.warn('[pj] cópia local', e.code));

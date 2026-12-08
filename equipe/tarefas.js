@@ -111,7 +111,14 @@ function cardT(t) {
 const refaz = () => mantemFoco(sec('tarefas'), rTarefas);
 function rTarefas() {
   const el = sec('tarefas');
-  if (!pjSpaces.length) { el.innerHTML = '<div class="tcol"><div class="tg"><p class="vz tvz spn">Carregando as listas</p></div></div>'; return; }
+  if (!pjSpaces.length) {
+    // Passou de 12 s sem os espaços (internet fraca ou cópia travada) ou deu erro: avisa e oferece Tentar de novo.
+    const aviso = _pjEspErro ? '<p class="vz">Não consegui carregar as listas. Confira a internet e toque em Tentar de novo.</p>'
+      : _pjLento ? '<p class="vz spn">As listas estão demorando. Com a internet fraca pode levar mais um pouco.</p>' : '';
+    el.innerHTML = aviso ? `<div class="tcol"><div class="tg"><div class="tvz">${aviso}<button class="bt sec" data-a="tentaDeNovo">${ic('arrows-clockwise')}Tentar de novo</button></div></div></div>`
+      : '<div class="tcol"><div class="tg"><p class="vz tvz spn">Carregando as listas</p></div></div>';
+    return;
+  }
   const nos = arvore();
   if (!nos.length) { el.innerHTML = '<div class="tcol"><div class="tg"><p class="vz tvz">Nenhuma lista liberada pra você.</p></div></div>'; return; }
   const todas = visiveis(nos), mapa = new Map(nos.map(n => [n.k, n])), eu = meuUid();

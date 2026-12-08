@@ -451,11 +451,13 @@ function ouveNotifs(uid) {
 /* escuta do Firestore */
 const aplicaFotos = l => l.map(m => ({...m, photoUrl: _fotoPorEmail[String(m.email || '').toLowerCase()] || m.photoUrl || (m.uid && m.uid === _auth.currentUser?.uid ? _auth.currentUser.photoURL : '') || ''}));
 const docs = s => s.docs.map(d => ({id: d.id, ...d.data()}));
+let _pjLento = false, _pjEspErro = '', _pjLentoT = 0;
 function ouveTudo() {
+  _pjLento = false; _pjEspErro = ''; clearTimeout(_pjLentoT); _pjLentoT = setTimeout(() => { _pjLento = true; pjScheduleRender(); }, 12000);
   const on = (q, f, nome, erro) => pjUnsubs.push(q.onSnapshot(f, e => { console.warn('[pj]', nome, e.code); erro?.(e); }));
   const ordem = (a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.name || '').localeCompare(String(b.name || ''));
   on(pjC('pj_members'), s => { pjMembers = aplicaFotos(docs(s)); pjScheduleRender(); renderMemberList(); if (_auth.currentUser) preencheEu(_auth.currentUser); }, 'pj_members');
-  on(pjC('pj_spaces').orderBy('order'), s => { pjSpaces = docs(s); pjScheduleRender(); }, 'pj_spaces');
+  on(pjC('pj_spaces').orderBy('order'), s => { pjSpaces = docs(s); pjScheduleRender(); }, 'pj_spaces', e => { _pjEspErro = e.code || 'erro'; pjScheduleRender(); });
   on(pjC('pj_folders'), s => { pjFolders = docs(s).sort(ordem); pjScheduleRender(); }, 'pj_folders');
   on(pjC('pj_lists'), s => { pjLists = s.docs.map(d => ({folderId: null, ...d.data(), id: d.id})).sort(ordem); pjScheduleRender(); }, 'pj_lists');
   on(pjC('pj_tags'), s => { pjTags = docs(s).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))); pjScheduleRender(); }, 'pj_tags');
@@ -493,6 +495,16 @@ function ouveTudo() {
     e => { if (e.code === 'permission-denied') showToast('error', '', 'Sessão expirada. Faça login de novo pra ver os clientes.'); });
   on(pjC('posts'), s => { posts = docs(s).filter(p => !_deletedPostIds.has(p.id)); pjScheduleRender(); }, 'posts');
 }
+/* Tentar de novo, na tela das listas. Listas chegaram e os espaços não: é a cópia do aparelho travada (como no app antigo em 20/11),
+   então apaga só a cópia (o login fica) e recarrega. Senão só recarrega. */
+A.tentaDeNovo = async () => {
+  if (pjLists.length) {
+    // Só apaga se nada ficou por enviar (o que foi feito sem internet se perderia); se ficou, só recarrega.
+    const enviado = await Promise.race([_db.waitForPendingWrites().then(() => true), new Promise(r => setTimeout(r, 3000, false))]).catch(() => false);
+    if (enviado) { try { await _db.terminate(); await _db.clearPersistence(); } catch (e) { console.warn('[pj] limpar cópia', e.code); } }
+  }
+  location.reload();
+};
 function paraTudo() {
   pjUnsubs.forEach(f => { try { f(); } catch (_) {} }); pjUnsubs = [];
   if (pjNotifUnsub) { try { pjNotifUnsub(); } catch (_) {} pjNotifUnsub = null; }
