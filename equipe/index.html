@@ -337,6 +337,9 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.toast{bottom:calc
 .tm-st{background:color-mix(in srgb,var(--c) 65%,#000);border-color:transparent;color:#fff;font-weight:700}.tm-st .dot{width:9px;height:9px}
 .tm-pr{background:var(--c);border-color:transparent;color:#fff;font-weight:700}.tm-pr>.ph-bold{color:#fff}
 .tm-ch.ruim{color:var(--ri);background:#fef2f2;border-color:#fecaca;font-weight:600}.tm-ch.ruim>.ph-bold{color:var(--ri)}
+/* etiqueta da equipe na lista e na janela: a mesma cor forte do Criar tarefa (.nt-tg marcada) */
+.rv.etq,.tm-ch.etq{border-color:transparent;background:color-mix(in srgb,var(--c) 62%,#000);color:#fff}.tm-ch.etq>.ph-bold{color:#fff}
+@supports (color:oklch(from red min(l,.55) c h)){.rv.etq,.tm-ch.etq{background:oklch(from var(--c) min(l,.55) c h)}}
 .tm-sec{margin-top:28px}
 .tm-sec>h4{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:10px}.tm-sec>h4 em{font-style:normal;font-weight:500;color:var(--g2)}
 .tm-add{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:13px}
@@ -439,6 +442,18 @@ button.ajl{width:100%;text-align:left;border-radius:0}
 .ajk input:focus,.ajl select:focus{outline:2px solid var(--ink);outline-offset:-1px}
 .ajs{flex-wrap:wrap}.ajs>div{min-width:140px}.ajs select{flex:1 1 200px}
 .pill.ruim{color:var(--ri);border-color:currentColor}
+.ia .iat{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin-top:14px;font-variant-numeric:tabular-nums}
+.ia .ias{font-size:14px;color:var(--g1);margin-top:6px;font-variant-numeric:tabular-nums}
+.ia .iap{font-size:14.5px;margin-top:12px}
+.iad{display:flex;align-items:flex-end;gap:3px;height:64px;margin-top:18px;border-bottom:1px solid var(--ln)}
+.iad>span{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end}
+.iad i{display:block;width:100%;min-height:3px;background:var(--ink);border-radius:3px 3px 0 0}
+.iad i.z{background:var(--ln)}
+.iad .hj i{background:var(--br)}
+.iae{display:flex;justify-content:space-between;font-size:12px;color:var(--g2);margin-top:6px;font-variant-numeric:tabular-nums}
+.ia h4{font-size:15px;font-weight:600;color:var(--ink);margin:22px 0 4px}
+.ia .ajl>b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ia .ian{font-size:13px;color:var(--g1);line-height:1.5;margin-top:16px}
 .mgr{display:grid;gap:16px;margin-top:18px}
 .mgr>.kpis{margin-bottom:0}
 .mgr>div>.sep:first-child{margin-top:8px}
@@ -558,7 +573,7 @@ body[data-auth="fora"]{background:#fff}
 @keyframes ent-palavra{from{transform:translateY(110%)}}
 @keyframes ent-foto{from{transform:scale(1.06) translate3d(1%,.5%,0)}to{transform:scale(1) translate3d(-.8%,-.8%,0)}}
 @keyframes ent-brilho{0%{transform:translateX(-120%) skewX(-20deg)}30%,to{transform:translateX(420%) skewX(-20deg)}}
-@media (min-width:600px) and (max-width:899px){.ent-pal{flex:1 1 auto;height:auto;min-height:clamp(300px,48vh,600px)} .ent-cx{flex:none;padding-bottom:calc(env(safe-area-inset-bottom) + 48px)}}
+@media (max-width:899px){.ent-pal{flex:1 1 auto;height:auto;min-height:clamp(300px,48vh,600px)} .ent-cx{flex:none;padding-bottom:calc(env(safe-area-inset-bottom) + 48px)}}
 @media (min-width:900px){.ent{display:grid;grid-template-columns:1.15fr 1fr} .ent-pal{height:auto;min-height:100dvh;padding:56px 7% clamp(48px,9vh,96px)} .ent-foto{object-position:46% 28%;animation:vemV 1.4s ease backwards,ent-foto 26s ease-in-out infinite alternate} .ent-pal::before{display:none} .ent-pal::after{background:linear-gradient(to top,rgba(26,29,35,.92),rgba(26,29,35,.55) 32%,rgba(26,29,35,.08) 62%,rgba(26,29,35,.12))} .ent-aneis{right:-35%;top:100%;width:70%;rotate:315deg} .ent-frase{display:block} .ent-logo{width:52px} #entrada .ent-nome{font-size:24px} .ent-cx{margin:0;display:grid;align-content:center;padding:48px var(--px)} .ent-tt{margin-top:22px;font-size:40px}}
 .eu img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .pj-avatar{width:28px;height:28px;border-radius:50%;flex:none;background-size:cover;background-position:center;display:grid;place-items:center;overflow:hidden} .pj-avatar img{width:100%;height:100%;object-fit:cover}

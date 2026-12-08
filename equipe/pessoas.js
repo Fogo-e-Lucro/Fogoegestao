@@ -86,7 +86,7 @@ CH.ajRev = async (uid, el) => {
   } catch (e) { ajRevLig = ant; el.checked = !liga; toast('Não consegui salvar. Tente de novo.', 5000, 'error'); }
   finally { el.disabled = false; }
 };
-A.ajustes = () => { fechaPops(); ajRevLig = undefined; ajCw = undefined; ajK = ajKD = ''; go('#ajustes'); };
+A.ajustes = () => { fechaPops(); ajRevLig = undefined; ajCw = ajIa = undefined; ajK = ajKD = ''; go('#ajustes'); };
 A.ajEsp = v => eqAbrir('todas', v);
 
 /* conexões: só conta quantos clientes têm o campo preenchido no cadastro. Não lê chave, token nem conta ligada */
@@ -121,7 +121,7 @@ const ajChaves = () => !userIsAdmin() ? '' : `<div class="card"><div class="ch">
 
 /* Cardápio Web: as mesmas três chamadas do app antigo (lojas, autorizar e sincronizar), pelo _cwFetch do Google.
    ajCw: undefined = não leu, null = lendo, false = não consegui ler. ajCwFaz: '' ou o que está rodando.
-   Depois de autorizar, o servidor devolve pro app antigo (padrão dele), igual ao Google antes da volta nova */
+   Depois de autorizar, o servidor devolve pra cá, no Ajustes (fgcron ede4b31, no ar desde 07/12 20h34), igual ao Google */
 let ajCw, ajCwFaz = '';
 function ajCwLe() {
   if (ajCw !== undefined) return;
@@ -164,6 +164,48 @@ const ajCwCard = () => {
   return `<div class="card"><div class="ch"><h3>Cardápio Web</h3>${d ? `<small>${d.conectado ? 'Conectado' : 'Não conectado'} · ${nn(lj.length, 'loja', 'lojas')}</small>` : ''}</div><p class="sb">Faturamento de cada loja por dia, ligado ao cliente. Uma autorização cobre todas as lojas e a sincronização roda sozinha todo dia às 8h.</p>${corpo}<div class="mbar"><button class="bt pri" data-a="ajCwLiga"${ajCwFaz ? ' disabled' : ''}>${ic('plug')}${ajCwFaz === 'liga' ? 'Abrindo' : d?.conectado ? 'Reconectar' : 'Conectar'}</button><button class="bt sec" data-a="ajCwSync"${ajCwFaz ? ' disabled' : ''}>${ic('arrows-clockwise')}${ajCwFaz === 'sync' ? 'Sincronizando' : 'Sincronizar agora'}</button></div></div>`;
 };
 
+/* Custos da IA, só administrador. A mesma conta do app antigo: um documento por mês em pj_ia_custos (AAAA-MM) com usd, chamadas,
+   dias, por (origem) e modelos. O Revisor grava pelo servidor junto com o dólar do dia (cotacao); o resto grava pelo fgIaCusto (google_dados.js).
+   Lê uma vez por abertura do Ajustes. ajIa: undefined = não leu, null = lendo, false = não conseguiu, lista = meses do mais novo pro mais velho. */
+let ajIa;
+function ajIaLe() {
+  if (ajIa !== undefined) return;
+  ajIa = null;
+  pjC('pj_ia_custos').get().then(s => { ajIa = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => b.id.localeCompare(a.id)); }, () => { ajIa = false; }).then(pjScheduleRender);
+}
+const IA_ORIG = {revisor: 'Max, revisor das artes', conteudo: 'Ganchos, legendas e roteiros', metricas: 'Métricas', google: 'Google Meu Negócio', tarefa: 'Tarefa rápida com IA', pergunte: 'Pergunte à IA'};
+/* nome do modelo pela chave gravada (no banco o ponto vira _): gemini-3_8-flash = Gemini 3.8 Flash, claude-haiku-4-5-<data> = Claude Haiku 4.5 */
+const iaModelo = k => k.replace(/-\d{6,}$/, '').replace(/_/g, '.').replace(/(\d)-(?=\d)/g, '$1.').split('-').map(p => p && p[0].toUpperCase() + p.slice(1)).join(' ');
+const ajIaCard = () => {
+  if (!userIsAdmin()) return '';
+  ajIaLe();
+  const ms = ajIa, topo = '<div class="card ia"><div class="ch"><h3>Custos da IA</h3>';
+  if (!Array.isArray(ms)) return `${topo}</div><p class="vz${ms === false ? '' : ' spn'}">${ms === false ? 'Não consegui ler os gastos da IA.' : 'Lendo os gastos da IA.'}</p></div>`;
+  const d = new Date(), mm = String(d.getMonth() + 1).padStart(2, '0'), mesId = `${d.getFullYear()}-${mm}`, hoje = d.getDate(), noMes = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  const mes = ms.find(m => m.id === mesId) || {id: mesId}, cot = mes.cotacao || ms.find(m => m.cotacao)?.cotacao || 0;
+  const brl = v => v.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+  const usd = v => 'US$ ' + (v || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const valor = (v, c) => { if (!c) return usd(v); const r = (v || 0) * c; return r > 0 && r < 0.01 ? 'menos de R$ 0,01' : brl(r); }; // sem cotação ainda, fica em dólar
+  const usos = n => nn(n || 0, 'uso', 'usos');
+  const nomeMes = (id, ano) => { const [a, m] = id.split('-').map(Number), t = new Date(a, m - 1, 1).toLocaleDateString('pt-BR', ano ? {month: 'long', year: 'numeric'} : {month: 'long'}); return t[0].toUpperCase() + t.slice(1); };
+  const lista = (o, nome) => { const es = Object.entries(o || {}).filter(([, x]) => x?.usd > 0).sort((a, b) => b[1].usd - a[1].usd), max = es[0]?.[1].usd || 1;
+    return es.map(([k, x]) => `<div class="ajl"><div><b>${esc(nome(k))}</b><small>${usos(x.chamadas)}</small><div class="barra"><span style="width:${Math.max(2, x.usd / max * 100).toFixed(1)}%"></span></div></div><b>${valor(x.usd, cot)}</b></div>`).join(''); };
+  const dias = mes.dias || {}, com = Object.keys(dias).filter(k => dias[k] > 0).map(Number), desde = com.length ? Math.min(...com) : 0, contados = desde ? hoje - desde + 1 : 0;
+  const maxDia = Math.max(0, ...Object.values(dias).map(Number).filter(v => v > 0)) || 1;
+  const barras = Array.from({length: noMes}, (_, i) => { const k = String(i + 1).padStart(2, '0'), v = +dias[k] || 0;
+    return `<span${i + 1 === hoje ? ' class="hj"' : ''} title="${k}/${mm}: ${v ? valor(v, cot) : 'sem uso'}"><i${v ? ` style="height:${Math.max(4, v / maxDia * 100).toFixed(1)}%"` : ' class="z"'}></i></span>`; }).join('');
+  // o primeiro mês sem dia nenhum daria Math.min() = Infinity; sem dia, a nota do começo some
+  const antes = ms.filter(x => x.id < mesId && x.usd > 0), prim = ms[ms.length - 1], ks = Object.keys(prim?.dias || {}).map(Number), diaIni = ks.length ? Math.min(...ks) : 0;
+  return `${topo}<small>${nomeMes(mesId)} até agora</small></div>
+<div class="iat">${mes.usd > 0 ? (cot ? '≈ ' : '') + valor(mes.usd, cot) : cot ? 'R$ 0,00' : 'US$ 0,00'}</div>
+<div class="ias">${[mes.usd > 0 && cot && usd(mes.usd), usos(mes.chamadas), cot && 'dólar a ' + brl(cot)].filter(Boolean).join(' · ')}</div>
+${contados >= 3 ? `<p class="iap">No ritmo de agora, o mês fecha perto de <b>${valor(mes.usd / contados * noMes, cot)}</b>.</p>` : ''}
+<div class="iad" role="img" aria-label="Gasto por dia em ${nomeMes(mesId).toLowerCase()}">${barras}</div><div class="iae"><span>01/${mm}</span><span>${noMes}/${mm}</span></div>
+${mes.usd > 0 ? `<h4>Onde gastou</h4>${lista(mes.por, k => IA_ORIG[k] || k)}<h4>Por modelo de IA</h4>${lista(mes.modelos, iaModelo)}` : '<p class="vz">Nenhum uso da IA neste mês ainda.</p>'}
+${antes.length ? `<h4>Meses anteriores</h4>${antes.map(x => `<div class="ajl"><div><b>${nomeMes(x.id, 1)}</b><small>${usos(x.chamadas)}</small></div><b>${valor(x.usd, x.cotacao || cot)}</b></div>`).join('')}` : ''}
+<p class="ian">${diaIni ? `A conta começou em ${String(diaIni).padStart(2, '0')}/${prim.id.slice(5)}/${prim.id.slice(0, 4)}. Antes disso o Gemini era grátis e o gasto do Claude não era anotado. ` : ''}Valores estimados pela tabela de preço do Google e da Anthropic. A cobrança de verdade aparece no AI Studio (Gemini) e no Console da Anthropic (Claude).</p></div>`;
+};
+
 R.ajustes = () => {
   ajRevLe();
   const eu = meuUid(), tot = _bdClientes.length, sp = arvore().filter(n => n.nivel === 1), pes = eqLista();
@@ -177,6 +219,6 @@ R.ajustes = () => {
       : `<button class="ajl acb" data-a="acVer" data-v="${esc(u)}">${pa(u, 36)}<div><b>${nm}</b><small>${esc(acResumo(m.email))}</small></div><span class="pill">Equipe</span>${ic('caret-right')}</button>`; }).join('')}</div>
 <div class="card"><div class="ch"><h3>Conexões</h3><small>no cadastro dos clientes</small></div>${ajCad.map(([i, c, n, k]) => `<div class="ajl"><span class="ajc" style="--c:${c}">${ic(i)}</span><div><b>${n}</b><small>Cadastrado em ${_bdClientes.filter(x => String(x[k] || '').trim()).length} de ${tot} clientes</small></div></div>`).join('')}</div>
 <div class="card"><div class="ch"><h3>Max</h3></div><div class="ajp"><img src="max.webp" alt=""><div><b>Revisão automática</b><small>Quando a tarefa da pessoa marcada vai pra Análise, o Max revisa sozinho as artes novas dela, mesmo com o app fechado. Se achar erro, a tarefa volta pra Em Andamento.</small></div></div>${rev}</div>
-<div class="card"><div class="ch"><h3>Espaços e listas</h3></div>${sp.map(n => `<div class="ajl"><span class="ajc" style="--c:${esc(n.cor)}">${ic('folder')}</span><div><b>${esc(n.n)}</b><small>${nn(n.l.length, 'lista', 'listas')}</small></div><button class="lk" data-a="ajEsp" data-v="${esc(n.k)}">Abrir${ic('caret-right')}</button></div>`).join('') || '<p class="vz">Nenhum espaço liberado pra você.</p>'}</div>${ajChaves()}${ajCwCard()}
+<div class="card"><div class="ch"><h3>Espaços e listas</h3></div>${sp.map(n => `<div class="ajl"><span class="ajc" style="--c:${esc(n.cor)}">${ic('folder')}</span><div><b>${esc(n.n)}</b><small>${nn(n.l.length, 'lista', 'listas')}</small></div><button class="lk" data-a="ajEsp" data-v="${esc(n.k)}">Abrir${ic('caret-right')}</button></div>`).join('') || '<p class="vz">Nenhum espaço liberado pra você.</p>'}</div>${ajChaves()}${ajCwCard()}${ajIaCard()}
 </div>`;
 };

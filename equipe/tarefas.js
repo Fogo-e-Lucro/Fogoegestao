@@ -31,6 +31,9 @@ const recTxt = r => {
 
 /* quem já entrou no sistema: convite pendente não é pessoa ainda */
 const gente = () => pjMembers.filter(m => !m.pending);
+/* etiquetas da equipe na tarefa: t.tags guarda ids do pj_tags (o Criar tarefa grava assim); cor só se for hex */
+const corTg = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#4A5B52';
+const tagsDe = t => (Array.isArray(t.tags) ? t.tags : []).map(id => pjTags.find(x => x.id === id)).filter(Boolean);
 
 /* pastas e listas que a pessoa pode ver, na ordem: espaço, listas soltas, pastas com suas listas */
 function arvore() {
@@ -90,6 +93,7 @@ function selosT(t) {
   if (p?.estado === 'pronto' && p.total > 0 && !pjIsDone(t)) h += `<span class="rv am">${ic('note-pencil')}Max pediu ${nn(p.total, 'ajuste', 'ajustes')}</span>`;
   if (rec) h += `<span class="rv gr">${ic('repeat')}${rec}</span>`;
   if (ck.length) h += `<span class="rv gr">${ck.filter(x => x.done).length}/${ck.length}</span>`;
+  h += tagsDe(t).map(x => `<span class="rv etq" style="--c:${corTg(x.color)}">${esc(x.name || 'Etiqueta')}</span>`).join('');
   return h;
 }
 function rowT(t, ln, g) {
@@ -212,7 +216,7 @@ A.novaT = () => {
   const pess = gente().map(m => { const u = m.uid || m.id; return `<label class="fgc nt-p">${pa(u, 26)}<input type="checkbox" name="q" value="${esc(u)}"${u === quem ? ' checked' : ''}>${esc(primeiro(u))}</label>`; }).join('');
   const pri = PJ_PRIORITIES.map(p => `<label class="nt-op" style="--c:${PRIO[p.id][0]}">${ic(PRIO[p.id][1])}<input type="radio" name="p" value="${p.id}"${p.id === 'normal' ? ' checked' : ''}>${esc(p.label)}</label>`).join('');
   /* etiquetas da equipe (as mesmas do app antigo): só aparecem quando existe alguma */
-  const tgs = pjTags.map(t => `<label class="nt-tg" style="--c:${/^#[0-9a-f]{3,8}$/i.test(t.color || '') ? t.color : '#4A5B52'}"><input type="checkbox" name="tg" value="${esc(t.id)}">${esc(t.name || 'Etiqueta')}</label>`).join('');
+  const tgs = pjTags.map(t => `<label class="nt-tg" style="--c:${corTg(t.color)}"><input type="checkbox" name="tg" value="${esc(t.id)}">${esc(t.name || 'Etiqueta')}</label>`).join('');
   abre(gh(ic('list-checks'), 'Tarefas') + `<h3>Nova tarefa</h3><p class="meta">Post não é tarefa: ele fica em Postagens.</p>
 <form class="fm ntf" data-f="novaT"><div class="nt-corpo">
 <section class="nt-sec"><h4>O que fazer</h4>
@@ -335,7 +339,8 @@ function metaT(t, aberto) {
 <label class="tm-ch tm-pr" style="--c:${pr[0]}">${ic(pr[1])}<select data-ch="tpri" aria-label="Prioridade">${opts(PJ_PRIORITIES.map(p => [p.id, p.label]), t.priority || 'normal')}</select></label>
 <label class="tm-ch">${c ? avC(c, 20) : ic('storefront')}<select data-ch="tcli" aria-label="Cliente"><option value="">${l?.noClient ? 'Da agência' : 'Escolher cliente'}</option>${opts(clientes().map(x => [x.id, nomeCli(x)]), c?.id)}${!c && raw ? `<option value="__x" selected>${esc(nomeCliT(t))}</option>` : ''}</select></label>
 <label class="tm-ch">${ic('list')}<select data-ch="tli" aria-label="Lista">${optLista(t.listId)}</select></label>`
-    + (rec ? `<span class="tm-ch">${ic('repeat')}<span>${rec}</span></span>` : '') + rotulos.map(n => `<span class="tm-ch">${ic('tag')}<span>${esc(n)}</span></span>`).join('');
+    + (rec ? `<span class="tm-ch">${ic('repeat')}<span>${rec}</span></span>` : '') + rotulos.map(n => `<span class="tm-ch">${ic('tag')}<span>${esc(n)}</span></span>`).join('')
+    + tagsDe(t).map(x => `<span class="tm-ch etq" style="--c:${corTg(x.color)}">${ic('tag')}<span>${esc(x.name || 'Etiqueta')}</span></span>`).join('');
 }
 const cklN = t => { const s = t.subtasks || []; return s.length ? s.filter(x => x.done).length + '/' + s.length : ''; };
 const cklT = t => (t.subtasks || []).map((s, i) => `<div class="ck-row"><button class="ck${s.done ? ' ok' : ''}" role="checkbox" aria-checked="${!!s.done}" data-a="cki" data-v="${i}"><span class="cb">${s.done ? ic('check') : ''}</span><span class="ck-l">${esc(s.title)}</span></button><button class="ck-x" data-a="ckx" data-v="${i}" aria-label="Tirar item">${ic('x')}</button></div>`).join('');

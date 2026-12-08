@@ -417,7 +417,7 @@ function ouveTudo() {
   on(pjC('pj_spaces').orderBy('order'), s => { pjSpaces = docs(s); pjScheduleRender(); }, 'pj_spaces');
   on(pjC('pj_folders'), s => { pjFolders = docs(s).sort(ordem); pjScheduleRender(); }, 'pj_folders');
   on(pjC('pj_lists'), s => { pjLists = s.docs.map(d => ({folderId: null, ...d.data(), id: d.id})).sort(ordem); pjScheduleRender(); }, 'pj_lists');
-  on(pjC('pj_tags'), s => { pjTags = docs(s).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))); }, 'pj_tags');
+  on(pjC('pj_tags'), s => { pjTags = docs(s).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))); pjScheduleRender(); }, 'pj_tags');
   const desde = Date.now() - 60000;
   const ms = ts => typeof ts === 'number' ? ts : (ts && ts.toMillis ? ts.toMillis() : (ts && ts.seconds ? ts.seconds * 1000 : 0));
   const recente = (t, tipo) => tipo === 'added' ? ms(t.createdAt) > desde : (!ms(t.updatedAt) || ms(t.updatedAt) > desde);

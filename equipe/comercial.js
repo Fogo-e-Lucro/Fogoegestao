@@ -2,7 +2,8 @@
    Os leads são os mesmos do painel /admin (tabela crm_deals). A entrada é pelo login do app: o site confere esse login e devolve uma sessão do banco (api/comercial-entrar do site), sem senha a mais.
    Nada grava ao abrir ou atualizar a tela: toda escrita sai de um clique (mover, remarcar, salvar, criar).
    Prefixo cm / CM. A URL e a chave pública do banco ficam só em comercial_cfg.js. */
-const CM_ETP = [['novo_lead', 'Novo lead', '#4A5B52', 'user-plus'], ['contato_feito', 'Contato feito', '#0062CC', 'chat-circle-text'], ['reuniao_marcada', 'Reunião marcada', '#0E7490', 'calendar-check'], ['negociacao', 'Negociação', '#C2410C', 'handshake'], ['follow_up', 'Follow-up', '#A16207', 'arrows-clockwise'], ['fechado_win', 'Fechado', '#148F4B', 'trophy'], ['perdido', 'Perdido', '#C9353A', 'x-circle']];
+/* cores iguais às da Tarefas: abertas na ordem do COR_ORD (tarefas.js), ganho e perdido como os grupos fechados */
+const CM_ETP = [['novo_lead', 'Novo lead', '#374151', 'user-plus'], ['contato_feito', 'Contato feito', '#2F62EE', 'chat-circle-text'], ['reuniao_marcada', 'Reunião marcada', '#0E7490', 'calendar-check'], ['negociacao', 'Negociação', '#A0660A', 'handshake'], ['follow_up', 'Follow-up', '#C8401F', 'arrows-clockwise'], ['fechado_win', 'Fechado', '#15803d', 'trophy'], ['perdido', 'Perdido', '#C9353A', 'x-circle']];
 const CM_ETN = Object.fromEntries(CM_ETP.map(e => [e[0], e[1]])), CM_ETC = Object.fromEntries(CM_ETP.map(e => [e[0], e[2]])), CM_FECH = ['fechado_win', 'perdido'];
 const CM_ORIG = [['lead_formulario', 'Formulário do site'], ['indicacao', 'Indicação'], ['abrasel', 'ABRASEL'], ['prospeccao_ativa', 'Prospecção ativa']];
 const CM_RESP = [['david', 'David'], ['eduarda', 'Eduarda']];
