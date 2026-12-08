@@ -365,7 +365,7 @@ document.addEventListener('dragover', e => { const k = e.target.closest?.('[data
 document.addEventListener('drop', e => {
   const k = e.target.closest?.('[data-drop]');
   if (k) { e.preventDefault(); k.classList.remove('over'); const v = e.dataTransfer.getData('text/plain'); if (v.startsWith('tk:')) soltaTarefa(v.slice(3), k.dataset.drop); else if (v.startsWith('ld:')) cmSolta(v.slice(3), k.dataset.drop); return; }
-  if (e.target.closest?.('.tm-esq') && e.dataTransfer.files.length) { e.preventDefault(); [...e.dataTransfer.files].forEach(pjAddTaskAttachment); }
+  if (e.target.closest?.('.tm-esq') && e.dataTransfer.files.length) { e.preventDefault(); $('#gav').dataset.t === '__nova' ? ntPoe(e.dataTransfer.files) : [...e.dataTransfer.files].forEach(pjAddTaskAttachment); }
 });
 document.addEventListener('dragend', () => { document.querySelectorAll('.kc.over').forEach(x => x.classList.remove('over')); _arrastando = false; pjScheduleRender(); });
 addEventListener('hashchange', rota);
@@ -555,6 +555,9 @@ SUB.entrar = f => { localStorage.fg_last_login = Date.now(); msgEntrada(); _auth
 A.esqueci = () => { const m = $('[data-f="entrar"] [name="email"]').value.trim(); if (!m) return msgEntrada('Escreva seu e-mail primeiro.');
   _auth.sendPasswordResetEmail(m).then(() => msgEntrada('Mandamos um link pra trocar a senha no seu e-mail.', true)).catch(erroEntrada); };
 A.sair = async () => { fechaPops(); if (!$('#gav').hidden) fecha(true); await presenca(false); paraTudo(); _permissionsUnsub?.(); _permissionsUnsub = null; _currentUser = null; _auth.signOut(); };
+const temaBt = () => { const b = document.querySelector('[data-a="tema"]'), e = document.documentElement.dataset.tema === 'escuro'; if (b) { b.querySelector('i').className = 'ph-bold ph-' + (e ? 'sun' : 'moon'); b.querySelector('b').textContent = e ? 'Modo claro' : 'Modo noturno'; } };
+A.tema = () => { const e = document.documentElement.dataset.tema !== 'escuro'; if (e) document.documentElement.dataset.tema = 'escuro'; else delete document.documentElement.dataset.tema; try { localStorage.fg_tema = e ? 'escuro' : 'claro'; } catch (_) {} temaBt(); };
+temaBt();
 async function saidaForcada() {
   try {
     const f = Number((await _db.doc('config/auth').get()).data()?.forceLogout) || 0;

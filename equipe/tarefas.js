@@ -17,7 +17,7 @@ const listaDe = id => pjLists.find(l => l.id === id);
 const stsLista = id => { const l = listaDe(id); return l?.statuses?.length ? l.statuses : PJ_DEFAULT_STATUSES; };
 const stDe = t => { const ss = stsLista(t.listId); return ss.find(s => s.id === t.statusId) || ss[0]; };
 const atrasada = t => !!t.dueDate && difDias(t.dueDate) < 0 && !pjIsDone(t);
-const tAtual = () => pjAllTasks.find(t => t.id === ($('#gav').dataset.t || pjCurrentTaskId));
+const tPor = id => id === '__nova' ? _nova : pjAllTasks.find(t => t.id === id), tAtual = () => tPor($('#gav').dataset.t || pjCurrentTaskId);
 const primeiro = uid => String(nomeM(uid)).split(' ')[0];
 const clientes = () => _bdClientes.slice().sort((a, b) => nomeCli(a).localeCompare(nomeCli(b), 'pt-BR'));
 const cliDe = t => { const r = pjResolveTaskClient(t); return cliPorId(r) || cliPorNome(r); };
@@ -189,86 +189,53 @@ function soltaTarefa(id, k) {
   pjUpdateTask(id, {statusId: s.id}); pjScheduleRender(); toast('Foi pra ' + limpa(s.name));
 }
 
-/* nova tarefa: em seções, com várias pessoas, hora, prioridade, repetição, checklist e anexos */
+/* nova tarefa: abre como a janela da tarefa, em rascunho; nada é gravado até o Criar tarefa */
 const NT_REP = [['', 'Não repete'], ...['daily', 'weekly', 'monthly', 'yearly'].map(p => [p, recTxt({pattern: p})])];
-let ntArq = [];
-const ntSts = lid => { const ss = stsLista(lid), p = ss.find(s => pjStatusBucket(s) === 'pending') || ss[0]; return opts(ss.map(s => [s.id, s.name]), p?.id); };
-CH.ntl = v => { const s = $('#gav select[name="s"]'); if (s) s.innerHTML = ntSts(v); const cp = $('#ntCampos'); if (cp) { cp.innerHTML = ntCampos(v); cp.hidden = !cp.innerHTML; } }; const ntCampos = lid => { const fs = cfsVis(listaDe(lid)); return fs.length ? `<h4>Campos da lista</h4><div class="cf-g">${fs.map(f => cfCampo(f, '', 1)).join('')}</div>` : ''; };
-const ntLinha = () => `<div class="nt-ckl"><span class="cb" aria-hidden="true"></span><input name="ck" maxlength="120" placeholder="Item do checklist" enterkeyhint="next" autocomplete="off" aria-label="Item do checklist"><button type="button" class="ib" data-a="ntckx" aria-label="Tirar item">${ic('x')}</button></div>`;
-A.ntck = (v, el) => {
-  const box = $('#ntCk'); if (!box) return;
-  const r = el?.closest?.('.nt-ckl'), ult = box.lastElementChild?.querySelector('input');
-  if (!r && ult && !ult.value.trim()) return ult.focus();
-  if (r) r.insertAdjacentHTML('afterend', ntLinha()); else box.insertAdjacentHTML('beforeend', ntLinha());
-  (r ? r.nextElementSibling : box.lastElementChild).querySelector('input').focus();
-};
-A.ntckx = (v, el) => { const r = el.closest('.nt-ckl'); if (r.parentElement.children.length > 1) r.remove(); else r.querySelector('input').value = ''; };
-const ntArqLista = () => { const ul = $('#ntArqs'); if (ul) ul.innerHTML = ntArq.map((f, i) => `<li class="pg-mi">${ic('file')}<span class="pg-mn">${esc(f.name)}</span><small class="g">${tamArq(f.size)}</small><button type="button" class="ib" data-a="ntarqx" data-v="${i}" aria-label="Tirar ${esc(f.name)}">${ic('x')}</button></li>`).join(''); };
-CH.ntanx = (v, el) => { ntArq.push(...[...el.files].filter(f => f.size)); el.value = ''; ntArqLista(); };
+let ntArq = [], _nova = null;
+const ntArqLista = () => { const ul = $('#ntArqs'); if (ul) ul.innerHTML = ntArq.map((f, i) => `<li class="pg-mi">${ic('file')}<span class="pg-mn">${esc(f.name)}</span><small class="g">${tamArq(f.size)}</small><button type="button" class="ib" data-a="ntarqx" data-v="${i}" aria-label="Tirar ${esc(f.name)}">${ic('x')}</button></li>`).join(''); const n = $('#tmAnxN'); if (n) n.textContent = ntArq.length; };
+const ntPoe = fs => { ntArq.push(...[...fs].filter(f => f.size)); ntArqLista(); };
+CH.ntanx = (v, el) => { ntPoe(el.files); el.value = ''; };
 A.ntarqx = v => { ntArq.splice(+v, 1); ntArqLista(); };
-/* Enter não cria a tarefa sem querer: no título pula pros detalhes, no checklist abre outro item; Ctrl ou Cmd + Enter cria */
-document.addEventListener('keydown', e => {
-  const f = e.key === 'Enter' && !e.isComposing && e.target.closest?.('form[data-f="novaT"]'); if (!f) return;
-  if (e.metaKey || e.ctrlKey) { e.preventDefault(); f.requestSubmit(); return; }
-  if (e.target.tagName !== 'INPUT') return;
-  e.preventDefault();
-  if (e.target.name === 'ck') { if (e.target.value.trim()) A.ntck(null, e.target); }
-  else if (e.target.name === 't') f.querySelector('[name="det"]')?.focus();
-});
+CH.trep = v => salva({recurrence: v ? {pattern: v, interval: 1} : undefined});
+/* Ctrl ou Cmd + Enter cria a tarefa do rascunho */
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.isComposing && $('#gav').dataset.t === '__nova') { e.preventDefault(); A.tcria(); } });
 A.novaT = () => {
   const no = S.tl ? arvore().find(n => n.k === S.tl) : null, l0 = no?.l[0] || arvore().find(n => n.tipo === 'lista')?.k.slice(2);
   if (!l0) return toast('Nenhuma lista liberada pra você.');
-  const eu = meuUid(), quem = S.tq !== 'todas' && S.tq !== 'eu' && membro(S.tq) ? S.tq : eu;
-  ntArq = [];
-  const pess = gente().map(m => { const u = m.uid || m.id; return `<label class="fgc nt-p">${pa(u, 26)}<input type="checkbox" name="q" value="${esc(u)}"${u === quem ? ' checked' : ''}>${esc(primeiro(u))}</label>`; }).join('');
-  const pri = PJ_PRIORITIES.map(p => `<label class="nt-op" style="--c:${PRIO[p.id][0]}">${ic(PRIO[p.id][1])}<input type="radio" name="p" value="${p.id}"${p.id === 'normal' ? ' checked' : ''}>${esc(p.label)}</label>`).join('');
-  /* etiquetas da equipe (as mesmas do app antigo): só aparecem quando existe alguma */
-  const tgs = pjTags.map(t => `<label class="nt-tg" style="--c:${corTg(t.color)}"><input type="checkbox" name="tg" value="${esc(t.id)}">${esc(t.name || 'Etiqueta')}</label>`).join(''); const cps = ntCampos(l0);
-  abre(gh(ic('list-checks'), 'Tarefas') + `<h3>Nova tarefa</h3><p class="meta">Post não é tarefa: ele fica em Postagens.</p>
-<form class="fm ntf" data-f="novaT"><div class="nt-corpo">
-<section class="nt-sec"><h4>O que fazer</h4>
-<label>Título<input name="t" required maxlength="80" placeholder="Ex.: Cardápio de bebidas" autocomplete="off" enterkeyhint="next"></label>
-<label>Detalhes<textarea name="det" placeholder="O que precisa ficar pronto"></textarea></label></section>
-<section class="nt-sec"><h4>Onde fica</h4>
-<label>Lista<select name="l" data-ch="ntl">${optLista(l0)}</select></label>
-<label>Cliente<select name="c"><option value="">Da agência</option>${opts(clientes().map(c => [c.id, nomeCli(c)]), '')}</select></label>
-<label>Status<select name="s">${ntSts(l0)}</select></label></section><section class="nt-sec" id="ntCampos"${cps ? '' : ' hidden'}>${cps}</section>
-<section class="nt-sec"><h4>Quem faz</h4><div class="nt-pes" role="group" aria-label="Quem faz">${pess || '<p class="fnota">Ninguém da equipe por aqui ainda.</p>'}</div></section>
-<section class="nt-sec"><h4>Quando</h4>
-<div class="two"><label>Data<input type="date" name="d"></label><label>Hora<input type="time" name="h"></label></div>
-<label>Repetir<select name="r">${opts(NT_REP, '')}</select></label>
-<p class="fnota">Hora e repetição valem quando a tarefa tem data.</p></section>
-<section class="nt-sec"><h4>Prioridade</h4><div class="nt-pri" role="radiogroup" aria-label="Prioridade">${pri}</div></section>
-${tgs ? `<section class="nt-sec"><h4>Etiquetas</h4><div class="nt-tgs" role="group" aria-label="Etiquetas">${tgs}</div></section>` : ''}
-<section class="nt-sec"><h4>Checklist</h4><div id="ntCk" class="nt-ck">${ntLinha()}</div><button type="button" class="nt-mais" data-a="ntck">${ic('plus')}Adicionar item</button></section>
-<section class="nt-sec"><h4>Anexos</h4><label class="pg-up">${ic('upload-simple')}<b>Escolher arquivos</b><span>Fotos, PDF e documentos</span><input type="file" class="pg-file" multiple data-ch="ntanx"></label><ul id="ntArqs" class="pg-ml"></ul></section>
-</div><div class="nt-pe"><button class="bt pri w" type="submit">Criar tarefa</button></div></form>`, false, 'ntg');
-  const f = $('#gav form'), foto = () => JSON.stringify([...new FormData(f)]) + ntArq.length, base = foto();
-  $('#gav').sujo = () => f.isConnected && foto() !== base;
-  $('#gav input[name="t"]').focus();
+  const eu = meuUid(), quem = S.tq !== 'todas' && S.tq !== 'eu' && membro(S.tq) ? S.tq : eu, ss = stsLista(l0), g = $('#gav');
+  if (!g.hidden && g.dataset.t) salvaTextosT();
+  limpaTarefa(); ntArq = []; _etqAb = false; _cfAb = false; S.tt = 'tarefa';
+  _nova = {id: '__nova', title: '', description: '', listId: l0, spaceId: listaDe(l0)?.spaceId, statusId: (ss.find(s => pjStatusBucket(s) === 'pending') || ss[0])?.id, assignees: quem ? [quem] : [], priority: 'normal', client: '', clienteId: '', dueDate: null, subtasks: [], tags: [], customFieldValues: {}};
+  const base = JSON.stringify(_nova);
+  abre(janelaT(_nova), false, 'tmod'); g.dataset.t = '__nova';
+  g.sujo = () => !!_nova && (JSON.stringify(_nova) !== base || ntArq.length > 0 || [...g.querySelectorAll('.tm-tit, [data-in="tdesc"]')].some(x => x.value.trim()));
+  g.querySelector('.tm-tit').focus();
 };
-SUB.novaT = fd => {
-  const titulo = String(fd.get('t') || '').trim(), lid = fd.get('l'), l = listaDe(lid); if (!titulo || !l) return;
-  const ss = stsLista(lid), st = ss.find(s => s.id === fd.get('s')) || ss.find(s => pjStatusBucket(s) === 'pending') || ss[0], c = cliPorId(fd.get('c'));
+A.tcria = () => {
+  const g = $('#gav'), t = _nova; if (!t || g.dataset.t !== '__nova') return;
+  salvaTextosT();
+  const titulo = String(t.title || '').replace(/\s*\n\s*/g, ' ').trim(), lid = t.listId, l = listaDe(lid);
+  if (!titulo) { toast('Dê um nome pra tarefa.'); g.querySelector('.tm-tit')?.focus(); return; }
+  if (!l) return toast('Escolha a lista da tarefa.');
+  const c = cliPorId(t.clienteId);
   if (!c && !l.noClient) return toast('Essa lista pede cliente. Escolha um antes de criar.');
-  const d = fd.get('d') || '', h = fd.get('h') || '', r = fd.get('r') || '';
+  const d = t.dueDate || '', h = t.dueTime || '', r = t.recurrence?.pattern || '';
   if ((h || r) && !d) return toast('Escolha a data pra usar hora ou repetição.');
-  const cks = fd.getAll('ck').map(x => String(x).trim()).filter(Boolean), arqs = ntArq.slice(), agora = Date.now();
+  const ss = stsLista(lid), st = ss.find(s => s.id === t.statusId) || ss.find(s => pjStatusBucket(s) === 'pending') || ss[0], arqs = ntArq.slice();
   /* o pjQuickCreateTask abre a janela sozinho, antes de gravar: seguro a abertura, pego o id e preencho */
   _criando = true; try { pjQuickCreateTask(lid, st.id)?.catch?.(() => {}); } finally { _criando = false; }
   const id = pjCurrentTaskId; pjCurrentTaskId = null;
   if (!id) return toast('Não deu pra criar a tarefa. Tente de novo.');
-  /* hora, repetição e checklist só entram quando preenchidos: a tarefa fica com o mesmo formato da que o app antigo cria */
-  const u = {title: titulo, description: String(fd.get('det') || '').trim(), client: c ? nomeCli(c) : '', clienteId: c ? c.id : '', assignees: fd.getAll('q'), dueDate: d || null, priority: fd.get('p') || 'normal'};
+  /* hora, repetição, checklist, etiquetas e campos só entram quando preenchidos: a tarefa fica com o mesmo formato da que o app antigo cria */
+  const u = {title: titulo, description: String(t.description || '').trim(), client: c ? nomeCli(c) : '', clienteId: c ? c.id : '', assignees: t.assignees || [], dueDate: d || null, priority: t.priority || 'normal'};
   if (d && h) u.dueTime = h;
-  if (r) u.recurrence = {pattern: r, interval: 1};
-  if (cks.length) u.subtasks = cks.map((t, i) => ({id: 'st_' + agora + '_' + i, title: t, done: false, doneAt: null}));
-  const tgs = fd.getAll('tg').filter(x => pjTags.some(t => t.id === x));
-  if (tgs.length) u.tags = tgs; const cfv = {}; cfsVis(l).forEach(f => { const x = String(fd.get('cf_' + f.id) || '').trim(); if (x) cfv[f.id] = x; }); if (Object.keys(cfv).length) u.customFieldValues = cfv;
+  if (d && r) u.recurrence = {pattern: r, interval: 1};
+  if (t.subtasks?.length) u.subtasks = t.subtasks;
+  const tgs = (t.tags || []).filter(x => pjTags.some(p => p.id === x)); if (tgs.length) u.tags = tgs;
+  const cfv = {}; cfsVis(l).forEach(f => { const x = String(t.customFieldValues?.[f.id] ?? '').trim(); if (x) cfv[f.id] = x; }); if (Object.keys(cfv).length) u.customFieldValues = cfv;
   pjUpdateTask(id, u);
   /* o envio do anexo guarda o id da tarefa logo no começo, então dá pra soltar o pjCurrentTaskId em seguida */
   if (arqs.length) { pjCurrentTaskId = id; try { arqs.forEach(f => pjAddTaskAttachment(f)); } finally { pjCurrentTaskId = null; } }
-  ntArq = [];
   S.tq = 'todas'; S.tc = ''; S.td = '';
   const no = S.tl ? arvore().find(n => n.k === S.tl) : null; if (no && !no.l.includes(lid)) S.tl = 'l:' + lid;
   fecha(); refaz(); toast('Tarefa criada em ' + limpa(l.name) + (arqs.length ? '. Os anexos estão subindo.' : ''));
@@ -300,7 +267,7 @@ function pjOpenTask(id, aba) {
 function pjCloseTaskModal() { const g = $('#gav'); if (!g.hidden && g.dataset.t) fecha(); else limpaTarefa(); }
 function limpaTarefa() {
   if (_comUnsub) { _comUnsub(); _comUnsub = null; }
-  clearTimeout(_salvaT); _sujo = {}; pjComments = []; pjReplyTo = null; pjClearAttach(); pjCurrentTaskId = null;
+  clearTimeout(_salvaT); _sujo = {}; pjComments = []; pjReplyTo = null; pjClearAttach(); pjCurrentTaskId = null; _nova = null; ntArq = [];
 }
 
 /* título e descrição: gravo 0,8 s depois da última tecla, e de novo ao fechar */
@@ -309,8 +276,9 @@ IN.ttit = v => { _sujo.tit = v; agendaSalva(); };
 IN.tdesc = v => { _sujo.desc = v; agendaSalva(); };
 function salvaTextosT() {
   clearTimeout(_salvaT);
-  const id = $('#gav').dataset.t || pjCurrentTaskId, t = pjAllTasks.find(x => x.id === id), s = _sujo; _sujo = {};
+  const id = $('#gav').dataset.t || pjCurrentTaskId, t = tPor(id), s = _sujo; _sujo = {};
   if (!t) return;
+  if (t === _nova) { if ('tit' in s) t.title = s.tit; if ('desc' in s) t.description = s.desc; return; }
   const up = {}, tit = String(s.tit ?? '').replace(/\s*\n\s*/g, ' ').trim();
   if ('tit' in s && tit && tit !== t.title) up.title = tit;
   if ('desc' in s && s.desc !== (t.description || '')) up.description = s.desc;
@@ -318,17 +286,17 @@ function salvaTextosT() {
 }
 
 /* cada mudança da janela grava na hora e redesenha só o que mudou */
-const salva = d => { const t = tAtual(); if (!t) return; pjUpdateTask(t.id, d); tarefaParcial(true); pjScheduleRender(); };
+const salva = d => { const t = tAtual(); if (!t) return; if (t === _nova) Object.assign(t, d); else pjUpdateTask(t.id, d); tarefaParcial(true); pjScheduleRender(); };
 const poe = (el, v, k) => { if (el && document.activeElement !== el && !(k in _sujo) && el.value !== v) el.value = v; };
 function tarefaParcial(forca) {
-  const g = $('#gav'), id = g.dataset.t, t = pjAllTasks.find(x => x.id === id);
+  const g = $('#gav'), id = g.dataset.t, t = tPor(id);
   if (!t) { fecha(); toast('Essa tarefa foi apagada.'); return; }
   const f = document.activeElement, meta = $('#tmMeta'), preso = !forca && f && meta.contains(f) && /^(INPUT|SELECT)$/.test(f.tagName);
   if (preso) f.addEventListener('blur', pjScheduleRender, {once: true}); // não fecha o seletor aberto
   mantemFoco(g, () => {
     if (!preso) { const p = meta.querySelector('.pop'); meta.innerHTML = metaT(t, p && !p.hidden); }
     $('#tmCkl').innerHTML = cklT(t); $('#tmCklN').textContent = cklN(t); const cp = $('#tmCampos'); if (cp && (forca || !cp.contains(f))) cp.innerHTML = camposT(t);
-    pjRenderTaskAttachments(id); pjRevBotao(id); pjRenderActivity();
+    if (t !== _nova) { pjRenderTaskAttachments(id); pjRevBotao(id); pjRenderActivity(); } const tri = g.querySelector('.tm-tri'); if (tri) tri.textContent = caminho(t);
     const de = g.querySelector('[data-in="tdesc"]'), ed = g.querySelector('.tm-ed');
     poe(g.querySelector('.tm-tit'), t.title, 'tit'); poe(de, t.description || '', 'desc');
     if (ed?.classList.contains('pre')) ed.querySelector('.tm-md').innerHTML = pjMd(de.value);
@@ -345,8 +313,8 @@ function metaT(t, aberto) {
 <label class="tm-ch">${ic('clock')}<input type="time" data-ch="ttime" aria-label="Hora" value="${esc(t.dueTime || '')}"></label>
 <label class="tm-ch tm-pr" style="--c:${pr[0]}">${ic(pr[1])}<select data-ch="tpri" aria-label="Prioridade">${opts(PJ_PRIORITIES.map(p => [p.id, p.label]), t.priority || 'normal')}</select></label>
 <label class="tm-ch">${c ? avC(c, 20) : ic('storefront')}<select data-ch="tcli" aria-label="Cliente"><option value="">${l?.noClient ? 'Da agência' : 'Escolher cliente'}</option>${opts(clientes().map(x => [x.id, nomeCli(x)]), c?.id)}${!c && raw ? `<option value="__x" selected>${esc(nomeCliT(t))}</option>` : ''}</select></label>
-<label class="tm-ch">${ic('list')}<select data-ch="tli" aria-label="Lista">${optLista(t.listId)}</select></label><button class="tm-ch" data-a="pomo" title="Iniciar uma sessão de Pomodoro nesta tarefa">${ic('timer')}<span>Pomodoro</span></button>`
-    + (rec ? `<span class="tm-ch">${ic('repeat')}<span>${rec}</span></span>` : '') + rotulos.map(n => `<span class="tm-ch">${ic('tag')}<span>${esc(n)}</span></span>`).join('')
+<label class="tm-ch">${ic('list')}<select data-ch="tli" aria-label="Lista">${optLista(t.listId)}</select></label>${t === _nova ? '' : `<button class="tm-ch" data-a="pomo" title="Iniciar uma sessão de Pomodoro nesta tarefa">${ic('timer')}<span>Pomodoro</span></button>`}`
+    + (t === _nova ? `<label class="tm-ch">${ic('repeat')}<select data-ch="trep" aria-label="Repetir">${opts(NT_REP, t.recurrence?.pattern || '')}</select></label>` : rec ? `<span class="tm-ch">${ic('repeat')}<span>${rec}</span></span>` : '') + rotulos.map(n => `<span class="tm-ch">${ic('tag')}<span>${esc(n)}</span></span>`).join('')
     + tagsDe(t).map(x => `<span class="tm-ch etq" style="--c:${corTg(x.color)}">${ic('tag')}<span>${esc(x.name || 'Etiqueta')}</span></span>`).join('')
     + etqT(t);
 }
@@ -359,19 +327,20 @@ function etqT(t) {
 const cklN = t => { const s = t.subtasks || []; return s.length ? s.filter(x => x.done).length + '/' + s.length : ''; };
 const cklT = t => (t.subtasks || []).map((s, i) => `<div class="ck-row"><button class="ck${s.done ? ' ok' : ''}" role="checkbox" aria-checked="${!!s.done}" data-a="cki" data-v="${i}"><span class="cb">${s.done ? ic('check') : ''}</span><span class="ck-l">${esc(s.title)}</span></button><button class="ck-x" data-a="ckx" data-v="${i}" aria-label="Tirar item">${ic('x')}</button></div>`).join('');
 function janelaT(t) {
-  return `<div class="tm-top"><button class="ib" data-a="fecha" aria-label="Fechar">${ic('x')}</button><p class="tm-tri ell">${esc(caminho(t))}</p><span class="tm-salvo">Salvo automaticamente</span>
+  const nova = t === _nova;
+  return `<div class="tm-top"><button class="ib" data-a="fecha" aria-label="Fechar">${ic('x')}</button><p class="tm-tri ell">${esc(caminho(t))}</p>${nova ? `<button class="bt pri tm-a" data-a="tcria">Criar tarefa</button></div>` : `<span class="tm-salvo">Salvo automaticamente</span>
 <button id="pjRevisorBtn" class="tm-max" data-a="maxrev" hidden><span>Chamar o Max</span><i class="pj-rev-ponto tm-dot"></i></button>
 <button class="ib tm-a" data-a="tdup" aria-label="Duplicar">${ic('copy')}</button><button class="ib tm-a tm-exc" data-a="texc" aria-label="Excluir">${ic('trash')}</button>
 <button class="bt tm-wa tm-a" data-a="twa">${ic('whatsapp-logo')}WhatsApp</button><button class="bt pri tm-a" data-a="tsalva">Salvar e fechar</button></div>
-<div class="tm-abas" role="tablist"><button role="tab" data-a="ttab" data-v="tarefa" aria-selected="${S.tt === 'tarefa'}">Tarefa</button><button role="tab" data-a="ttab" data-v="atividade" aria-selected="${S.tt === 'atividade'}">Atividade <em id="pjMTabCount"></em></button></div>
+<div class="tm-abas" role="tablist"><button role="tab" data-a="ttab" data-v="tarefa" aria-selected="${S.tt === 'tarefa'}">Tarefa</button><button role="tab" data-a="ttab" data-v="atividade" aria-selected="${S.tt === 'atividade'}">Atividade <em id="pjMTabCount"></em></button></div>`}
 <div class="tm-corpo" data-tab="${S.tt}"><div class="tm-esq" data-sc><textarea class="tm-tit" rows="1" data-in="ttit" aria-label="Nome da tarefa" placeholder="Nome da tarefa">${esc(t.title)}</textarea>
 <div class="tm-meta" id="tmMeta">${metaT(t)}</div>
 <section class="tm-sec"><h4>Descrição</h4><div class="tm-ed"><div class="tm-fb"><button class="ib" data-a="tfmt" data-v="b" aria-label="Negrito">${ic('text-b')}</button><button class="ib" data-a="tfmt" data-v="i" aria-label="Itálico">${ic('text-italic')}</button><span class="tm-sep"></span><button class="ib" data-a="tfmt" data-v="l" aria-label="Link">${ic('link')}</button><button class="tm-pv" data-a="tfmt" data-v="p" aria-pressed="false">${ic('eye')}Pré-visualizar</button></div><textarea data-in="tdesc" aria-label="Descrição" placeholder="Escreva o que precisa ser feito">${esc(t.description)}</textarea><div class="tm-md"></div></div></section>
 <section class="tm-sec" id="tmCampos">${camposT(t)}</section><section class="tm-sec"><h4>Checklist <em id="tmCklN">${cklN(t)}</em></h4><div class="ckl" id="tmCkl">${cklT(t)}</div><form class="ck-novo" data-f="ckadd"><input name="x" maxlength="120" placeholder="Novo item" aria-label="Novo item da checklist" autocomplete="off"><button class="bt sec" type="submit">Adicionar</button></form></section>
-<section class="tm-sec"><h4>Anexos <em id="tmAnxN">0</em><button class="u tm-add" data-a="tanexo">${ic('plus')}Adicionar</button></h4><div id="pjTaskAttachments"></div><button class="tm-drop" data-a="tanexo">${ic('upload-simple')}<b>Enviar arquivo</b><span>Escolha no aparelho ou arraste pra cá</span></button><input type="file" id="tmArq" data-ch="arqT" multiple hidden></section></div>
-<div class="tm-dir"><h4 class="tm-at-t">Atividade</h4><div id="pjActivityList" class="tm-at" data-sc></div><div id="pjReplyBanner" style="display:none"></div>
-<div class="tm-cx"><div id="pjCommentAttachPreview"></div><textarea id="pjCommentInput" rows="2" aria-label="Comentário" placeholder="Escreva um comentário. Use @ pra mencionar."></textarea><div><button class="ib" data-a="at" aria-label="Mencionar">${ic('at')}</button><button class="ib" data-a="tanexoC" aria-label="Anexar">${ic('paperclip')}</button><button class="bt pri" data-a="tcom">Enviar</button></div></div><input type="file" id="tmArqC" data-ch="arqC" hidden></div></div>
-<div class="tm-pe"><button class="bt sec" data-a="fecha">Fechar</button><button class="bt tm-wa" data-a="twa">${ic('whatsapp-logo')}WhatsApp</button><button class="bt pri" data-a="tsalva">Salvar e fechar</button></div>`;
+<section class="tm-sec"><h4>Anexos <em id="tmAnxN">0</em><button class="u tm-add" data-a="tanexo">${ic('plus')}Adicionar</button></h4>${nova ? '<ul id="ntArqs" class="pg-ml"></ul>' : '<div id="pjTaskAttachments"></div>'}<button class="tm-drop" data-a="tanexo">${ic('upload-simple')}<b>Enviar arquivo</b><span>Escolha no aparelho ou arraste pra cá</span></button><input type="file" id="tmArq" data-ch="${nova ? 'ntanx' : 'arqT'}" multiple hidden></section></div>
+<div class="tm-dir"><h4 class="tm-at-t">Atividade</h4>${nova ? '<div class="tm-at"><p class="vz">Comentários e histórico aparecem aqui depois que a tarefa for criada.</p></div>' : `<div id="pjActivityList" class="tm-at" data-sc></div><div id="pjReplyBanner" style="display:none"></div>
+<div class="tm-cx"><div id="pjCommentAttachPreview"></div><textarea id="pjCommentInput" rows="2" aria-label="Comentário" placeholder="Escreva um comentário. Use @ pra mencionar."></textarea><div><button class="ib" data-a="at" aria-label="Mencionar">${ic('at')}</button><button class="ib" data-a="tanexoC" aria-label="Anexar">${ic('paperclip')}</button><button class="bt pri" data-a="tcom">Enviar</button></div></div><input type="file" id="tmArqC" data-ch="arqC" hidden>`}</div></div>
+<div class="tm-pe">${nova ? '<button class="bt sec" data-a="fecha">Cancelar</button><button class="bt pri" data-a="tcria">Criar tarefa</button>' : `<button class="bt sec" data-a="fecha">Fechar</button><button class="bt tm-wa" data-a="twa">${ic('whatsapp-logo')}WhatsApp</button><button class="bt pri" data-a="tsalva">Salvar e fechar</button>`}</div>`;
 }
 
 /* anexos da tarefa (o envio e a remoção são do dados.js) */
@@ -418,7 +387,7 @@ A.tresp = (v, el) => { const p = $('#tmMeta .pop'); if (!p) return; p.hidden = _
 A.tresp1 = v => { const as = tAtual()?.assignees || []; salva({assignees: as.includes(v) ? as.filter(x => x !== v) : [...as, v]}); };
 A.tetq = () => { _etqAb = !_etqAb; tarefaParcial(true); };
 A.tetq1 = v => { const l = tAtual()?.tags, a = Array.isArray(l) ? l : []; salva({tags: a.includes(v) ? a.filter(x => x !== v) : [...a, v]}); };
-CH.tst = v => { const t = tAtual(), s = t && stsLista(t.listId).find(x => x.id === v); if (!s) return; salva({statusId: v}); toast('Foi pra ' + limpa(s.name)); };
+CH.tst = v => { const t = tAtual(), s = t && stsLista(t.listId).find(x => x.id === v); if (!s) return; salva({statusId: v}); if (t !== _nova) toast('Foi pra ' + limpa(s.name)); };
 CH.tdue = v => salva({dueDate: v || null});
 CH.ttime = v => salva({dueTime: v || null});
 CH.tpri = v => salva({priority: v});
@@ -431,7 +400,7 @@ CH.tcli = v => {
 CH.tli = v => {
   const t = tAtual(), l = listaDe(v); if (!t || !l || l.id === t.listId) return;
   const ss = stsLista(v), s = ss.find(x => norm(x.name) === norm(stDe(t).name)) || ss[0];
-  salva({listId: v, spaceId: l.spaceId, statusId: s.id}); toast('Foi pra ' + limpa(l.name));
+  salva({listId: v, spaceId: l.spaceId, statusId: s.id}); if (t !== _nova) toast('Foi pra ' + limpa(l.name));
 };
 A.cki = v => { const t = tAtual(); if (t) salva({subtasks: (t.subtasks || []).map((s, i) => i === +v ? {...s, done: !s.done, doneAt: s.done ? null : Date.now()} : s)}); };
 A.ckx = v => { const t = tAtual(); if (t) salva({subtasks: (t.subtasks || []).filter((s, i) => i !== +v)}); };
@@ -446,8 +415,8 @@ const CF_TIPOS = [['text', 'Texto'], ['number', 'Número'], ['date', 'Data'], ['
 const cfsDe = l => Array.isArray(l?.customFields) ? l.customFields : [];
 // o campo de cliente fica de fora: já aparece no chip de Cliente e é por ele que a tarefa acha o cliente
 const cfsVis = l => cfsDe(l).filter(f => f.type !== 'client');
-function cfCampo(f, val, nt) { // nt: campo da Nova tarefa, vai no formulário e grava ao criar
-  const v = esc(f.id), n = esc(f.name || 'Campo'), x = val == null ? '' : String(val), at = (nt ? `name="cf_${v}"` : `data-ch="tcf" data-v="${v}"`) + ` aria-label="${n}"`;
+function cfCampo(f, val) {
+  const v = esc(f.id), n = esc(f.name || 'Campo'), x = val == null ? '' : String(val), at = `data-ch="tcf" data-v="${v}" aria-label="${n}"`;
   let c;
   if (f.type === 'select') { const os = Array.isArray(f.options) ? f.options : []; c = `<select ${at}>${opts([['', 'Selecione'], ...os.map(o => [o, o]), ...(x && !os.includes(x) ? [[x, x]] : [])], x)}</select>`; }
   else if (f.type === 'link') c = `<input inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" ${at} value="${esc(x)}" placeholder="https://"><button type="button" class="ib" data-a="cfab" data-v="${v}" aria-label="Abrir ${n}" title="Abrir">${ic('arrow-square-out')}</button>`;
@@ -464,7 +433,7 @@ function camposT(t) {
   return h + (fs.length ? `<div class="cf-g">${fs.map(f => cfCampo(f, vs[f.id])).join('')}</div>` : '');
 }
 // sem redesenhar: o valor já está na tela e o foco segue pro próximo campo
-CH.tcf = (val, el) => { const t = tAtual(); if (t) { pjUpdateTaskField(t.id, el.dataset.v, val); pjScheduleRender(); } };
+CH.tcf = (val, el) => { const t = tAtual(); if (!t) return; if (t === _nova) t.customFieldValues = {...t.customFieldValues, [el.dataset.v]: val}; else { pjUpdateTaskField(t.id, el.dataset.v, val); pjScheduleRender(); } };
 A.cfab = (v, el) => { const x = el.parentNode.querySelector('input')?.value.trim(); if (x) window.open(/^https?:\/\//i.test(x) ? x : 'https://' + x, '_blank', 'noopener'); };
 A.cfmapa = (v, el) => { const x = el.parentNode.querySelector('input')?.value.trim(); if (x) window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x), '_blank', 'noopener'); };
 function cfSalva(fs, redesenha = true) {
