@@ -6,7 +6,8 @@ rules_version = '2';
 //
 // Quem entra:
 // - Equipe: login que não é anônimo e tem doc em app_members (id = btoa(email) com o que
-//   não é letra ou número trocado por "_", igual ao checkAccess do app). Lê e grava tudo.
+//   não é letra ou número trocado por "_", igual ao checkAccess do app).
+// - Parceiros do Comercial: conta principal da agência com e-mail verificado.
 // - Login anônimo: portal do cliente (/cliente/[slug]), só o cadastro pelo slug e os posts.
 // - Sem login: só a página de assinatura de contrato (#assinar?id=X).
 // VPS, cron da Vercel e MCP usam a service account e não passam por estas regras.
@@ -31,8 +32,33 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
 
-    match /{path=**} {
-      allow read, write: if isTeam();
+    match /{collection}/{path=**} {
+      allow read, write: if collection != 'comercial_parceiros' && isTeam();
+    }
+
+    function isPartnerAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'assessoria@fogoelucro.com.br'
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider in ['password', 'google.com'];
+    }
+
+    function validPartner(data) {
+      return data.keys().hasOnly(['nome', 'tipo', 'empresa', 'cidade', 'whatsapp', 'email', 'notas'])
+        && data.nome is string && data.nome.size() > 0 && data.nome.size() <= 160
+        && data.tipo in ['vendedor', 'nutricional', 'fornecedor', 'outro']
+        && data.empresa is string && data.empresa.size() <= 160
+        && data.cidade is string && data.cidade.size() <= 120
+        && data.whatsapp is string && (data.whatsapp == '' || data.whatsapp.matches('[1-9][0-9]{7,14}'))
+        && data.email is string && data.email.size() <= 254
+        && (data.email == '' || data.email.matches('[^@ ]+@[^@ ]+'))
+        && (data.whatsapp != '' || data.email != '')
+        && data.notas is string && data.notas.size() <= 2000;
+    }
+
+    match /comercial_parceiros/{id} {
+      allow read: if isPartnerAdmin();
+      allow create, update: if isPartnerAdmin() && validPartner(request.resource.data);
     }
 
     // Portal: só consulta filtrada por cliente (o app usa where == e limit).

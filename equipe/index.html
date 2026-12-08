@@ -809,6 +809,19 @@ a.mfc{text-decoration:none}
 [data-view="tarefas"] .bt.pri:hover,[data-view="comercial"] .bt.pri:hover{filter:saturate(1.15) brightness(1.04)}
 [data-view="comercial"] .segs .chip.on{border-color:transparent}[data-view="comercial"] .segs .chip.on .q{color:rgba(255,255,255,.85)}
 [data-view="comercial"] .segc{background:var(--card);border:1px solid var(--cm-ln)}
+[data-view="comercial"] .cm-areas{width:fit-content;margin:0 0 16px}
+.cm-areas button{height:40px}
+.cmp-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr));gap:12px}
+.cmp-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border:1px solid var(--cm-ln);border-radius:16px;background:var(--card);box-shadow:var(--cm-sh);overflow-wrap:anywhere}
+.cmp-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cmp-cab h3{font-size:17px;margin:0 0 4px}
+.cmp-cab .meta,.cmp-notas{margin:0}
+.cmp-notas{white-space:pre-wrap;color:var(--g1);font-size:13px}
+.cmp-contato{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.cmp-contato .bt,.cmp-cab .ib,.cmp-filtros .ib{min-height:44px}
+.cmp-cab .ib,.cmp-filtros .ib{min-width:44px}
+.cmp-filtros .slc{min-height:44px}
+@media(max-width:550px){.cmp-filtros .busca{flex-basis:100%}.cmp-filtros .slc{flex:1;min-width:0}#cmp-form .two{grid-template-columns:1fr}}
 [data-view="comercial"] .kpis{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:16px}
 [data-view="comercial"] .kpi{border-radius:22px;box-shadow:var(--cm-sh)}
 [data-view="comercial"] .kpi b{font-size:30px;font-weight:700;letter-spacing:-.03em}
@@ -985,4 +998,5 @@ body[data-v="hoje"] .ola{display:none}
 <script src="metricas.js"></script>
 <script src="comercial_cfg.js"></script>
 <script src="comercial.js"></script>
+<script src="comercial_parceiros.js"></script>
 </body></html>

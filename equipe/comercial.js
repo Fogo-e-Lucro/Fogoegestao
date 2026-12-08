@@ -14,7 +14,7 @@ const CM_F = {dm: CM_DT({day: '2-digit', month: '2-digit'}), hm: CM_DT({hour: '2
   d: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric'}), dh: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})};
 const CM_R0 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0}), CM_R2 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
 /* st: ini (ainda não abriu) | carr | erro | ok. k: o estado que já está pintado. em: o motivo quando o login não tem acesso. g: muda no logout, pra uma carga atrasada não repovoar a tela. */
-const CM = {st: 'ini', leads: [], seg: 'todos', met: '', etp: '', resp: '', q: '', cv: 'kanban', fech: false, sb: null, k: '', em: '', pre: null, ab: null, ld: false, g: 0};
+const CM = {st: 'ini', area: 'leads', leads: [], seg: 'todos', met: '', etp: '', resp: '', q: '', cv: 'kanban', fech: false, sb: null, k: '', em: '', pre: null, ab: null, ld: false, g: 0};
 
 /* datas, dinheiro e texto */
 const cmD = (f, v) => { const d = new Date(typeof v === 'string' && v.length <= 10 ? v + 'T12:00:00' : v); return v && !isNaN(d) ? CM_F[f].format(d).replace(/[,.]/g, '') : ''; };
@@ -156,9 +156,19 @@ const cmAtu = () => { if (CM.st === 'ok' && $('#cm-c')) mantemFoco(sec('comercia
 
 /* esqueleto de cada estado. Só repinta quando o estado muda (CM.k), senão a busca em digitação sumia a cada novidade do app. */
 function cmTela() {
-  const s = sec('comercial'), topo = `<div class="topo"><div><h2 id="cm-tt">Comercial</h2><p class="lock">${ic('lock-simple')}Só administradores veem esta aba</p></div>${CM.st === 'ok' ? `<button class="bt pri" data-a="cmnovo">${ic('plus')}Novo lead</button>` : ''}</div>`;
-  if (CM.st === 'ok') {
-    s.innerHTML = `${topo}<div class="vw" id="cm-sg"></div><div class="kpis" id="cm-st"></div>
+  const s = sec('comercial'), parceiros = CM.area === 'parceiros';
+  const acao = parceiros
+    ? `<button class="bt pri" data-a="cmparceironovo">${ic('plus')}Novo parceiro</button>`
+    : `<button class="bt pri" data-a="cmnovo">${ic('plus')}Novo lead</button>`;
+  const topo = `<div class="topo"><div><h2 id="cm-tt">${parceiros ? 'Parceiros' : 'Comercial'}</h2><p class="lock">${ic('lock-simple')}${parceiros ? 'Acesso da conta principal' : 'Só administradores veem esta aba'}</p></div>${parceiros || CM.st === 'ok' ? acao : ''}</div>`;
+  const areas = cmParceirosPermitido() ? `<div class="segc cm-areas" role="group" aria-label="Áreas do Comercial">
+${[['leads', 'briefcase', 'Leads'], ['parceiros', 'handshake', 'Parceiros']].map(([area, icon, label]) =>
+    `<button class="${CM.area === area ? 'on' : ''}" data-a="cmarea" data-v="${area}" aria-pressed="${CM.area === area}">${ic(icon)}${label}</button>`).join('')}</div>` : '';
+  if (parceiros) {
+    s.innerHTML = topo + areas + cmParceirosTela();
+    cmParceirosPreenche();
+  } else if (CM.st === 'ok') {
+    s.innerHTML = `${topo}${areas}<div class="vw" id="cm-sg"></div><div class="kpis" id="cm-st"></div>
 <div class="tool"><label class="busca">${ic('magnifying-glass')}<input type="search" data-in="cmq" value="${esc(CM.q)}" placeholder="Buscar nome, @ ou cidade" aria-label="Buscar lead"></label>
 ${CM.cv === 'lista' ? `<select class="slc" id="cm-etp" data-ch="cmetp" aria-label="Etapa"><option value="">Todas as etapas</option>${opts(CM_ETP.map(e => [e[0], e[1]]), CM.etp)}</select>` : ''}
 <select class="slc" data-ch="cmresp" aria-label="Quem cuida">${opts([['', 'David e Eduarda'], ['david', 'Só o David'], ['eduarda', 'Só a Eduarda'], ['__none', 'Sem responsável']], CM.resp)}</select>
@@ -166,12 +176,16 @@ ${CM.cv === 'lista' ? `<select class="slc" id="cm-etp" data-ch="cmetp" aria-labe
 <button class="ib" id="cm-rf" data-a="cmatual" aria-label="Atualizar a lista"${CM.ld ? ' disabled' : ''}>${ic('arrows-clockwise')}</button><button class="bt sec" data-a="cmcsv">${ic('export')}Exportar</button></div><div id="cm-c"></div>`;
     cmPreenche();
   } else if (CM.st === 'erro') {
-    s.innerHTML = `${topo}<div class="cmlg"><h3>${CM.em ? 'Sem acesso ao Comercial' : 'O Comercial não respondeu'}</h3><p class="meta">${CM.em || 'O banco do Comercial não abriu agora. Confira a internet e tente de novo.'}</p><button class="bt pri w" data-a="cmtent">Tentar de novo</button></div>`;
-  } else s.innerHTML = `${topo}<p class="vz spn">Carregando.</p>`;
+    s.innerHTML = `${topo}${areas}<div class="cmlg"><h3>${CM.em ? 'Sem acesso ao Comercial' : 'O Comercial não respondeu'}</h3><p class="meta">${CM.em || 'O banco do Comercial não abriu agora. Confira a internet e tente de novo.'}</p><button class="bt pri w" data-a="cmtent">Tentar de novo</button></div>`;
+  } else s.innerHTML = `${topo}${areas}<p class="vz spn">Carregando.</p>`;
 }
 R.comercial = () => {
-  if (CM.st === 'ini') cmIni();
-  if (CM.k !== CM.st) { cmTela(); CM.k = CM.st; }
+  const podeParceiros = cmParceirosPermitido();
+  if (CM.pre || !podeParceiros) CM.area = 'leads';
+  if (CM.area === 'leads' && CM.st === 'ini') cmIni();
+  const estado = CM.area === 'parceiros' ? 'parceiros' : `leads:${CM.st}:${podeParceiros}`;
+  if (CM.k !== estado) { cmTela(); CM.k = estado; }
+  if (CM.area === 'parceiros' && CMP.st === 'ini') cmParceirosCarrega();
   if (CM.pre && CM.st === 'ok') { const p = CM.pre; CM.pre = null; cmNovo(p); }
 };
 
@@ -212,7 +226,8 @@ async function cmCarrega(ref) {
 /* saiu do app: some com os leads da memória e encerra a sessão do banco que o login do app abriu */
 function cmSair() {
   const sb = CM.sb;
-  Object.assign(CM, {st: 'ini', k: '', em: '', sb: null, leads: [], seg: 'todos', met: '', etp: '', resp: '', q: '', cv: 'kanban', fech: false, pre: null, ld: false, g: CM.g + 1});
+  Object.assign(CM, {st: 'ini', area: 'leads', k: '', em: '', sb: null, leads: [], seg: 'todos', met: '', etp: '', resp: '', q: '', cv: 'kanban', fech: false, pre: null, ld: false, g: CM.g + 1});
+  cmParceirosSair();
   sb?.auth.signOut({scope: 'local'}).catch(() => {});
   const s = sec('comercial'); if (s) s.innerHTML = '';
   if (CM.ab) { CM.ab = null; fecha(true); }
@@ -312,6 +327,13 @@ A.cmcsv = () => {
 
 /* cliques e filtros */
 A.cmlink = (v, el) => open(el.href, '_blank', 'noopener');
+A.cmarea = v => {
+  if (CM.area === v || (v === 'parceiros' && !cmParceirosPermitido())) return;
+  CM.area = v;
+  CM.k = '';
+  R.comercial();
+  sec('comercial').querySelector('.cm-areas .on')?.focus({preventScroll: true});
+};
 A.wa = A.cmlink;
 A.cmlead = id => { const l = cmLead(id); if (l) cmFicha(l); };
 A.cmnovo = () => cmNovo();
