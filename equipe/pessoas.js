@@ -86,7 +86,7 @@ CH.ajRev = async (uid, el) => {
   } catch (e) { ajRevLig = ant; el.checked = !liga; toast('Não consegui salvar. Tente de novo.', 5000, 'error'); }
   finally { el.disabled = false; }
 };
-A.ajustes = () => { fechaPops(); ajRevLig = undefined; ajCw = ajIa = undefined; ajK = ajKD = ''; go('#ajustes'); };
+A.ajustes = () => { fechaPops(); ajRevLig = undefined; ajCw = ajIa = ajWa = undefined; ajK = ajKD = ''; go('#ajustes'); };
 A.ajEsp = v => eqAbrir('todas', v);
 
 /* conexões: só conta quantos clientes têm o campo preenchido no cadastro. Não lê chave, token nem conta ligada */
@@ -206,6 +206,49 @@ ${antes.length ? `<h4>Meses anteriores</h4>${antes.map(x => `<div class="ajl"><d
 <p class="ian">${diaIni ? `A conta começou em ${String(diaIni).padStart(2, '0')}/${prim.id.slice(5)}/${prim.id.slice(0, 4)}. Antes disso o Gemini era grátis e o gasto do Claude não era anotado. ` : ''}Valores estimados pela tabela de preço do Google e da Anthropic. A cobrança de verdade aparece no AI Studio (Gemini) e no Console da Anthropic (Claude).</p></div>`;
 };
 
+/* WhatsApp da Central (só administrador): estado da conexão e QR pra conectar de novo, como a aba do app antigo, sem o campo da chave.
+   Usa só fgWaGetConfig (chave da instância, guardada atrás do login), nunca a chave geral; só lê o estado e pede o QR, nunca desconecta.
+   ajWa: undefined = não leu, null = lendo, false = não consegui, '' = sem chave, ou o estado ('open', 'close', 'connecting') */
+let ajWa, ajWaQr = '', ajWaQrEm = 0, ajWaFaz = '', ajWaT = 0;
+const ajWaApi = p => { const c = fgWaGetConfig(); return c.key ? fetch(`${String(c.url).replace(/\/+$/, '')}/instance/${p}/${encodeURIComponent(c.instance)}`, {headers: {apikey: c.key}}).then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))) : Promise.reject(new Error('sem chave')); };
+function ajWaLe() {
+  const antes = ajWa + '|' + ajWaQr;
+  const fim = s => { if (s === 'open') { if (ajWa && ajWa !== 'open') toast('WhatsApp conectado.'); ajWaQr = ''; }
+    if (ajWaQr && Date.now() - ajWaQrEm > 45000) ajWaQr = '';
+    ajWa = s; if (ajWa + '|' + ajWaQr !== antes) pjScheduleRender(); };
+  if (!fgWaGetConfig().key) return Promise.resolve(fim(''));
+  if (ajWa === undefined) ajWa = null;
+  return ajWaApi('connectionState').then(j => fim(j?.instance?.state || 'close'), () => fim(ajWaQr ? ajWa : false));
+}
+function ajWaVai() {
+  clearInterval(ajWaT);
+  ajWaT = setInterval(() => { if (document.body.dataset.v !== 'ajustes') { clearInterval(ajWaT); ajWa = undefined; ajWaQr = ''; return; } if (!document.hidden && !ajWaFaz) ajWaLe(); }, 5000);
+  ajWaLe();
+}
+A.ajWaQr = async () => {
+  if (!userIsAdmin() || ajWaFaz) return;
+  ajWaFaz = 'qr'; pjScheduleRender();
+  try { const j = await ajWaApi('connect'), b = String(j?.base64 || '');
+    if (/^data:image\/png;base64,[\w+/=]+$/.test(b)) { ajWaQr = b; ajWaQrEm = Date.now(); }
+    else if (j?.instance?.state === 'open') { ajWa = 'open'; toast('O WhatsApp já está conectado.'); }
+    else toast('O código não veio. Tente de novo em alguns segundos.', 5000, 'error'); }
+  catch (e) { toast('Não consegui gerar o código. Tente de novo.', 5000, 'error'); }
+  finally { ajWaFaz = ''; pjScheduleRender(); }
+};
+A.ajWaAtu = async () => { if (!userIsAdmin() || ajWaFaz) return; ajWaFaz = 'atu'; pjScheduleRender(); await ajWaLe(); ajWaFaz = ''; pjScheduleRender(); };
+const ajWaCard = () => {
+  if (!userIsAdmin()) return '';
+  if (ajWa === undefined) ajWaVai();
+  const s = ajWa, ok = s === 'open', dis = ajWaFaz ? ' disabled' : '';
+  const pill = ok ? '<span class="pill bom">Conectado</span>' : s === 'close' ? '<span class="pill ruim">Desconectado</span>' : s === 'connecting' ? '<span class="pill">Conectando</span>' : '';
+  const corpo = s == null ? '<p class="vz spn">Lendo o estado do WhatsApp.</p>'
+    : s === false ? '<p class="vz">Não consegui ver o WhatsApp agora. Tente Atualizar em alguns segundos.</p>'
+    : s === '' ? '<p class="vz">A chave do WhatsApp não está guardada.</p>'
+    : ok ? '<p class="vz">Tudo certo. Se a conexão cair, aparece aqui o botão pra gerar o código.</p>'
+    : `<div class="waq">${ajWaQr ? `<img src="${ajWaQr}" alt="Código QR do WhatsApp">` : `<div class="wav">${ic('device-mobile')}<span>O código aparece aqui</span></div>`}<div><ol><li>Abra o WhatsApp no celular da Central</li><li>Vá em Dispositivos conectados e toque em Conectar dispositivo</li><li>Aponte a câmera pro código</li></ol>${ajWaQr ? '<small>Vale uns 40 segundos. Se expirar, gere outro.</small>' : ''}</div></div>`;
+  const qr = s && !ok ? `<button class="bt tm-wa" data-a="ajWaQr"${dis}>${ic('whatsapp-logo')}${ajWaFaz === 'qr' ? 'Gerando' : 'Gerar novo QR'}</button>` : '';
+  return `<div class="card"><div class="ch"><h3>WhatsApp da Central</h3>${pill}</div><p class="sb">O relatório das 6h e os alertas de "vence em 1h" saem por este número. O estado atualiza sozinho a cada 5 segundos.</p>${corpo}<div class="mbar">${qr}<button class="bt sec" data-a="ajWaAtu"${dis}>${ic('arrows-clockwise')}${ajWaFaz === 'atu' ? 'Atualizando' : 'Atualizar'}</button></div></div>`;
+};
 R.ajustes = () => {
   ajRevLe();
   const eu = meuUid(), tot = _bdClientes.length, sp = arvore().filter(n => n.nivel === 1), pes = eqLista();
@@ -219,6 +262,6 @@ R.ajustes = () => {
       : `<button class="ajl acb" data-a="acVer" data-v="${esc(u)}">${pa(u, 36)}<div><b>${nm}</b><small>${esc(acResumo(m.email))}</small></div><span class="pill">Equipe</span>${ic('caret-right')}</button>`; }).join('')}</div>
 <div class="card"><div class="ch"><h3>Conexões</h3><small>no cadastro dos clientes</small></div>${ajCad.map(([i, c, n, k]) => `<div class="ajl"><span class="ajc" style="--c:${c}">${ic(i)}</span><div><b>${n}</b><small>Cadastrado em ${_bdClientes.filter(x => String(x[k] || '').trim()).length} de ${tot} clientes</small></div></div>`).join('')}</div>
 <div class="card"><div class="ch"><h3>Max</h3></div><div class="ajp"><img src="max.webp" alt=""><div><b>Revisão automática</b><small>Quando a tarefa da pessoa marcada vai pra Análise, o Max revisa sozinho as artes novas dela, mesmo com o app fechado. Se achar erro, a tarefa volta pra Em Andamento.</small></div></div>${rev}</div>
-<div class="card"><div class="ch"><h3>Espaços e listas</h3></div>${sp.map(n => `<div class="ajl"><span class="ajc" style="--c:${esc(n.cor)}">${ic('folder')}</span><div><b>${esc(n.n)}</b><small>${nn(n.l.length, 'lista', 'listas')}</small></div><button class="lk" data-a="ajEsp" data-v="${esc(n.k)}">Abrir${ic('caret-right')}</button></div>`).join('') || '<p class="vz">Nenhum espaço liberado pra você.</p>'}</div>${ajChaves()}${ajCwCard()}${ajIaCard()}
+<div class="card"><div class="ch"><h3>Espaços e listas</h3></div>${sp.map(n => `<div class="ajl"><span class="ajc" style="--c:${esc(n.cor)}">${ic('folder')}</span><div><b>${esc(n.n)}</b><small>${nn(n.l.length, 'lista', 'listas')}</small></div><button class="lk" data-a="ajEsp" data-v="${esc(n.k)}">Abrir${ic('caret-right')}</button></div>`).join('') || '<p class="vz">Nenhum espaço liberado pra você.</p>'}</div>${ajChaves()}${ajCwCard()}${ajWaCard()}${ajIaCard()}
 </div>`;
 };

@@ -9,7 +9,7 @@ const ICO_ST = {pending: 'clock', active: 'hourglass-medium', closed: 'check-cir
 const COR_ORD = ['#374151', '#2F62EE', '#0E7490', '#A0660A', '#C8401F', '#BE185D', '#5F6B0B'];
 const corOrdem = l => { let a = 0; l.forEach((g, i) => { g.i = i; g.oc = g.b !== 'closed' ? COR_ORD[a++ % COR_ORD.length] : /cancel|perd|recus/i.test(g.n) ? '#C9353A' : '#15803d'; }); return l; };
 const cabG = (g, n) => `<span class="ki" style="--e:${esc(g.oc || g.cor)};--k:${g.i || 0}">${ic(ICO_ST[g.b] || 'clock')}</span><span class="kn"><b>${esc(g.n)}</b><small>${nn(n, 'tarefa', 'tarefas')}</small></span>`;
-let _criando = false, _comUnsub = null, _respEra = false, _sujo = {}, _salvaT = 0, _etqAb = false;
+let _criando = false, _comUnsub = null, _respEra = false, _sujo = {}, _salvaT = 0, _etqAb = false, _cfAb = false;
 try { const v = localStorage.getItem('fg_tv'); if (v === 'lista' || v === 'kanban') S.tv = v; } catch (e) {}
 
 const meuUid = () => _auth.currentUser?.uid;
@@ -143,11 +143,11 @@ function rTarefas() {
   const corpo = no && !todas.some(naLista) ? `<div class="tg"><p class="vz tvz">Nenhuma tarefa nesta lista.${no.l.length ? ' <button class="u" data-a="novaT">Criar a primeira</button>' : ''}</p></div>`
     : S.tv === 'kanban' ? `<div class="kbw" data-sc><div class="kb">${G.g.map(g => { const l = grp(g); return `<div class="kc" data-drop="${esc(g.k)}"><div class="kh">${cabG(g, l.length)}</div>${l.map(cardT).join('') || '<p class="vz">Nada aqui.</p>'}</div>`; }).join('')}</div></div>`
     : G.g.map(g => { const l = grp(g), fe = S.fechados[g.k] ?? g.b === 'closed'; return `<div class="tg${fe ? ' fe' : ''}"><button class="tgh" data-a="tg" data-v="${esc(g.k)}" aria-expanded="${!fe}">${ic('caret-down')}${cabG(g, l.length)}</button>${fe ? '' : l.map(t => rowT(t, ln, g)).join('') || '<p class="vz tvz">Nada aqui.</p>'}</div>`; }).join('');
-  const arv = `<nav class="arv" aria-label="Pastas e listas"><button class="no${S.tl ? '' : ' on'}" data-a="tl" data-v="">${ic('list-checks')}<span>Todas as tarefas</span><em>${ab0.length}</em></button>${nos.map(n => `<button class="no n${n.nivel}${S.tl === n.k ? ' on' : ''}" data-a="tl" data-v="${esc(n.k)}" style="--e:${esc(n.cor)}">${n.tipo === 'espaco' ? `<i class="dot" style="--e:${esc(n.cor)}"></i>` : ic(n.tipo === 'pasta' ? 'folder' : 'list')}<span>${esc(n.n)}</span><em>${ab0.filter(t => n.l.includes(t.listId)).length}</em></button>`).join('')}</nav>`;
+  const arv = `<nav class="arv" aria-label="Pastas e listas"><button class="no${S.tl ? '' : ' on'}" data-a="tl" data-v="">${ic('list-checks')}<span>Todas as tarefas</span><em>${ab0.length}</em></button>${nos.map(n => `<button class="no n${n.nivel}${S.tl === n.k ? ' on' : ''}" data-a="tl" data-v="${esc(n.k)}" style="--e:${esc(n.cor)}">${n.tipo === 'espaco' ? `<i class="dot" style="--e:${esc(n.cor)}"></i>` : ic(n.tipo === 'pasta' ? 'folder' : 'list')}<span>${esc(n.n)}</span><em>${ab0.filter(t => n.l.includes(t.listId)).length}</em></button>`).join('')}${userIsAdmin() ? `<button class="bt sec nl" data-a="pastas">${ic('folder')}Pastas e listas</button>` : ''}</nav>`;
   const optNo = `<option value="">Todas as listas</option>` + nos.map(n => `<option value="${esc(n.k)}"${S.tl === n.k ? ' selected' : ''}>${'&nbsp;&nbsp;'.repeat(n.nivel - 1)}${esc(n.n)}</option>`).join('');
   el.innerHTML = `<div class="tsk">${arv}<div class="tcol"><div class="topo"><div>${no ? `<p class="trilha">${['Tarefas', ...no.cam].map(esc).join(' › ')}</p><h2>${esc(no.n)}</h2>` : '<h2>Tarefas</h2>'}<p>${nn(ab.length, 'aberta', 'abertas')}, ${nn(at, 'atrasada', 'atrasadas')}${filtro ? ' · <button class="u" data-a="tlimpa">Limpar filtros</button>' : ''}</p></div><div class="mbar"><div class="segc" role="tablist" aria-label="Ver como">${[['lista', 'list', 'Lista'], ['kanban', 'kanban', 'Kanban']].map(([k, i, n]) => `<button class="${S.tv === k ? 'on' : ''}" role="tab" aria-selected="${S.tv === k}" data-a="tv" data-v="${k}">${ic(i)}${n}</button>`).join('')}</div><button class="bt pri" data-a="novaT">${ic('plus')}Nova tarefa</button></div></div>
 <div class="tbar">${chips.map(([k, n, av]) => `<button class="chip${S.tq === k ? ' on' : ''}" data-a="tq" data-v="${esc(k)}">${av}${esc(n)}<span class="q">${qOpen(k)}</span></button>`).join('')}
-<div class="k-fil"><select class="slc tsel" data-ch="tl" aria-label="Pasta e lista">${optNo}</select><select class="slc" data-ch="tc" aria-label="Cliente"><option value="">Todos os clientes</option>${opts(cli, S.tc)}</select><select class="slc" data-ch="td" aria-label="Dia">${opts(DIAS, S.td)}<optgroup label="Um dia desta semana">${opts([0, 1, 2, 3, 4, 5, 6].map(n => ['d' + n, cap(WD[n]) + ' ' + dataBR(semanaDia(n))]), S.td)}</optgroup></select></div></div>
+<div class="k-fil"><select class="slc tsel" data-ch="tl" aria-label="Pasta e lista">${optNo}</select>${userIsAdmin() ? `<button class="bt sec tpl" data-a="pastas" aria-label="Pastas e listas" title="Pastas e listas">${ic('folder')}</button>` : ''}<select class="slc" data-ch="tc" aria-label="Cliente"><option value="">Todos os clientes</option>${opts(cli, S.tc)}</select><select class="slc" data-ch="td" aria-label="Dia">${opts(DIAS, S.td)}<optgroup label="Um dia desta semana">${opts([0, 1, 2, 3, 4, 5, 6].map(n => ['d' + n, cap(WD[n]) + ' ' + dataBR(semanaDia(n))]), S.td)}</optgroup></select></div></div>
 ${corpo}</div></div>`;
 }
 R.tarefas = rTarefas;
@@ -193,7 +193,7 @@ function soltaTarefa(id, k) {
 const NT_REP = [['', 'Não repete'], ...['daily', 'weekly', 'monthly', 'yearly'].map(p => [p, recTxt({pattern: p})])];
 let ntArq = [];
 const ntSts = lid => { const ss = stsLista(lid), p = ss.find(s => pjStatusBucket(s) === 'pending') || ss[0]; return opts(ss.map(s => [s.id, s.name]), p?.id); };
-CH.ntl = v => { const s = $('#gav select[name="s"]'); if (s) s.innerHTML = ntSts(v); };
+CH.ntl = v => { const s = $('#gav select[name="s"]'); if (s) s.innerHTML = ntSts(v); const cp = $('#ntCampos'); if (cp) { cp.innerHTML = ntCampos(v); cp.hidden = !cp.innerHTML; } }; const ntCampos = lid => { const fs = cfsVis(listaDe(lid)); return fs.length ? `<h4>Campos da lista</h4><div class="cf-g">${fs.map(f => cfCampo(f, '', 1)).join('')}</div>` : ''; };
 const ntLinha = () => `<div class="nt-ckl"><span class="cb" aria-hidden="true"></span><input name="ck" maxlength="120" placeholder="Item do checklist" enterkeyhint="next" autocomplete="off" aria-label="Item do checklist"><button type="button" class="ib" data-a="ntckx" aria-label="Tirar item">${ic('x')}</button></div>`;
 A.ntck = (v, el) => {
   const box = $('#ntCk'); if (!box) return;
@@ -223,7 +223,7 @@ A.novaT = () => {
   const pess = gente().map(m => { const u = m.uid || m.id; return `<label class="fgc nt-p">${pa(u, 26)}<input type="checkbox" name="q" value="${esc(u)}"${u === quem ? ' checked' : ''}>${esc(primeiro(u))}</label>`; }).join('');
   const pri = PJ_PRIORITIES.map(p => `<label class="nt-op" style="--c:${PRIO[p.id][0]}">${ic(PRIO[p.id][1])}<input type="radio" name="p" value="${p.id}"${p.id === 'normal' ? ' checked' : ''}>${esc(p.label)}</label>`).join('');
   /* etiquetas da equipe (as mesmas do app antigo): só aparecem quando existe alguma */
-  const tgs = pjTags.map(t => `<label class="nt-tg" style="--c:${corTg(t.color)}"><input type="checkbox" name="tg" value="${esc(t.id)}">${esc(t.name || 'Etiqueta')}</label>`).join('');
+  const tgs = pjTags.map(t => `<label class="nt-tg" style="--c:${corTg(t.color)}"><input type="checkbox" name="tg" value="${esc(t.id)}">${esc(t.name || 'Etiqueta')}</label>`).join(''); const cps = ntCampos(l0);
   abre(gh(ic('list-checks'), 'Tarefas') + `<h3>Nova tarefa</h3><p class="meta">Post não é tarefa: ele fica em Postagens.</p>
 <form class="fm ntf" data-f="novaT"><div class="nt-corpo">
 <section class="nt-sec"><h4>O que fazer</h4>
@@ -232,7 +232,7 @@ A.novaT = () => {
 <section class="nt-sec"><h4>Onde fica</h4>
 <label>Lista<select name="l" data-ch="ntl">${optLista(l0)}</select></label>
 <label>Cliente<select name="c"><option value="">Da agência</option>${opts(clientes().map(c => [c.id, nomeCli(c)]), '')}</select></label>
-<label>Status<select name="s">${ntSts(l0)}</select></label></section>
+<label>Status<select name="s">${ntSts(l0)}</select></label></section><section class="nt-sec" id="ntCampos"${cps ? '' : ' hidden'}>${cps}</section>
 <section class="nt-sec"><h4>Quem faz</h4><div class="nt-pes" role="group" aria-label="Quem faz">${pess || '<p class="fnota">Ninguém da equipe por aqui ainda.</p>'}</div></section>
 <section class="nt-sec"><h4>Quando</h4>
 <div class="two"><label>Data<input type="date" name="d"></label><label>Hora<input type="time" name="h"></label></div>
@@ -264,7 +264,7 @@ SUB.novaT = fd => {
   if (r) u.recurrence = {pattern: r, interval: 1};
   if (cks.length) u.subtasks = cks.map((t, i) => ({id: 'st_' + agora + '_' + i, title: t, done: false, doneAt: null}));
   const tgs = fd.getAll('tg').filter(x => pjTags.some(t => t.id === x));
-  if (tgs.length) u.tags = tgs;
+  if (tgs.length) u.tags = tgs; const cfv = {}; cfsVis(l).forEach(f => { const x = String(fd.get('cf_' + f.id) || '').trim(); if (x) cfv[f.id] = x; }); if (Object.keys(cfv).length) u.customFieldValues = cfv;
   pjUpdateTask(id, u);
   /* o envio do anexo guarda o id da tarefa logo no começo, então dá pra soltar o pjCurrentTaskId em seguida */
   if (arqs.length) { pjCurrentTaskId = id; try { arqs.forEach(f => pjAddTaskAttachment(f)); } finally { pjCurrentTaskId = null; } }
@@ -286,7 +286,7 @@ function pjOpenTask(id, aba) {
   if (!g.hidden && g.dataset.t) salvaTextosT();
   if (_comUnsub) { _comUnsub(); _comUnsub = null; }
   if (id !== pjCurrentTaskId) { pjComments = []; pjReplyTo = null; pjClearAttach(); }
-  pjCurrentTaskId = id; S.tt = aba || 'tarefa'; _etqAb = false;
+  pjCurrentTaskId = id; S.tt = aba || 'tarefa'; _etqAb = false; _cfAb = false;
   abre(janelaT(t), true, 'tmod'); g.dataset.t = id;
   pjRevBotao(id); pjRenderActivity(); pjRenderTaskAttachments(id);
   const l = $('#pjActivityList'); if (l) l.scrollTop = l.scrollHeight;
@@ -327,7 +327,7 @@ function tarefaParcial(forca) {
   if (preso) f.addEventListener('blur', pjScheduleRender, {once: true}); // não fecha o seletor aberto
   mantemFoco(g, () => {
     if (!preso) { const p = meta.querySelector('.pop'); meta.innerHTML = metaT(t, p && !p.hidden); }
-    $('#tmCkl').innerHTML = cklT(t); $('#tmCklN').textContent = cklN(t);
+    $('#tmCkl').innerHTML = cklT(t); $('#tmCklN').textContent = cklN(t); const cp = $('#tmCampos'); if (cp && (forca || !cp.contains(f))) cp.innerHTML = camposT(t);
     pjRenderTaskAttachments(id); pjRevBotao(id); pjRenderActivity();
     const de = g.querySelector('[data-in="tdesc"]'), ed = g.querySelector('.tm-ed');
     poe(g.querySelector('.tm-tit'), t.title, 'tit'); poe(de, t.description || '', 'desc');
@@ -345,17 +345,16 @@ function metaT(t, aberto) {
 <label class="tm-ch">${ic('clock')}<input type="time" data-ch="ttime" aria-label="Hora" value="${esc(t.dueTime || '')}"></label>
 <label class="tm-ch tm-pr" style="--c:${pr[0]}">${ic(pr[1])}<select data-ch="tpri" aria-label="Prioridade">${opts(PJ_PRIORITIES.map(p => [p.id, p.label]), t.priority || 'normal')}</select></label>
 <label class="tm-ch">${c ? avC(c, 20) : ic('storefront')}<select data-ch="tcli" aria-label="Cliente"><option value="">${l?.noClient ? 'Da agência' : 'Escolher cliente'}</option>${opts(clientes().map(x => [x.id, nomeCli(x)]), c?.id)}${!c && raw ? `<option value="__x" selected>${esc(nomeCliT(t))}</option>` : ''}</select></label>
-<label class="tm-ch">${ic('list')}<select data-ch="tli" aria-label="Lista">${optLista(t.listId)}</select></label>`
+<label class="tm-ch">${ic('list')}<select data-ch="tli" aria-label="Lista">${optLista(t.listId)}</select></label><button class="tm-ch" data-a="pomo" title="Iniciar uma sessão de Pomodoro nesta tarefa">${ic('timer')}<span>Pomodoro</span></button>`
     + (rec ? `<span class="tm-ch">${ic('repeat')}<span>${rec}</span></span>` : '') + rotulos.map(n => `<span class="tm-ch">${ic('tag')}<span>${esc(n)}</span></span>`).join('')
     + tagsDe(t).map(x => `<span class="tm-ch etq" style="--c:${corTg(x.color)}">${ic('tag')}<span>${esc(x.name || 'Etiqueta')}</span></span>`).join('')
     + etqT(t);
 }
 /* escolher etiqueta na janela: as mesmas do Criar tarefa, marca e desmarca na hora; id que sumiu do pj_tags continua guardado */
 function etqT(t) {
-  if (!pjTags.length) return '';
   const l = Array.isArray(t.tags) ? t.tags : [], tem = tagsDe(t).length;
   return `<button class="tm-ch" data-a="tetq" aria-expanded="${_etqAb}"${tem ? ' aria-label="Editar etiquetas" title="Editar etiquetas">' + ic('pencil-simple') : '>' + ic('tag') + '<span>Etiquetas</span>'}</button>`
-    + (_etqAb ? `<div class="nt-tgs tm-etq" role="group" aria-label="Etiquetas">${pjTags.map(x => `<button class="nt-tg" data-a="tetq1" data-v="${esc(x.id)}" aria-pressed="${l.includes(x.id)}" style="--c:${corTg(x.color)}">${esc(x.name || 'Etiqueta')}</button>`).join('')}</div>` : '');
+    + (_etqAb ? `<div class="nt-tgs tm-etq" role="group" aria-label="Etiquetas">${pjTags.map(x => `<button class="nt-tg" data-a="tetq1" data-v="${esc(x.id)}" aria-pressed="${l.includes(x.id)}" style="--c:${corTg(x.color)}">${esc(x.name || 'Etiqueta')}</button>`).join('')}<form class="tm-etq-novo" data-f="etqnova"><input name="x" maxlength="40" placeholder="Nova etiqueta" aria-label="Nome da etiqueta nova" autocomplete="off"><button class="bt sec" type="submit">${ic('plus')}Criar</button></form></div>` : '');
 }
 const cklN = t => { const s = t.subtasks || []; return s.length ? s.filter(x => x.done).length + '/' + s.length : ''; };
 const cklT = t => (t.subtasks || []).map((s, i) => `<div class="ck-row"><button class="ck${s.done ? ' ok' : ''}" role="checkbox" aria-checked="${!!s.done}" data-a="cki" data-v="${i}"><span class="cb">${s.done ? ic('check') : ''}</span><span class="ck-l">${esc(s.title)}</span></button><button class="ck-x" data-a="ckx" data-v="${i}" aria-label="Tirar item">${ic('x')}</button></div>`).join('');
@@ -368,7 +367,7 @@ function janelaT(t) {
 <div class="tm-corpo" data-tab="${S.tt}"><div class="tm-esq" data-sc><textarea class="tm-tit" rows="1" data-in="ttit" aria-label="Nome da tarefa" placeholder="Nome da tarefa">${esc(t.title)}</textarea>
 <div class="tm-meta" id="tmMeta">${metaT(t)}</div>
 <section class="tm-sec"><h4>Descrição</h4><div class="tm-ed"><div class="tm-fb"><button class="ib" data-a="tfmt" data-v="b" aria-label="Negrito">${ic('text-b')}</button><button class="ib" data-a="tfmt" data-v="i" aria-label="Itálico">${ic('text-italic')}</button><span class="tm-sep"></span><button class="ib" data-a="tfmt" data-v="l" aria-label="Link">${ic('link')}</button><button class="tm-pv" data-a="tfmt" data-v="p" aria-pressed="false">${ic('eye')}Pré-visualizar</button></div><textarea data-in="tdesc" aria-label="Descrição" placeholder="Escreva o que precisa ser feito">${esc(t.description)}</textarea><div class="tm-md"></div></div></section>
-<section class="tm-sec"><h4>Checklist <em id="tmCklN">${cklN(t)}</em></h4><div class="ckl" id="tmCkl">${cklT(t)}</div><form class="ck-novo" data-f="ckadd"><input name="x" maxlength="120" placeholder="Novo item" aria-label="Novo item da checklist" autocomplete="off"><button class="bt sec" type="submit">Adicionar</button></form></section>
+<section class="tm-sec" id="tmCampos">${camposT(t)}</section><section class="tm-sec"><h4>Checklist <em id="tmCklN">${cklN(t)}</em></h4><div class="ckl" id="tmCkl">${cklT(t)}</div><form class="ck-novo" data-f="ckadd"><input name="x" maxlength="120" placeholder="Novo item" aria-label="Novo item da checklist" autocomplete="off"><button class="bt sec" type="submit">Adicionar</button></form></section>
 <section class="tm-sec"><h4>Anexos <em id="tmAnxN">0</em><button class="u tm-add" data-a="tanexo">${ic('plus')}Adicionar</button></h4><div id="pjTaskAttachments"></div><button class="tm-drop" data-a="tanexo">${ic('upload-simple')}<b>Enviar arquivo</b><span>Escolha no aparelho ou arraste pra cá</span></button><input type="file" id="tmArq" data-ch="arqT" multiple hidden></section></div>
 <div class="tm-dir"><h4 class="tm-at-t">Atividade</h4><div id="pjActivityList" class="tm-at" data-sc></div><div id="pjReplyBanner" style="display:none"></div>
 <div class="tm-cx"><div id="pjCommentAttachPreview"></div><textarea id="pjCommentInput" rows="2" aria-label="Comentário" placeholder="Escreva um comentário. Use @ pra mencionar."></textarea><div><button class="ib" data-a="at" aria-label="Mencionar">${ic('at')}</button><button class="ib" data-a="tanexoC" aria-label="Anexar">${ic('paperclip')}</button><button class="bt pri" data-a="tcom">Enviar</button></div></div><input type="file" id="tmArqC" data-ch="arqC" hidden></div></div>
@@ -442,6 +441,121 @@ SUB.ckadd = fd => {
   i.value = ''; i.focus();
 };
 
+/* campos personalizados da lista: preencher na tarefa; em Gerenciar, criar, renomear, trocar o tipo e remover (vale pra lista toda) */
+const CF_TIPOS = [['text', 'Texto'], ['number', 'Número'], ['date', 'Data'], ['link', 'Link'], ['address', 'Endereço'], ['select', 'Opções']];
+const cfsDe = l => Array.isArray(l?.customFields) ? l.customFields : [];
+// o campo de cliente fica de fora: já aparece no chip de Cliente e é por ele que a tarefa acha o cliente
+const cfsVis = l => cfsDe(l).filter(f => f.type !== 'client');
+function cfCampo(f, val, nt) { // nt: campo da Nova tarefa, vai no formulário e grava ao criar
+  const v = esc(f.id), n = esc(f.name || 'Campo'), x = val == null ? '' : String(val), at = (nt ? `name="cf_${v}"` : `data-ch="tcf" data-v="${v}"`) + ` aria-label="${n}"`;
+  let c;
+  if (f.type === 'select') { const os = Array.isArray(f.options) ? f.options : []; c = `<select ${at}>${opts([['', 'Selecione'], ...os.map(o => [o, o]), ...(x && !os.includes(x) ? [[x, x]] : [])], x)}</select>`; }
+  else if (f.type === 'link') c = `<input inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" ${at} value="${esc(x)}" placeholder="https://"><button type="button" class="ib" data-a="cfab" data-v="${v}" aria-label="Abrir ${n}" title="Abrir">${ic('arrow-square-out')}</button>`;
+  else if (f.type === 'address') c = `<input ${at} value="${esc(x)}" placeholder="Rua, número e cidade"><button type="button" class="ib" data-a="cfmapa" data-v="${v}" aria-label="Ver ${n} no mapa" title="Ver no mapa">${ic('map-pin')}</button>`;
+  else c = `<input type="${f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}" ${at} value="${esc(x)}">`;
+  return `<div class="cf"><span>${n}</span><span class="cf-v">${c}</span></div>`;
+}
+function camposT(t) {
+  const l = listaDe(t.listId); if (!l) return '';
+  const fs = cfsVis(l), vs = t.customFieldValues || {};
+  const [ac, i, r] = _cfAb ? ['cfger', 'check', 'Pronto'] : fs.length ? ['cfger', 'sliders-horizontal', 'Gerenciar'] : ['cfadd', 'plus', 'Adicionar campo'];
+  const h = `<h4>Campos<button class="u tm-add" data-a="${ac}">${ic(i)}${r}</button></h4>`;
+  if (_cfAb) return h + `<div class="cf-ed">${fs.map(f => { const v = esc(f.id), n = esc(f.name || 'campo'); return `<div class="cf-r"><input data-ch="cfn" data-v="${v}" value="${esc(f.name || '')}" maxlength="40" placeholder="Nome do campo" aria-label="Nome do campo"><select data-ch="cft" data-v="${v}" aria-label="Tipo de ${n}">${opts(CF_TIPOS, f.type)}</select><button class="ib" data-a="cfx" data-v="${v}" aria-label="Remover ${n}" title="Remover">${ic('trash')}</button>${f.type === 'select' ? `<input data-ch="cfo" data-v="${v}" value="${esc((Array.isArray(f.options) ? f.options : []).join(', '))}" placeholder="Opções separadas por vírgula" aria-label="Opções de ${n}">` : ''}</div>`; }).join('')}<button class="bt sec cf-add" data-a="cfadd">${ic('plus')}Adicionar campo</button></div>`;
+  return h + (fs.length ? `<div class="cf-g">${fs.map(f => cfCampo(f, vs[f.id])).join('')}</div>` : '');
+}
+// sem redesenhar: o valor já está na tela e o foco segue pro próximo campo
+CH.tcf = (val, el) => { const t = tAtual(); if (t) { pjUpdateTaskField(t.id, el.dataset.v, val); pjScheduleRender(); } };
+A.cfab = (v, el) => { const x = el.parentNode.querySelector('input')?.value.trim(); if (x) window.open(/^https?:\/\//i.test(x) ? x : 'https://' + x, '_blank', 'noopener'); };
+A.cfmapa = (v, el) => { const x = el.parentNode.querySelector('input')?.value.trim(); if (x) window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x), '_blank', 'noopener'); };
+function cfSalva(fs, redesenha = true) {
+  const l = listaDe(tAtual()?.listId); if (!l) return;
+  l.customFields = fs;
+  pjC('pj_lists').doc(l.id).update({customFields: fs}).catch(() => toast('Não deu pra salvar os campos. Tente de novo.', 4000, 'error'));
+  if (redesenha) tarefaParcial(true);
+}
+const cfMuda = (id, fn, redesenha) => cfSalva(cfsDe(listaDe(tAtual()?.listId)).map(f => f.id === id ? fn(f) : f), redesenha);
+A.cfger = () => { _cfAb = !_cfAb; tarefaParcial(true); };
+A.cfadd = () => {
+  const l = listaDe(tAtual()?.listId); if (!l) return;
+  const id = 'cf_' + Date.now();
+  _cfAb = true; cfSalva([...cfsDe(l), {id, name: 'Novo campo', type: 'text'}]);
+  const n = $(`#tmCampos [data-ch="cfn"][data-v="${id}"]`); if (n) { n.focus(); n.select(); }
+};
+A.cfx = async v => {
+  const f = cfsDe(listaDe(tAtual()?.listId)).find(x => x.id === v); if (!f) return;
+  if (!await pjConfirmDanger({title: 'Remover campo', message: `O campo "${f.name}" sai de todas as tarefas desta lista, junto com o que foi preenchido nele.`, confirmLabel: 'Remover'})) return;
+  cfSalva(cfsDe(listaDe(tAtual()?.listId)).filter(x => x.id !== v)); toast(`Campo "${f.name}" removido`);
+};
+CH.cfn = (val, el) => { const x = val.trim().slice(0, 40), f = cfsDe(listaDe(tAtual()?.listId)).find(y => y.id === el.dataset.v); if (!f) return; if (!x) { el.value = f.name || ''; return; } if (x !== f.name) cfMuda(f.id, g => ({...g, name: x}), false); };
+CH.cft = (val, el) => cfMuda(el.dataset.v, ({options, ...g}) => val === 'select' ? {...g, type: val, options: options || []} : {...g, type: val});
+CH.cfo = (val, el) => cfMuda(el.dataset.v, g => ({...g, options: val.split(',').map(s => s.trim()).filter(Boolean)}), false);
+
+/* etiqueta nova pela janela: mesmo nome (sem acento e maiúscula) reaproveita a que já existe */
+const COR_ETQ = ['#6366f1', '#8b5cf6', '#ec4899', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#ef4444', '#64748b', '#a855f7', '#0ea5e9'];
+SUB.etqnova = async fd => {
+  const nome = String(fd.get('x') || '').trim().slice(0, 40), id = tAtual()?.id; if (!id || !nome) return;
+  let g = pjTags.find(x => norm(x.name).trim() === norm(nome));
+  if (!g) {
+    g = {id: pjId(), name: nome, color: COR_ETQ[Math.floor(Math.random() * COR_ETQ.length)], createdAt: Date.now()};
+    try { await pjC('pj_tags').doc(g.id).set(g); } catch (_) { toast('Não deu pra criar a etiqueta. Tente de novo.', 4000, 'error'); return; }
+    if (!pjTags.some(x => x.id === g.id)) pjTags.push(g);
+  }
+  const t = tAtual(); if (t?.id !== id) return;
+  const l = Array.isArray(t.tags) ? t.tags : [];
+  if (l.includes(g.id)) tarefaParcial(true); else salva({tags: [...l, g.id]});
+};
+
+/* Pomodoro: 25 min de foco, 5 de pausa, 15 de pausa longa a cada 4 focos; o foco numa tarefa entra no tempo dela */
+const POMO = {foco: [1500, 'Foco'], curta: [300, 'Pausa curta'], longa: [900, 'Pausa longa']};
+let _pomo = null;
+const pomoMS = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+function pomoT() {
+  const p = _pomo, vai = !!p.iv, t = pjAllTasks.find(x => x.id === p.t);
+  return `<div class="pm-top"><b class="pm-m">${POMO[p.modo][1]}</b><span class="pm-c" role="img" aria-label="${p.ciclo} de 4 focos">${[0, 1, 2, 3].map(i => `<i${i < p.ciclo ? ' class="ok"' : ''}></i>`).join('')}</span><button class="ib" data-a="pomox" aria-label="Fechar o Pomodoro" title="Fechar">${ic('x')}</button></div>`
+    + `<p class="pm-t" role="timer">${pomoMS(p.seg)}</p>` + (t ? `<p class="pm-n">${esc(t.title || 'Sem título')}</p>` : '')
+    + `<div class="pm-b"><button class="bt pri" data-a="pomoir">${ic(vai ? 'pause' : 'play')}${vai ? 'Pausar' : 'Iniciar'}</button><button class="ib" data-a="pomore" aria-label="Recomeçar" title="Recomeçar">${ic('arrow-counter-clockwise')}</button><button class="ib" data-a="pomopula" aria-label="Pular sessão" title="Pular sessão">${ic('skip-forward')}</button></div>`;
+}
+function pomoDesenha() {
+  let w = $('#pomo');
+  if (!_pomo) { w?.remove(); return; }
+  if (!w) { w = document.createElement('div'); w.id = 'pomo'; w.className = 'pomo'; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Pomodoro'); document.body.append(w); }
+  mantemFoco(w, () => { w.innerHTML = pomoT(); });
+}
+/* conta pela hora de terminar, não por desconto: aba em segundo plano atrasa o relógio */
+function pomoTick() { const p = _pomo; if (!p?.iv) return; p.seg = Math.max(0, Math.round((p.fim - Date.now()) / 1000)); const el = $('#pomo .pm-t'); if (el) el.textContent = pomoMS(p.seg); if (!p.seg) pomoFim(); }
+function pomoVai() { const p = _pomo; p.ini = Date.now(); p.fim = p.ini + p.seg * 1000; p.iv = setInterval(pomoTick, 1000); pomoDesenha(); }
+function pomoPara() {
+  const p = _pomo; if (!p?.iv) return;
+  clearInterval(p.iv); p.iv = 0;
+  const agora = Date.now(), ms = agora - p.ini, t = p.modo === 'foco' && pjAllTasks.find(x => x.id === p.t);
+  p.seg = Math.max(0, Math.round((p.fim - agora) / 1000));
+  // ponytail: menos de 1 min não entra no tempo da tarefa, pra clique sem querer não encher o relatório de horas
+  if (t && ms >= 60000) pjUpdateTask(t.id, {timeEntries: [...(Array.isArray(t.timeEntries) ? t.timeEntries : []), {uid: meuUid(), startedAt: p.ini, endedAt: agora, ms}]});
+}
+function pomoFim(pulou) {
+  const p = _pomo, foco = p.modo === 'foco';
+  pomoPara();
+  if (foco) { p.ciclo++; p.modo = p.ciclo >= 4 ? 'longa' : 'curta'; } else { if (p.ciclo >= 4) p.ciclo = 0; p.modo = 'foco'; }
+  p.seg = POMO[p.modo][0];
+  if (!pulou) {
+    const m = foco ? 'Foco encerrado. Hora da pausa.' : 'A pausa acabou. Hora de focar.';
+    toast(m, 6000);
+    // só avisa no sistema quando a permissão já foi dada; aqui não pede
+    try { if (document.hidden && Notification.permission === 'granted') new Notification('Pomodoro', {body: m}); } catch (_) {}
+  }
+  pomoDesenha();
+}
+A.pomo = () => {
+  const t = tAtual(); if (!t) return;
+  if (!_pomo) _pomo = {modo: 'foco', seg: POMO.foco[0], ciclo: 0, t: t.id, iv: 0};
+  else if (_pomo.t !== t.id) { const vai = !!_pomo.iv; pomoPara(); _pomo.t = t.id; if (vai) { pomoVai(); return; } }
+  pomoDesenha(); $('#pomo [data-a="pomoir"]')?.focus();
+};
+A.pomoir = () => { if (!_pomo) return; if (_pomo.iv) { pomoPara(); pomoDesenha(); } else pomoVai(); };
+A.pomore = () => { if (!_pomo) return; const vai = !!_pomo.iv; pomoPara(); _pomo.seg = POMO[_pomo.modo][0]; if (vai) pomoVai(); else pomoDesenha(); };
+A.pomopula = () => { if (_pomo) pomoFim(true); };
+A.pomox = () => { pomoPara(); _pomo = null; pomoDesenha(); };
+
 /* excluir tarefa */
 async function pjDeleteTaskModal(taskId) {
   if (!taskId) return;
@@ -456,4 +570,91 @@ async function pjDeleteTaskModal(taskId) {
     pjRenderMain();
     showToast('success','','Tarefa excluída');
   } catch(e) { showToast('error','','Erro ao excluir'); }
+}
+
+/* Pastas e listas (pedido de 08/12): só o administrador cria, renomeia, muda lista de pasta e exclui. Grava igual ao app antigo.
+   Mudar lista de pasta é novo (o antigo não tinha): só troca o folderId da lista; as tarefas guardam só a lista. */
+const plTar = lid => pjAllTasks.filter(t => t.listId === lid).length;
+const plSo = () => { if (userIsAdmin()) return true; showToast('warn', '', 'Só o administrador pode mudar pastas e listas.'); return false; };
+const plTopo = (t, sub) => gh(ic('folder'), 'Tarefas') + `<h3>${esc(t)}</h3>` + (sub ? `<p class="meta">${esc(sub)}</p>` : '');
+const plTrava = () => { const b = $('#gav button[type=submit]'); if (b) b.disabled = true; return b; };
+A.pastas = () => {
+  if (!plSo()) return;
+  const lin = (l, dentro) => `<div class="gpl-l${dentro ? ' gpl-in' : ''}">${ic('list')}<span class="gpl-n">${esc(l.name || 'Lista')}</span>${l.noClient ? '<span class="gpl-t">Sem cliente</span>' : ''}<span class="gpl-q">${nn(plTar(l.id), 'tarefa', 'tarefas')}</span><button class="ib" data-a="plLista" data-v="${esc(l.id)}" aria-label="Editar ${esc(l.name || 'lista')}" title="Editar">${ic('pencil-simple')}</button><button class="ib gpl-x" data-a="plEx" data-v="l:${esc(l.id)}" aria-label="Excluir ${esc(l.name || 'lista')}" title="Excluir">${ic('trash')}</button></div>`;
+  const secs = pjSpaces.map(s => {
+    const ls = pjLists.filter(l => l.spaceId === s.id), fs = pjFolders.filter(f => f.spaceId === s.id), ids = new Set(fs.map(f => f.id));
+    // mesma ordem do menu lateral: listas soltas, depois as pastas com as listas de dentro
+    const pas = fs.map(f => `<div class="gpl-l gpl-f">${ic('folder')}<span class="gpl-n">${esc(f.name || 'Pasta')}</span><button class="ib" data-a="plLista" data-v="n:${esc(s.id)}:${esc(f.id)}" aria-label="Nova lista em ${esc(f.name || 'pasta')}" title="Nova lista nesta pasta">${ic('plus')}</button><button class="ib" data-a="plPasta" data-v="${esc(f.id)}" aria-label="Renomear ${esc(f.name || 'pasta')}" title="Renomear">${ic('pencil-simple')}</button><button class="ib gpl-x" data-a="plEx" data-v="f:${esc(f.id)}" aria-label="Excluir ${esc(f.name || 'pasta')}" title="Excluir">${ic('trash')}</button></div>` + ls.filter(l => l.folderId === f.id).map(l => lin(l, true)).join('')).join('');
+    return `<section class="gpl-s" style="--e:${esc(s.color || s.cor || '#8a8f98')}"><div class="gpl-h"><i class="dot"></i><b>${esc(s.name || 'Espaço')}</b><button class="bt sec" data-a="plPasta" data-v="n:${esc(s.id)}">${ic('plus')}Pasta</button><button class="bt sec" data-a="plLista" data-v="n:${esc(s.id)}">${ic('plus')}Lista</button></div>${ls.filter(l => !ids.has(l.folderId)).map(l => lin(l)).join('')}${pas}${ls.length || fs.length ? '' : '<p class="meta">Nada aqui ainda.</p>'}</section>`;
+  }).join('');
+  abre(plTopo('Pastas e listas', 'Crie, renomeie, mude uma lista de pasta ou exclua. Só o administrador vê esta tela.') + `<div class="gpl">${secs || '<p class="meta">Nenhum espaço ainda.</p>'}</div>`, false);
+};
+A.plPasta = v => {
+  if (!plSo()) return;
+  const novo = String(v).startsWith('n:'), f = novo ? null : pjFolders.find(x => x.id === v), sid = novo ? v.slice(2) : f?.spaceId, s = pjSpaces.find(x => x.id === sid);
+  if (!s) return;
+  abre(plTopo(novo ? 'Nova pasta' : 'Renomear pasta', s.name || 'Espaço') + `<form class="fm" data-f="plPasta"><input type="hidden" name="id" value="${esc(f?.id || '')}"><input type="hidden" name="s" value="${esc(sid)}"><label>Nome da pasta<input name="n" required maxlength="80" placeholder="Ex.: Social" value="${esc(f?.name || '')}"></label><div class="bts"><button class="bt sec" type="button" data-a="pastas">Voltar</button><button class="bt pri" type="submit">${novo ? 'Criar pasta' : 'Salvar'}</button></div></form>`);
+};
+SUB.plPasta = async fd => {
+  if (!plSo()) return;
+  const id = fd.get('id'), name = limpa(fd.get('n')), spaceId = fd.get('s');
+  if (!name) return showToast('warn', '', 'Escreva o nome da pasta.');
+  const nid = id || pjId(), b = plTrava();
+  try {
+    if (id) await pjC('pj_folders').doc(id).update({name});
+    else await pjC('pj_folders').doc(nid).set({name, spaceId, order: pjFolders.length, createdAt: pjNow()});
+  } catch (e) { console.warn('[pj] pasta', e.code); if (b) b.disabled = false; return showToast('error', '', 'Não consegui salvar a pasta. Tente de novo.'); }
+  // o ouvinte troca a lista inteira (no banco real antes, no de teste depois); aqui só adianta a tela, sem duplicar
+  if (id) pjFolders = pjFolders.map(f => f.id === id ? {...f, name} : f);
+  else if (!pjFolders.some(f => f.id === nid)) pjFolders = [...pjFolders, {id: nid, name, spaceId, order: pjFolders.length}];
+  showToast('success', '', id ? 'Pasta renomeada' : 'Pasta criada'); A.pastas();
+};
+A.plLista = v => {
+  if (!plSo()) return;
+  const novo = String(v).startsWith('n:'), [, sN, fN] = novo ? v.split(':') : [], l = novo ? null : pjLists.find(x => x.id === v);
+  const sid = novo ? sN : l?.spaceId, s = pjSpaces.find(x => x.id === sid); if (!s) return;
+  const fid = novo ? (fN || '') : (l.folderId || ''), pas = pjFolders.filter(f => f.spaceId === sid);
+  abre(plTopo(novo ? 'Nova lista' : 'Editar lista', s.name || 'Espaço') + `<form class="fm" data-f="plLista"><input type="hidden" name="id" value="${esc(l?.id || '')}"><input type="hidden" name="s" value="${esc(sid)}"><label>Nome da lista<input name="n" required maxlength="80" placeholder="Ex.: Posts da semana" value="${esc(l?.name || '')}"></label>${pas.length ? `<label>Pasta<select name="f">${opts([['', 'Sem pasta'], ...pas.map(f => [f.id, f.name || 'Pasta'])], fid)}</select></label>` : ''}<label class="ckx"><input type="checkbox" name="nc"${l?.noClient ? ' checked' : ''}>Não precisa de cliente</label><p class="meta">Para listas internas (ideias, referências, RH): as tarefas não pedem cliente e podem ser concluídas sem escolher restaurante.</p><div class="bts"><button class="bt sec" type="button" data-a="pastas">Voltar</button><button class="bt pri" type="submit">${novo ? 'Criar lista' : 'Salvar'}</button></div></form>`);
+};
+SUB.plLista = async fd => {
+  if (!plSo()) return;
+  const id = fd.get('id'), name = limpa(fd.get('n')), spaceId = fd.get('s'), folderId = fd.get('f') || null, noClient = fd.has('nc');
+  if (!name) return showToast('warn', '', 'Escreva o nome da lista.');
+  const nid = id || pjId(), b = plTrava(), st = () => PJ_DEFAULT_STATUSES.map(x => ({...x}));
+  try {
+    if (id) await pjC('pj_lists').doc(id).update({name, noClient, folderId});
+    else await pjC('pj_lists').doc(nid).set({name, noClient, spaceId, folderId, statuses: st(), customFields: [], order: pjLists.length, createdAt: pjNow()});
+  } catch (e) { console.warn('[pj] lista', e.code); if (b) b.disabled = false; return showToast('error', '', 'Não consegui salvar a lista. Tente de novo.'); }
+  if (id) pjLists = pjLists.map(l => l.id === id ? {...l, name, noClient, folderId} : l);
+  else if (!pjLists.some(l => l.id === nid)) pjLists = [...pjLists, {id: nid, name, noClient, spaceId, folderId, statuses: st(), customFields: [], order: pjLists.length}];
+  showToast('success', '', id ? 'Lista salva' : 'Lista criada'); A.pastas();
+};
+A.plEx = async v => {
+  if (!plSo()) return;
+  const [tp, id] = String(v).split(':'), pasta = tp === 'f', it = (pasta ? pjFolders : pjLists).find(x => x.id === id); if (!it) return;
+  const ls = pasta ? pjLists.filter(l => l.folderId === id) : [it], q = ls.reduce((n, l) => n + plTar(l.id), 0), nome = it.name || (pasta ? 'Pasta' : 'Lista');
+  // vazia: só a confirmação; com coisa dentro: digitar o nome
+  if (pasta ? !ls.length : !q) { if (await pjConfirmDanger({title: pasta ? 'Excluir pasta' : 'Excluir lista', message: `Excluir "${nome}"? Não dá pra desfazer.`, confirmLabel: 'Excluir'})) await plApaga(tp, id); return; }
+  const junto = [pasta && nn(ls.length, 'lista', 'listas'), q && nn(q, 'tarefa', 'tarefas')].filter(Boolean).join(' e ');
+  abre(plTopo(pasta ? 'Excluir pasta' : 'Excluir lista', nome) + `<form class="fm" data-f="plEx"><input type="hidden" name="k" value="${esc(v)}"><p class="gpl-av">${ic('warning')}<span>Isso também exclui ${junto}. Não dá pra desfazer.${pasta ? ' Para manter uma lista, mude ela de pasta antes.' : ''}</span></p><label>Digite "${esc(nome)}" para confirmar<input name="n" autocomplete="off" required></label><div class="bts"><button class="bt sec" type="button" data-a="pastas">Voltar</button><button class="bt perigo" type="submit">${ic('trash')}Excluir</button></div></form>`);
+};
+SUB.plEx = async fd => {
+  if (!plSo()) return;
+  const [tp, id] = String(fd.get('k') || '').split(':'), it = (tp === 'f' ? pjFolders : pjLists).find(x => x.id === id); if (!it) return A.pastas();
+  if (norm(limpa(fd.get('n'))) !== norm(limpa(it.name || (tp === 'f' ? 'Pasta' : 'Lista')))) return showToast('warn', '', 'O nome não bate. Nada foi excluído.');
+  plTrava(); await plApaga(tp, id);
+};
+async function plApaga(tp, id) {
+  const pasta = tp === 'f', ls = pjLists.filter(l => pasta ? l.folderId === id : l.id === id);
+  try {
+    for (const l of ls) {
+      const s = await pjC('pj_tasks').where('listId', '==', l.id).get();
+      await Promise.all(s.docs.map(d => pjC('pj_tasks').doc(d.id).delete()));
+      await pjC('pj_lists').doc(l.id).delete(); pjTasks[l.id] = [];
+    }
+    if (pasta) await pjC('pj_folders').doc(id).delete();
+  } catch (e) { console.warn('[pj] excluir', e.code); showToast('error', '', 'Não consegui excluir. Tente de novo.'); return A.pastas(); }
+  const fora = new Set(ls.map(l => l.id));
+  pjAllTasks = pjAllTasks.filter(t => !fora.has(t.listId)); pjLists = pjLists.filter(l => !fora.has(l.id)); if (pasta) pjFolders = pjFolders.filter(f => f.id !== id);
+  showToast('success', '', pasta ? 'Pasta excluída' : 'Lista excluída'); A.pastas(); refaz();
 }
