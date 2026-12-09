@@ -30,7 +30,7 @@ const limpa = s => String(s ?? '').replace(EMO, '').replace(/\s+/g, ' ').replace
 const S = {cat:'todos', sel:null, aba:'feed', tq:'todas', tc:'', fechados:{}, cv:'kanban', seg:'todos', q:'', resp:'', etp:'', fech:false, tl:'', ga:'aval', gf:'todas', tv:'lista', td:'', rotaArg:null, tt:'tarefa'};
 
 /* quem vê o quê: uma tela sem R fica escondida (na Fase A só Tarefas aparece) */
-const PODE = { hoje: () => true, postagens: () => userCanSeeTab('entrada') || userCanSeeTab('visualizar'), tarefas: () => userCanSeeTab('projetos'), comercial: () => userIsAdmin(), google: () => userCanSeeTab('gmb'), metricas: () => userCanSeeTab('metricas'), clientes: () => userCanSeeTab('base'), equipe: () => userCanSeeTab('acesso'), ajustes: () => userIsAdmin() };
+const PODE = { hoje: () => true, postagens: () => userCanSeeTab('entrada') || userCanSeeTab('visualizar'), tarefas: () => userCanSeeTab('projetos'), comercial: () => userIsAdmin(), google: () => userCanSeeTab('gmb'), metricas: () => userCanSeeTab('metricas'), contratos: () => userCanSeeTab('contratos'), clientes: () => userCanSeeTab('base'), equipe: () => userCanSeeTab('acesso'), ajustes: () => userIsAdmin() };
 const pode = v => !!(R[v] && (PODE[v] ? PODE[v]() : true));
 
 /* pessoas e clientes */
@@ -266,6 +266,7 @@ function rota() {
   fechaPops();
   const h = location.hash.slice(1) || inicio(), i = h.indexOf('-'), v0 = i < 0 ? h : h.slice(0, i);
   const v = pode(v0) ? v0 : Object.keys(PODE).find(pode);
+  if (v !== 'contratos') contratosSair();
   S.rotaArg = i < 0 ? null : h.slice(i + 1);
   document.body.dataset.v = v || '';
   document.querySelectorAll('[data-view]').forEach(s => { s.hidden = s.dataset.view !== v; });
@@ -511,6 +512,7 @@ function paraTudo() {
   clearInterval(_pres); _pres = null;
   pjSpaces = []; pjFolders = []; pjLists = []; pjMembers = []; pjAllTasks = []; pjTasks = {}; _bdClientes = []; posts = []; pjTags = [];
   if (typeof cmSair === 'function') cmSair();
+  contratosSair();
 }
 
 /* membros do app (app_members): foto e permissão. Nunca mostrar senha provisória nem WhatsApp */

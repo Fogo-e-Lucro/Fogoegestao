@@ -6132,6 +6132,7 @@ _auth.onAuthStateChanged(async user => {
   // Restaura a última aba usada (persistida em localStorage); fallback: Gestão Central (Projetos)
   setTimeout(() => {
     if (typeof switchTab === 'function') {
+      if (window.ctrAbrirPedido?.()) return;
       const _VALID_TABS = (typeof ALL_TABS !== 'undefined') ? ALL_TABS : ['base','entrada','visualizar','acesso','social','lives','gmb','metricas','projetos','pop','contratos'];
       let _saved = null;
       try { _saved = localStorage.getItem('fg_active_tab'); } catch(_) {}
@@ -37047,7 +37048,7 @@ const POP = (() => {
       <div id="ctrWizardBody">
         <div id="ctrStep1">
           <h2>Envie o PDF do contrato</h2>
-          <p class="ctr-modal-sub">Só PDF, até 5 MB.</p>
+          <p class="ctr-modal-sub">Arquivo PDF de até 700 KB.</p>
           <label class="ctr-drop" id="ctrDrop">
             <input type="file" id="ctrPdfInput" accept="application/pdf" hidden>
             <div class="ctr-drop-empty">
@@ -38117,6 +38118,22 @@ const POP = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) _ctrCamStop(); });
   window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#assinar')) _ctrCamStop(); });
 
+  // Atalho da área de Contratos da equipe. Só abre depois que o login e as permissões carregarem.
+  const pedido = new URLSearchParams(location.search).get('contrato');
+  const pedidoValido = /^[a-zA-Z0-9_-]{1,128}$/.test(pedido || '') && !location.hash;
+  window.ctrTemPedido = pedidoValido;
+  window.ctrAbrirPedido = function(){
+    if (!pedidoValido || !cur()) return false;
+    if (!userCanSeeTab('contratos')) {
+      showToast('warn', '', 'Sua conta não tem acesso a Contratos.');
+      return false;
+    }
+    switchTab('contratos');
+    if (pedido === 'novo') ctrOpenCreate();
+    else ctrOpenDetail(pedido).catch(() => showToast('error', '', 'Não deu para abrir o contrato. Tente de novo.'));
+    return true;
+  };
+
   // ── Roteamento público #assinar?id=X ──
   function checkSignRoute(){
     const m = location.hash.match(/^#assinar[/?]id=([a-zA-Z0-9_-]+)/);
@@ -38263,7 +38280,7 @@ document.addEventListener('click', e => {
 (function () {
   var d = document.getElementById('fgMudou'), l = location;
   // ponytail: navegador sem janela nativa (Safari antes de 15.4) fica sem aviso; o resto abre o portal e os links públicos sem aviso, como o app já separa.
-  if (!d.showModal || /^\/cliente\//i.test(l.pathname) || /[?&]share=/.test(l.search) || /#share=|^#assinar/.test(l.hash)) return;
+  if (!d.showModal || window.ctrTemPedido || /^\/cliente\//i.test(l.pathname) || /[?&]share=/.test(l.search) || /#share=|^#assinar/.test(l.hash)) return;
   try { if (sessionStorage.getItem('fg_mudou_fica')) return; } catch (e) {}
   d.addEventListener('close', function () { try { sessionStorage.setItem('fg_mudou_fica', '1'); } catch (e) {} });
   d.showModal(); d.focus();
