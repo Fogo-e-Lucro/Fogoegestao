@@ -28,7 +28,7 @@ function contratosSair() {
   CT.recentes.clear();
   Object.assign(CT, {lista: [], remotos: [], pagina: 0, temMais: false, faseRemota: 'carregando', teste: false,
     filtro: 'todos', busca: '', fase: 'carregando', cancelar: null});
-  sec('contratos').replaceChildren();
+  $('#cl-contratos').replaceChildren();
   if (!$('#gav').hidden && $('#gav').classList.contains('ct-gaveta')) fecha(true);
 }
 
@@ -137,7 +137,7 @@ function contratosPreencher() {
     norm([contrato.title, contrato.clientName, contrato.clientEmail, ...(contrato.assinantes || []).map(p => `${p.nome} ${p.email}`)].join(' ')).includes(busca)
   );
 
-  mantemFoco(sec('contratos'), () => {
+  mantemFoco($('#cl-contratos'), () => {
     const pronto = CT.faseRemota === 'pronto';
     const carregando = CT.faseRemota === 'carregando';
     $('#ct-novo').disabled = !pronto;
@@ -170,13 +170,12 @@ function contratosPreencher() {
   });
 }
 
-R.contratos = () => {
+function contratosAbrir() {
   if (CT.cancelar) return;
-  sec('contratos').innerHTML = `
-    <div class="ct-topo">
-      <div><h2>Contratos</h2><p>Envie PDFs para assinatura e acompanhe os retornos.</p></div>
-      <div class="ct-topo-acoes"><button type="button" id="ct-atualizar" class="bt sec" data-a="contratosAtualizar" aria-label="Atualizar contratos" title="Atualizar contratos">${ic('arrows-clockwise')}</button>
-        <button type="button" id="ct-novo" class="bt ct-novo" data-a="contratoNovo" disabled>${ic('plus')}Novo contrato</button></div>
+  $('#cl-contratos').innerHTML = `
+    <div class="ct-acoes">
+      <button type="button" id="ct-atualizar" class="bt sec" data-a="contratosAtualizar" aria-label="Atualizar contratos" title="Atualizar contratos">${ic('arrows-clockwise')}</button>
+      <button type="button" id="ct-novo" class="bt ct-novo" data-a="contratoNovo" disabled>${ic('plus')}Novo contrato</button>
     </div>
     <div id="ct-painel">
       <p id="ct-servico" class="ct-servico" role="status" hidden></p>
@@ -190,7 +189,7 @@ R.contratos = () => {
     </div>`;
   contratosOuvir();
   contratosRemotos();
-};
+}
 
 IN.contratoBuscar = valor => {
   CT.busca = valor;
@@ -202,7 +201,7 @@ A.contratoFiltrar = filtro => {
 };
 A.contratoTentar = () => {
   contratosSair();
-  R.contratos();
+  contratosAbrir();
 };
 A.contratosAtualizar = () => contratosRemotos();
 A.contratosMais = () => contratosRemotos(CT.pagina + 1);

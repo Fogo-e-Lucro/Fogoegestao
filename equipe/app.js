@@ -30,7 +30,7 @@ const limpa = s => String(s ?? '').replace(EMO, '').replace(/\s+/g, ' ').replace
 const S = {cat:'todos', sel:null, aba:'feed', tq:'todas', tc:'', fechados:{}, cv:'kanban', seg:'todos', q:'', resp:'', etp:'', fech:false, tl:'', ga:'aval', gf:'todas', tv:'lista', td:'', rotaArg:null, tt:'tarefa'};
 
 /* quem vê o quê: uma tela sem R fica escondida (na Fase A só Tarefas aparece) */
-const PODE = { hoje: () => true, postagens: () => userCanSeeTab('entrada') || userCanSeeTab('visualizar'), tarefas: () => userCanSeeTab('projetos'), comercial: () => userIsAdmin(), google: () => userCanSeeTab('gmb'), metricas: () => userCanSeeTab('metricas'), contratos: () => userCanSeeTab('contratos'), clientes: () => userCanSeeTab('base'), equipe: () => userCanSeeTab('acesso'), ajustes: () => userIsAdmin() };
+const PODE = { hoje: () => true, postagens: () => userCanSeeTab('entrada') || userCanSeeTab('visualizar'), tarefas: () => userCanSeeTab('projetos'), comercial: () => userIsAdmin(), google: () => userCanSeeTab('gmb'), metricas: () => userCanSeeTab('metricas'), clientes: () => userCanSeeTab('base') || userCanSeeTab('contratos'), equipe: () => userCanSeeTab('acesso'), ajustes: () => userIsAdmin() };
 const pode = v => !!(R[v] && (PODE[v] ? PODE[v]() : true));
 
 /* pessoas e clientes */
@@ -260,13 +260,14 @@ const liq = (() => {
 })();
 /* rota e permissão */
 const inicio = () => matchMedia('(max-width:860px)').matches ? 'tarefas' : 'hoje'; // no celular o app abre em Tarefas, a aba principal
+const rotaPedida = () => location.hash === '#contratos' ? 'clientes-contratos' : location.hash.slice(1) || inicio();
 function rota() {
   if (document.body.dataset.auth !== 'dentro') return;
   if (!$('#gav').hidden) fecha(true);
   fechaPops();
-  const h = location.hash.slice(1) || inicio(), i = h.indexOf('-'), v0 = i < 0 ? h : h.slice(0, i);
+  const h = rotaPedida(), i = h.indexOf('-'), v0 = i < 0 ? h : h.slice(0, i);
   const v = pode(v0) ? v0 : Object.keys(PODE).find(pode);
-  if (v !== 'contratos') contratosSair();
+  if (v !== 'clientes') contratosSair();
   S.rotaArg = i < 0 ? null : h.slice(i + 1);
   document.body.dataset.v = v || '';
   document.querySelectorAll('[data-view]').forEach(s => { s.hidden = s.dataset.view !== v; });
@@ -314,8 +315,9 @@ function applyTabVisibility() {
   document.querySelectorAll('[data-pode]').forEach(a => { a.hidden = !pode(a.dataset.pode); });
   liq?.ajustar();
   if (document.body.dataset.auth !== 'dentro') return;
-  const quer = (location.hash.slice(1) || inicio()).split('-')[0];
+  const quer = rotaPedida().split('-')[0];
   if (document.body.dataset.v !== quer && pode(quer) || !pode(document.body.dataset.v)) rota();
+  else if (document.body.dataset.v === 'clientes') R.clientes(S.rotaArg);
 }
 const go = h => { if (!$('#gav').hidden) fecha(); if (location.hash !== h) try { history[history.state?.gav ? 'replaceState' : 'pushState'](null, '', location.href.split('#')[0] + h); } catch (e) { location.hash = h; return; } rota(); };
 
