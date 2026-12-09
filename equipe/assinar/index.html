@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; frame-src https://app.zapsign.com.br https://sandbox.app.zapsign.com.br; base-uri 'none'; form-action 'none'">
+  <title>Assinar contrato | Fogo &amp; Lucro</title>
+  <link rel="stylesheet" href="assinatura.css">
+  <script src="assinatura.js" defer></script>
+</head>
+<body>
+  <header class="marca">Fogo <span>&amp;</span> Lucro</header>
+  <main>
+    <div class="topo">
+      <h1>Assinar contrato</h1>
+      <p id="teste" class="teste" hidden>Documento de teste.</p>
+      <p id="situacao" role="status" aria-live="polite" hidden></p>
+      <button type="button" id="tentar" hidden>Tentar de novo</button>
+    </div>
+    <iframe id="assinatura" title="Leia e assine seu contrato" referrerpolicy="no-referrer"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups" hidden></iframe>
+    <noscript><p>Ative o JavaScript para abrir o contrato.</p></noscript>
+  </main>
+</body>
+</html>

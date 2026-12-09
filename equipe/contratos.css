@@ -1,11 +1,13 @@
 [data-view="contratos"] {
   max-width: 1080px;
   margin: 0 auto;
+}
+[data-view="contratos"], .ct-gaveta {
   --ct-acao: #bf3010;
   --ct-aguarda: #a34108;
   --ct-assinado: #167141;
 }
-[data-tema="escuro"] [data-view="contratos"] {
+[data-tema="escuro"] :is([data-view="contratos"], .ct-gaveta) {
   --ct-aguarda: #ffab70;
   --ct-assinado: #64dc9a;
 }
@@ -25,14 +27,18 @@
   margin-bottom: 8px;
 }
 .ct-topo p { color: var(--g1); }
-.ct-topo .ct-novo {
+.ct-topo-acoes { display: flex; align-items: center; gap: 8px; }
+.ct-topo-acoes .bt { min-height: 46px; }
+.ct-topo .ct-novo, .ct-gaveta .ct-novo {
   min-height: 46px;
   padding-inline: 15px;
-  background: var(--ct-acao);
+  background: var(--ct-acao, #bf3010);
   color: #fff;
   flex: none;
 }
 .ct-novo:hover { filter: brightness(.9); }
+.ct-novo:disabled, #ct-atualizar:disabled, #ct-mais:disabled { opacity: .58; cursor: default; }
+.ct-servico { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--ln); border-left: 3px solid #bf3010; border-radius: 8px; color: var(--ink); background: var(--card); }
 .ct-filtros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .ct-filtro {
   display: grid;
@@ -85,22 +91,7 @@
 .ct-status::before { content: ''; width: 6px; height: 6px; flex: none; border-radius: 100%; background: currentColor; }
 [data-status="pending"] .ct-status { color: var(--ct-aguarda); }
 [data-status="signed"] .ct-status { color: var(--ct-assinado); }
-.ct-copiar {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding-inline: 9px;
-  flex: none;
-  margin-right: 9px;
-  font-weight: 700;
-  font-size: 13px;
-  border-radius: 9px;
-}
-.ct-copiar i { font-size: 17px; }
-.ct-copiar:hover { background: var(--bg); }
+#ct-mais { margin-top: 14px; }
 .ct-vazio {
   display: grid;
   justify-items: center;
@@ -115,9 +106,26 @@
 .ct-vazio i { font-size: 25px; color: var(--ink); }
 .ct-vazio strong { color: var(--ink); }
 .ct-vazio button { margin-top: 7px; }
-@media (min-width: 761px) {
-  .ct-linha { display: grid; grid-template-columns: minmax(0, 1fr) 122px; }
-}
+.ct-gaveta { overflow-y: auto; }
+.ct-form fieldset { display: grid; gap: 9px; padding: 10px 12px 12px; min-width: 0; border: 1px solid var(--ln); border-radius: 10px; }
+.ct-form legend { padding-inline: 5px; font-weight: 700; }
+.ct-form input { font-size: 16px; }
+.ct-pdf { position: relative; cursor: pointer; }
+.ct-form .ct-pdf input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; border: 0; }
+.ct-arquivo { min-height: 48px; display: flex; align-items: center; gap: 9px; padding: 8px 12px; border: 1px dashed var(--g2); border-radius: 10px; font-size: 15px; overflow-wrap: anywhere; }
+.ct-arquivo i { font-size: 20px; }
+.ct-pdf:focus-within .ct-arquivo { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ct-form small, .ct-orientacao { color: var(--g1); }
+.ct-form-erro { font-weight: 600; color: var(--ri); }
+#ct-detalhe-conteudo { margin-top: 14px; }
+#ct-detalhe-conteudo h3 { margin: 0 0 4px; overflow-wrap: anywhere; }
+#ct-detalhe-conteudo .ct-status, #ct-detalhe-conteudo .ct-orientacao { margin-top: 10px; }
+.ct-pessoas { display: grid; gap: 8px; margin: 14px 0; list-style: none; }
+.ct-pessoas li { display: grid; gap: 7px; padding: 12px; border: 1px solid var(--ln); border-radius: 12px; }
+.ct-pessoas li span { display: block; color: var(--g1); overflow-wrap: anywhere; }
+.ct-pessoas li b { color: var(--ok); font-size: 13px; }
+.ct-pessoa-acoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-pessoa-acoes .bt { min-height: 44px; }
 @media (max-width: 760px) {
   .ct-topo { align-items: start; flex-direction: column; }
   .ct-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -128,8 +136,6 @@
   .ct-status { grid-column: 2; grid-row: 2; }
   .ct-detalhe time { grid-column: 2; grid-row: 3; font-size: 11px; }
   .ct-seta { grid-column: 3; grid-row: 1/3; }
-  .ct-copiar { border: 1px solid var(--ln); margin-right: 8px; }
-  .ct-copiar span { display: none; }
 }
 @media (max-width: 390px) {
   .ct-busca { align-items: stretch; flex-direction: column; gap: 6px; }
