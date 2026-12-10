@@ -291,8 +291,8 @@ const poe = (el, v, k) => { if (el && document.activeElement !== el && !(k in _s
 function tarefaParcial(forca) {
   const g = $('#gav'), id = g.dataset.t, t = tPor(id);
   if (!t) { fecha(); toast('Essa tarefa foi apagada.'); return; }
-  const f = document.activeElement, meta = $('#tmMeta'), preso = !forca && f && meta.contains(f) && /^(INPUT|SELECT)$/.test(f.tagName);
-  if (preso) f.addEventListener('blur', pjScheduleRender, {once: true}); // não fecha o seletor aberto
+  const f = document.activeElement, meta = $('#tmMeta'), dh = /^(date|time)$/.test(f?.type), preso = f && meta.contains(f) && (dh || !forca && /^(INPUT|SELECT)$/.test(f.tagName));
+  if (preso) f.addEventListener('blur', pjScheduleRender, {once: true}); // não fecha o seletor aberto; data e hora ficam no lugar até sair do campo (no celular a troca fechava o seletor e travava a digitação)
   mantemFoco(g, () => {
     if (!preso) { const p = meta.querySelector('.pop'); meta.innerHTML = metaT(t, p && !p.hidden); }
     $('#tmCkl').innerHTML = cklT(t); $('#tmCklN').textContent = cklN(t); const cp = $('#tmCampos'); if (cp && (forca || !cp.contains(f))) cp.innerHTML = camposT(t);
