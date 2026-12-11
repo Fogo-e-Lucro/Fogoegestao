@@ -252,6 +252,7 @@ R.google = id => {
   if (id !== GM.cur) { GM.cur = id; S.ga = 'aval'; S.gf = 'todas'; }
   const el = sec('google'), pre = id === 'pre' || !!id?.startsWith('pre-'), ok = pre || GM.st === true && GM.perfis.length > 0;
   el.innerHTML = pre ? gmPreTela(id.slice(4)) : GM.perfis.length ? (id ? gmPerfilTela(id) : gmLista()) : gmConexao();
+  gmMapaMonta();
   // movimento só quando a tela aparece ou o conteúdo muda de verdade, nunca a cada redesenho
   const k1 = ok ? (pre ? 'pre' : id || 'lista') : '', k2 = pre ? (GM.pre?.p ? 'pre|' + GM.pre.p.id : '') : ok && id ? `${id}|${S.ga}|${S.gf}|${Array.isArray(gmD(id).rv)}` : '';
   const a1 = !!k1 && GM.an1 !== k1, a2 = !!k2 && GM.an2 !== k2;
@@ -1106,61 +1107,215 @@ A.gfdel = async (i, el) => {
   pjScheduleRender();
 };
 
-/* ---------- Análise: grade de posições e pontos do perfil ----------
-   Mesma busca do app de hoje: o endereço vira coordenada (Geocoding) e cada ponto da grade pergunta a posição ao DataForSEO.
-   Cada busca consulta GM_GRADE ao quadrado pontos, num serviço pago. */
-const GM_GRADE = 7, GM_KM = 1; // ponytail: grade fixa 7 por 7 e 1 km entre os pontos (raio de 3 km); o app de hoje deixava escolher tamanho, raio e precisão
+/* ---------- Análise: posição no Maps e pontos do perfil ----------
+   A pessoa monta a grade: o que o cliente digita no Google, o tamanho e a distância entre os pontos.
+   Cada ponto pergunta ao DataForSEO quem aparece no Google Maps dali, com a mesma chamada do app de hoje (paga, só quando toca em Buscar).
+   A lista de cada ponto fica na memória da visita: é dela que sai quem aparece na frente. */
+const GM_GRADES = [3, 5, 7, 9, 11, 13, 15], GM_KMS = [0.5, 1, 1.5, 2, 3, 5];
 const gmKws = l => ['restaurante perto de mim', 'delivery perto de mim', String(l.title || '').trim().toLowerCase()].filter(Boolean);
-const gmPosCor = v => v <= 3 ? '#15803d' : v <= 10 ? '#c2410c' : '#dc2626';
+const gmPosCor = v => v === null ? '#a1a1aa' : !v ? '#3f3f46' : v <= 3 ? '#15803d' : v <= 10 ? '#c2410c' : '#dc2626';
+const gmPosT = v => v === null ? '?' : v || '20+';
 const gmRankLoc = l => (l.name || l.title || '').replace(/\//g, '_');
+const gmKmT = k => String(k).replace('.', ',') + ' km';
+const gmNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const gmRankOnde = (p, km) => [[p.row * km, 'ao norte', 'ao sul'], [p.col * km, 'a leste', 'a oeste']].filter(([v]) => v).map(([v, a, b]) => `${gmKmT(Math.abs(v))} ${v > 0 ? a : b}`).join(' e ');
 
-async function gmRankBusca(l, kw, prog) {
+/* onde fica a casa: pelo lugar no Google quando tem, senão pelo endereço (Geocoding, como o app de hoje) */
+async function gmRankCentro(alvo) {
+  if (alvo.c) return alvo.c;
+  if (alvo.pid) {
+    try { const j = await gmPlaces('places/' + encodeURIComponent(alvo.pid), null, 'location'); if (j.location) return {lat: j.location.latitude, lng: j.location.longitude}; }
+    catch (_) { /* segue pelo endereço */ }
+  }
   const chave = getApiKey('google_places');
-  if (!chave && !l._c) throw new Error('Configure a chave do Google Places nas Configurações.');
-  if (!getApiKey('dataforseo')) throw new Error('Configure a chave do DataForSEO nas Configurações.');
-  let c = l._c; // a pré-análise já traz a coordenada do lugar
-  if (!c) {
-    const a = l.storefrontAddress, end = a ? [a.addressLines?.[0], a.locality, a.administrativeArea].filter(Boolean).join(', ') : l.title || '';
-    const geo = await (await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(end)}&key=${chave}`)).json();
-    if (['REQUEST_DENIED', 'OVER_DAILY_LIMIT', 'OVER_QUERY_LIMIT'].includes(geo?.status)) { gmbShowBillingAlert('google'); throw new Error('Créditos Google esgotados. Recarregue para continuar.'); }
-    c = geo?.results?.[0]?.geometry?.location;
-    if (!c) throw new Error('Não foi possível localizar o endereço no Google Maps.');
-  }
-  const pts = gmbRankGridPoints(c.lat, c.lng, GM_GRADE, GM_KM), res = [], biz = l.title || l.name || '';
-  for (let i = 0; i < pts.length; i += 5) { // de 5 em 5 pontos, a precisão "Médio" do app de hoje
-    prog(i);
-    res.push(...await Promise.all(pts.slice(i, i + 5).map(async p => ({row: p.row, col: p.col, pos: (await gmbRankFetchPos(kw, biz, p.lat, p.lng))?.pos ?? null}))));
-  }
-  return res;
+  if (!chave) throw new Error('Configure a chave do Google Places nas Configurações.');
+  const a = alvo.l?.storefrontAddress, end = a ? [a.addressLines?.[0], a.locality, a.administrativeArea].filter(Boolean).join(', ') : alvo.nome;
+  const geo = await (await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(end)}&key=${chave}`)).json();
+  if (['REQUEST_DENIED', 'OVER_DAILY_LIMIT', 'OVER_QUERY_LIMIT'].includes(geo?.status)) { gmbShowBillingAlert('google'); throw new Error('Créditos Google esgotados. Recarregue para continuar.'); }
+  const c = geo?.results?.[0]?.geometry?.location;
+  if (!c) throw new Error('Não foi possível localizar o endereço no Google Maps.');
+  return c;
 }
-/* guarda a média da busca no mesmo lugar do app de hoje (gmb_rank_history); a grade em si não fica guardada */
-async function gmRankGrava(l, kw, pts, ts) {
-  if (!_db || !_auth?.currentUser) return;
-  const v = pts.filter(p => p.pos && p.pos <= 20), d = gmD(gmId(l));
+
+/* um ponto da grade: a lista do Google Maps dali, com a casa marcada. null quando o ponto não respondeu */
+async function gmRankPonto(kw, alvo, lat, lng) {
+  let res;
   try {
-    await _db.collection('gmb_rank_history').add({locId: gmRankLoc(l), keyword: kw, grid: GM_GRADE, km: GM_KM,
-      avgPos: parseFloat((v.reduce((s, p) => s + p.pos, 0) / (v.length || 1)).toFixed(1)), ts, uid: _auth.currentUser.uid});
+    res = await fetch('https://api.dataforseo.com/v3/serp/google/maps/live/advanced', {method: 'POST',
+      headers: {Authorization: 'Basic ' + btoa(getApiKey('dataforseo')), 'Content-Type': 'application/json'},
+      body: JSON.stringify([{keyword: kw, location_coordinate: `${lat.toFixed(6)},${lng.toFixed(6)},9km`, language_code: 'pt', device: 'desktop', depth: 20}])});
+  } catch (_) { return null; }
+  const t = (await res.json().catch(() => null))?.tasks?.[0];
+  if (res.status === 402 || res.status === 403 || t?.status_code === 40006 || t?.status_code === 40015) { gmbShowBillingAlert('dataforseo'); throw new Error('Créditos do DataForSEO esgotados. Recarregue pra continuar.'); }
+  if (t?.status_code !== 20000) return null;
+  const nome = gmNorm(alvo.nome), eu = it => alvo.pid && it.place_id ? it.place_id === alvo.pid
+    : (m => nome.length > 3 && m.length > 3 && (m.includes(nome) || nome.includes(m)))(gmNorm(it.title));
+  const top = (t.result?.[0]?.items || []).filter(it => it.type === 'maps_search')
+    .map((it, i) => ({p: it.rank_group || i + 1, t: it.title || '-', k: it.place_id || it.cid || it.title || String(i), r: it.rating?.value || 0, v: it.rating?.votes_count || 0, cat: it.category || '', eu: eu(it)}));
+  return {pos: top.find(x => x.eu)?.p || 0, top};
+}
+
+/* roda a grade de 5 em 5 pontos (o "Médio" do app de hoje) e refaz uma vez os que não responderam */
+async function gmRankRoda(alvo, d, l) {
+  const kw = String(d.kw || '').trim().toLowerCase(), g = d.rg || 7, km = d.rkm || 1;
+  if (GM.busy) return;
+  if (!kw) { showToast('warn', 'Digite o que o cliente busca no Google.'); $('#grkw')?.focus(); return; }
+  if (!getApiKey('dataforseo')) { showToast('error', 'Configure a chave do DataForSEO nas Configurações.'); return; }
+  const b = GM.busy = {id: GM.cur, n: 0, tot: g * g};
+  pjScheduleRender();
+  try {
+    const c = d.rc || (d.rc = await gmRankCentro(alvo));
+    const pts = gmbRankGridPoints(c.lat, c.lng, g, km).map(p => ({row: p.row, col: p.col, lat: p.lat, lng: p.lng, pos: null, top: []}));
+    const roda = async lista => { for (let i = 0; i < lista.length; i += 5) await Promise.all(lista.slice(i, i + 5).map(async p => {
+      const x = await gmRankPonto(kw, alvo, p.lat, p.lng);
+      if (x) Object.assign(p, x);
+      b.n = Math.min(b.n + 1, b.tot); pjScheduleRender();
+    })); };
+    await roda(pts);
+    await roda(pts.filter(p => p.pos === null));
+    if (pts.every(p => p.pos === null)) throw new Error('O DataForSEO não respondeu agora. Tente de novo em alguns minutos.');
+    const r = {kw, g, km, c, ts: Date.now(), pts};
+    d.rks = [r, ...(d.rks || [])].slice(0, 6); d.rka = 0; d.rsel = null;
+    showToast('success', 'Busca pronta');
+    if (l) gmRankGrava(l, r);
+  } catch (e) { showToast('error', e?.message || 'Não consegui buscar as posições.'); }
+  finally { GM.busy = null; pjScheduleRender(); }
+}
+/* guarda a média da busca no mesmo lugar do app de hoje (gmb_rank_history), com os mesmos campos; a grade em si não fica guardada */
+async function gmRankGrava(l, r) {
+  if (!_db || !_auth?.currentUser) return;
+  const v = r.pts.filter(p => p.pos > 0), d = gmD(gmId(l));
+  try {
+    await _db.collection('gmb_rank_history').add({locId: gmRankLoc(l), keyword: r.kw, grid: r.g, km: r.km,
+      avgPos: v.length ? parseFloat((v.reduce((s, p) => s + p.pos, 0) / v.length).toFixed(1)) : 0, ts: r.ts, uid: _auth.currentUser.uid});
     delete d.rh; delete d.rhE; pjScheduleRender();
   } catch (e) { console.warn('gmb_rank_history', e?.message); }
 }
 
-/* a grade pronta de uma busca, a mesma no perfil e na pré-análise */
-function gmGrade(r, nome, kw) {
-  const n = GM_GRADE ** 2, ok = r.pts.filter(p => p.pos > 0 && p.pos <= 20), t3 = r.pts.filter(p => p.pos > 0 && p.pos <= 3).length;
-  const media = ok.length ? ok.reduce((s, p) => s + p.pos, 0) / ok.length : 0, meio = (n - 1) / 2;
-  return `<div class="gmd"><div><div class="grade">${r.pts.map((p, i) => { const v = p.pos > 0 ? p.pos : 21; return `<span class="gpo" style="--c:${gmPosCor(v)}${i === meio ? ';box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)' : ''}"${i === meio ? ' title="A loja"' : ''}>${v > 20 ? '20+' : v}</span>`; }).join('')}</div>
-<div class="gleg"><span><i class="dot" style="--e:#15803d"></i>1 a 3: aparece no mapa</span><span><i class="dot" style="--e:#c2410c"></i>4 a 10</span><span><i class="dot" style="--e:#dc2626"></i>11 ou mais</span></div></div>
-<div><dl class="hor"><dt>Posição média</dt><dd>${media ? gmNota(media) : 'Fora do top 20'}</dd><dt>Entre os 3 primeiros</dt><dd>${t3} de ${n} pontos</dd><dt>Fora dos 20 primeiros</dt><dd>${n - ok.length} de ${n} pontos</dd></dl>
-<p class="fnota">Cada bolinha é um ponto no mapa. O número é a posição de ${nome} pra quem busca "${esc(kw)}" dali. Até 3 aparece no mapa sem rolar. A posição média conta só os pontos em que o perfil aparece entre os 20 primeiros. Busca feita ${esc(dataBR(new Date(r.ts).toISOString().slice(0, 10)))} às ${new Date(r.ts).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'})}.</p></div></div>`;
+/* quem aparece antes da casa, somando todos os pontos: em quantos pontos e em que posição média */
+function gmRankFrente(r) {
+  const m = new Map();
+  for (const p of r.pts) {
+    if (p.pos === null) continue;
+    for (const x of p.top) {
+      if (x.eu || p.pos && x.p >= p.pos) continue;
+      const c = m.get(x.k) || {t: x.t, r: x.r, v: x.v, cat: x.cat, n: 0, s: 0};
+      c.n++; c.s += x.p; m.set(x.k, c);
+    }
+  }
+  return [...m.values()].sort((a, b) => b.n - a.n || a.s / a.n - b.s / b.n);
 }
+
+/* a grade em bolinhas, no lugar do mapa quando o Google Maps não carrega */
+function gmRankPontos(r, sel) {
+  const ord = r.pts.map((p, i) => [p, i]).sort((a, b) => b[0].row - a[0].row || a[0].col - b[0].col);
+  return `<div class="grade grg" style="grid-template-columns:repeat(${r.g},minmax(0,1fr))">${ord.map(([p, i]) => `<button type="button" class="gpo${i === sel ? ' gsel' : ''}" style="--c:${gmPosCor(p.pos)}" data-a="grpt" data-v="${i}">${gmPosT(p.pos)}</button>`).join('')}</div>`;
+}
+
+/* o cartão inteiro, o mesmo no perfil e na pré-análise: o que buscar, a grade e o resultado */
+function gmRankCard(d, kws, nome) {
+  if (d.kw === undefined) d.kw = kws[0] || '';
+  const g = d.rg || 7, km = d.rkm || 1, n = g * g, lado = gmKmT(km * (g - 1)), b = GM.busy?.id === GM.cur ? GM.busy : null, r = d.rks?.[d.rka || 0];
+  const seg = (a, lista, v, t) => `<div class="grsg" role="group">${lista.map(x => `<button type="button" class="${x === v ? 'gsel' : ''}" data-a="${a}" data-v="${x}" aria-pressed="${x === v}">${t(x)}</button>`).join('')}</div>`;
+  return `<form class="grf" data-f="grk"><label class="grl" for="grkw">O que o cliente digita no Google</label>
+<label class="gpin grin">${ic('magnifying-glass')}<input id="grkw" name="kw" data-in="grkw" value="${esc(d.kw)}" maxlength="80" autocomplete="off" spellcheck="false" placeholder="pizzaria perto de mim"></label>
+<div class="grch">${kws.map(k => `<button type="button" class="grc${k === d.kw ? ' gsel' : ''}" data-a="grkc" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+<div class="grop"><div><span class="grl">Tamanho da grade</span>${seg('grg', GM_GRADES, g, x => `${x} x ${x}`)}</div><div><span class="grl">Distância entre os pontos</span>${seg('grm', GM_KMS, km, gmKmT)}</div></div>
+<div class="grgo"><p><b>${n} pontos</b> cobrindo ${lado} por ${lado} ao redor da casa. Cada ponto é uma busca paga no DataForSEO e só roda quando toca em Buscar.</p><button class="bt pri" type="submit"${GM.busy ? ' disabled' : ''}>${ic('target')}${b ? `Buscando ${b.n} de ${b.tot}` : `Buscar ${n} pontos`}</button></div>
+${b ? `<div class="grpr" role="progressbar" aria-valuenow="${b.n}" aria-valuemax="${b.tot}"><i style="width:${Math.round(b.n / b.tot * 100)}%"></i></div>` : ''}</form>${r ? gmRankRes(d, r, nome) : ''}`;
+}
+
+function gmRankRes(d, r, nome) {
+  const n = r.pts.length, meio = (n - 1) / 2, ok = r.pts.filter(p => p.pos > 0), nv = r.pts.filter(p => p.pos !== null).length || 1;
+  const t3 = ok.filter(p => p.pos <= 3).length, t10 = ok.filter(p => p.pos <= 10).length, fora = nv - ok.length, media = ok.length ? ok.reduce((s, p) => s + p.pos, 0) / ok.length : 0;
+  const pc = x => Math.round(x / nv * 100) + '% dos pontos', sel = r.pts[d.rsel] ? d.rsel : meio, ps = r.pts[sel], nm = esc(nome);
+  const quando = new Date(r.ts).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}).replace(',', ' às');
+  const outras = d.rks.length > 1 ? `<div class="grch">${d.rks.map((x, i) => `<button type="button" class="grc${x === r ? ' gsel' : ''}" data-a="grka" data-v="${i}">"${esc(x.kw)}", ${x.g} x ${x.g}</button>`).join('')}</div>` : '';
+  const kpis = `<div class="kpis gpk grk">${gmK('Posição média', media ? gmNota(media) : '-', media ? 'nos pontos em que aparece' : 'não aparece')}${gmK('Entre os 3 primeiros', `${t3} de ${nv}`, pc(t3), t3 / nv >= .5 ? 'bom' : t3 / nv < .2 ? 'ruim' : '')}${gmK('Entre os 10 primeiros', `${t10} de ${nv}`, pc(t10))}${gmK('Não aparece', `${fora} de ${nv}`, 'fora dos 20 primeiros', fora ? 'ruim' : 'bom')}</div>`;
+
+  GM.mapaQuer = GM.semMapa ? null : {r, sel};
+  const mapa = GM.semMapa ? gmRankPontos(r, sel) : '<div class="gmapa" id="gmapa"></div>';
+  const lista = ps.top.slice(0, 10), euFora = ps.top.find(x => x.eu && x.p > 10);
+  const lado = `<aside class="grpt" data-sc="grpt"><span class="grl">${sel === meio ? 'No endereço da casa' : 'A ' + esc(gmRankOnde(ps, r.km)) + ' da casa'}</span>
+<div class="grpos"><b style="--c:${gmPosCor(ps.pos)}">${gmPosT(ps.pos)}</b><p>${ps.pos === null ? 'Este ponto não respondeu. Busque de novo pra completar.' : ps.pos ? `Quem busca daqui vê ${nm} em ${ps.pos}º lugar.` : `Quem busca daqui não vê ${nm} entre os 20 primeiros.`}</p></div>
+${lista.length ? `<ol class="grol">${[...lista, ...(euFora ? [euFora] : [])].map(x => `<li${x.eu ? ' class="geu"' : ''}><em>${x.p}</em><span>${esc(x.t)}<small>${x.r ? `nota ${gmNota(x.r)}, ` : ''}${gmMil(x.v)} ${x.v === 1 ? 'avaliação' : 'avaliações'}</small></span></li>`).join('')}</ol>` : ''}</aside>`;
+  const leg = `<div class="gleg">${[['#15803d', '1 a 3: aparece no mapa sem rolar'], ['#c2410c', '4 a 10'], ['#dc2626', '11 a 20'], ['#3f3f46', 'fora dos 20 primeiros'], ...(nv < n ? [['#a1a1aa', 'não respondeu']] : [])].map(([c, t]) => `<span><i class="dot" style="--e:${c}"></i>${t}</span>`).join('')}</div>`;
+
+  const fr = gmRankFrente(r), eu = r.pts.flatMap(p => p.top).find(x => x.eu), f1 = fr[0], metade = fr.filter(c => c.n > nv / 2).length;
+  const ins = f1 ? `<b>${esc(f1.t)}</b> aparece antes de ${nm} em ${f1.n} de ${nv} pontos${eu && f1.v > eu.v * 1.5 ? `, com ${gmMil(f1.v)} avaliações contra ${gmMil(eu.v)}` : ''}.${metade > 1 ? ` ${metade} concorrentes ficam na frente em mais da metade da grade.` : ''}` : '';
+  const barra = (x, cl) => `<div class="grbar"><i style="width:${Math.round(x / nv * 100)}%"></i></div><small>${cl}</small>`;
+  const frH = fr.length ? `<p class="grins">${ins}</p><div class="gtw" data-sc="grct"><table class="gcomp grct"><thead><tr><th>#</th><th>Restaurante</th><th class="n">Nota</th><th class="n">Avaliações</th><th>Na frente em</th><th class="n">Posição média</th></tr></thead><tbody>
+<tr class="gme"><td></td><td><b>${nm}</b><small>você</small></td><td class="n">${eu?.r ? gmNota(eu.r) : '-'}</td><td class="n">${eu ? gmMil(eu.v) : '-'}</td><td>${barra(ok.length, `aparece em ${ok.length} de ${nv}`)}</td><td class="n">${media ? gmNota(media) : '-'}</td></tr>
+${fr.slice(0, 10).map((c, i) => `<tr><td>${i + 1}</td><td>${esc(c.t)}${c.cat ? `<small>${esc(c.cat)}</small>` : ''}</td><td class="n">${c.r ? gmNota(c.r) : '-'}</td><td class="n">${gmMil(c.v)}</td><td>${barra(c.n, `${c.n} de ${nv} pontos`)}</td><td class="n">${gmNota(c.s / c.n)}</td></tr>`).join('')}</tbody></table></div>`
+    : `<p class="vz">Ninguém aparece antes de ${nm} em nenhum ponto da grade.</p>`;
+
+  return `<div class="grr"><div class="grh"><h4>Resultado de "${esc(r.kw)}"</h4><small>${r.g} x ${r.g} pontos a cada ${gmKmT(r.km)}, busca de ${esc(quando)}</small></div>${outras}${kpis}
+<div class="grm">${mapa}${lado}</div>${leg}
+<div class="grh grh2"><h4>Concorrentes à frente</h4><small>quem aparece antes de ${nm}, somando os ${nv} pontos</small></div>${frH}
+<p class="fnota">Toque numa bolinha pra ver a lista daquele ponto. A posição média conta só os pontos em que ${nm} aparece entre os 20 primeiros.${nv < n ? ` ${n - nv === 1 ? '1 ponto não respondeu' : `${n - nv} pontos não responderam`} nem na segunda tentativa.` : ''}</p></div>`;
+}
+
+/* mapa da grade: o Google Maps com a mesma chave do Places e as bolinhas por cima. O mapa sobrevive aos redesenhos da tela */
+let gmMapsP;
+function gmMaps() {
+  if (window.google?.maps?.importLibrary) return Promise.resolve();
+  return gmMapsP || (gmMapsP = new Promise((ok, erro) => {
+    window.gm_authFailure = () => { GM.semMapa = true; GM.mapa = null; pjScheduleRender(); };
+    window.__gmMapa = ok;
+    const s = document.createElement('script');
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(getApiKey('google_places'))}&loading=async&callback=__gmMapa&language=pt-BR&region=BR`;
+    s.async = true; s.onerror = () => { gmMapsP = null; erro(new Error('mapa')); };
+    document.head.append(s);
+  }));
+}
+function gmMapaMonta() {
+  const box = $('#gmapa'), q = GM.mapaQuer;
+  GM.mapaQuer = null;
+  if (!box || !q) return;
+  const m = GM.mapa;
+  if (m?.r === q.r) { box.replaceWith(m.no); m.s = q.sel; m.sel?.(q.sel); return; }
+  const novo = GM.mapa = {r: q.r, no: box, s: q.sel};
+  gmMaps().then(() => gmMapaDesenha(novo)).catch(() => { if (GM.mapa === novo) { GM.semMapa = true; GM.mapa = null; pjScheduleRender(); } });
+}
+async function gmMapaDesenha(m) {
+  const {Map: GMapa, OverlayView} = await google.maps.importLibrary('maps'), {LatLng, LatLngBounds} = await google.maps.importLibrary('core');
+  if (GM.mapa !== m) return;
+  const r = m.r, meio = (r.pts.length - 1) / 2, caixa = new LatLngBounds();
+  const mapa = new GMapa(m.no, {center: r.c, zoom: 13, disableDefaultUI: true, zoomControl: true, clickableIcons: false, gestureHandling: 'cooperative',
+    styles: [{featureType: 'poi', stylers: [{visibility: 'off'}]}, {featureType: 'transit', stylers: [{visibility: 'off'}]}]});
+  r.pts.forEach(p => caixa.extend({lat: p.lat, lng: p.lng}));
+  mapa.fitBounds(caixa, 26);
+  class Pinos extends OverlayView {
+    onAdd() {
+      this.els = r.pts.map((p, i) => {
+        const e = document.createElement('button');
+        e.type = 'button'; e.className = 'gpino' + (p.pos === null ? ' gx' : '') + (i === meio ? ' gcasa' : '');
+        e.style.setProperty('--c', gmPosCor(p.pos)); e.textContent = gmPosT(p.pos);
+        e.setAttribute('aria-label', i === meio ? 'A casa' : 'Ponto a ' + gmRankOnde(p, r.km));
+        OverlayView.preventMapHitsAndGesturesFrom(e);
+        e.addEventListener('click', () => { gmD(GM.cur).rsel = i; pjScheduleRender(); });
+        return e;
+      });
+      this.getPanes().overlayMouseTarget.append(...this.els);
+      m.sel(m.s);
+    }
+    draw() { // a bolinha acompanha a distância entre os pontos na tela, pra nunca encostar uma na outra em nenhum zoom
+      const pr = this.getProjection(), xy = r.pts.map(p => pr.fromLatLngToDivPixel(new LatLng(p.lat, p.lng)));
+      m.no.style.setProperty('--ps', Math.round(Math.max(16, Math.min(34, Math.abs(xy[1].x - xy[0].x) * .84))) + 'px');
+      this.els.forEach((e, i) => { e.style.left = xy[i].x + 'px'; e.style.top = xy[i].y + 'px'; });
+    }
+    onRemove() { this.els.forEach(e => e.remove()); }
+  }
+  const pinos = new Pinos();
+  m.sel = i => { m.s = i; pinos.els?.forEach((e, k) => e.classList.toggle('gsel', k === i)); };
+  pinos.setMap(mapa);
+}
+
 function gmAnal(l, d) {
-  const id = gmId(l), kws = gmKws(l), todos = d.kwc && !kws.includes(d.kwc) ? [...kws, d.kwc] : kws, kw = d.kw && todos.includes(d.kw) ? d.kw : kws[0];
+  const nome = l.title || 'o perfil';
   gmLe(d, 'rh', async () => (await _db.collection('gmb_rank_history').where('locId', '==', gmRankLoc(l)).orderBy('ts', 'desc').limit(10).get()).docs.map(x => x.data()));
-  const r = d.rk?.[kw], b = GM.busy, n = GM_GRADE ** 2, nome = esc(l.title || 'perfil');
-  const grade = r ? gmGrade(r, nome, kw)
-    : `<p class="vz">Ainda não buscou "${esc(kw)}" nesta visita. A busca olha ${n} pontos ao redor do endereço do perfil.</p>`;
-  const busca = b?.id === id ? `Analisando ${Math.min(b.n + 5, n)} de ${n} pontos` : r ? 'Buscar de novo' : 'Buscar';
-  const nt = l._nota?.media, rv = Array.isArray(d.rv) ? d.rv : null, p = GM.posts[id];
+  const kws = [...new Set([...gmKws(l), ...(Array.isArray(d.rh) ? d.rh.map(h => String(h.keyword || '').toLowerCase()) : [])])].filter(Boolean).slice(0, 6);
+  const nt = l._nota?.media, rv = Array.isArray(d.rv) ? d.rv : null, p = GM.posts[gmId(l)];
   const itens = [[nt >= 4.5, nt ? `Nota ${gmNota(nt)}` : 'Sem nota no Google', 'Pedir avaliação pros clientes satisfeitos'],
     ...(rv ? [[!rv.some(x => !x.reviewReply), rv.some(x => !x.reviewReply) ? nn(rv.filter(x => !x.reviewReply).length, 'avaliação sem resposta', 'avaliações sem resposta') : 'Todas as avaliações respondidas', 'Responder na aba Avaliações']] : []),
     ...(GM.pt === true && p && !p.erro ? [[p.ult && gmIdade(p.ult) <= 7, p.ult ? 'Último post ' + gmHa(gmIdade(p.ult)) : 'Nenhum post ainda', 'Postar pelo menos uma vez por semana']] : []),
@@ -1170,33 +1325,26 @@ function gmAnal(l, d) {
     [!!l.websiteUri, 'Site vinculado', 'Vincular o site ou o link do cardápio'],
     [!!l.profile?.description, 'Descrição do negócio', 'Escrever o que a casa serve']];
   const hist = Array.isArray(d.rh) && d.rh.length ? `<div class="card full"><div class="ch"><h3>Buscas anteriores</h3><small>as ${d.rh.length} mais recentes</small></div><div class="ids">${d.rh.map(h => `<div class="idb"><span>"${esc(h.keyword)}"<small>${h.grid} por ${h.grid} pontos, ${h.km} km, ${esc(new Date(h.ts).toLocaleDateString('pt-BR'))}</small></span><em>${h.avgPos ? 'média ' + gmNota(h.avgPos) : 'fora do top 20'}</em></div>`).join('')}</div></div>` : '';
-  return `<p class="ds">Onde ${nome} aparece no Google Maps pra quem busca num raio de ${GM_KM * Math.floor(GM_GRADE / 2)} km.</p>
-<div class="gpf"><div class="card full"><div class="ch"><h3>Grade de posições</h3><small>${n} pontos, raio de ${GM_KM * Math.floor(GM_GRADE / 2)} km</small></div>
-<div class="mbar"><select class="slc" data-ch="gkw" aria-label="Busca">${opts(todos.map(x => [x, '"' + x + '"']), kw)}</select><button class="u" data-a="gkwn">Outra busca</button><button class="bt sec" data-a="gbusca"${b ? ' disabled' : ''}>${ic('arrows-clockwise')}${busca}</button></div>
-<p class="fnota">Cada busca consulta ${n} pontos no DataForSEO, um serviço pago. Só roda quando toca em Buscar.</p>${grade}</div>
+  return `<p class="ds">Onde ${esc(nome)} aparece no Google Maps. Você escolhe a busca, o tamanho da grade e a distância entre os pontos.</p>
+<div class="gpf"><div class="card full"><div class="ch"><h3>Posição no Maps</h3><small>grade de posições</small></div>${gmRankCard(d, kws, nome)}</div>
 <div class="card full"><div class="ch"><h3>Pontos do perfil</h3><small>${itens.filter(x => x[0]).length} de ${itens.length} em dia</small></div><ul class="gck">${itens.map(gmLi).join('')}</ul></div>${hist}</div>`;
 }
-CH.gkw = v => { gmD(GM.cur).kw = v; pjScheduleRender(); };
-A.gkwn = () => abre(`${gh(ic('magnifying-glass'), 'Posição no Google')}<h3>Outra busca</h3><p class="meta">O que o cliente digita no Google pra achar um restaurante como este.</p>
-<form class="fm" data-f="gkwn"><label>Busca<input name="k" required maxlength="80" autocomplete="off" placeholder="pizza perto de mim"></label><button class="bt pri w" type="submit">Usar esta busca</button></form>`);
-SUB.gkwn = fd => {
-  const k = String(fd.get('k') || '').trim().toLowerCase(), d = gmD(GM.cur);
-  if (!k) return;
-  d.kwc = d.kw = k;
-  fecha(); pjScheduleRender();
-};
-A.gbusca = async () => {
+IN.grkw = v => { gmD(GM.cur).kw = v; };
+A.grkc = v => { gmD(GM.cur).kw = v; pjScheduleRender(); };
+A.grg = v => { gmD(GM.cur).rg = +v; pjScheduleRender(); };
+A.grm = v => { gmD(GM.cur).rkm = +v; pjScheduleRender(); };
+A.grka = v => { const d = gmD(GM.cur); d.rka = +v; d.rsel = null; pjScheduleRender(); };
+A.grpt = v => { gmD(GM.cur).rsel = +v; pjScheduleRender(); };
+SUB.grk = fd => {
+  const d = gmD(GM.cur);
+  d.kw = String(fd.get('kw') || '').trim();
+  if (GM.cur?.startsWith('pre-')) {
+    const p = gmPre().p;
+    if (p?.location) gmRankRoda({nome: p.displayName?.text || '', pid: p.id, c: {lat: p.location.latitude, lng: p.location.longitude}}, d);
+    return;
+  }
   const l = gmLoc(GM.cur);
-  if (!l || GM.busy) return;
-  const d = gmD(GM.cur), kw = d.kw || gmKws(l)[0];
-  GM.busy = {id: GM.cur, n: 0}; pjScheduleRender();
-  try {
-    const pts = await gmRankBusca(l, kw, n => { GM.busy.n = n; pjScheduleRender(); }), ts = Date.now();
-    (d.rk = d.rk || {})[kw] = {pts, ts};
-    showToast('success', 'Busca pronta');
-    gmRankGrava(l, kw, pts, ts);
-  } catch (e) { showToast('error', e?.message || 'Não consegui buscar as posições.'); }
-  finally { GM.busy = null; pjScheduleRender(); }
+  if (l) gmRankRoda({nome: l.title || '', pid: l.metadata?.placeId, l}, d, l);
 };
 
 /* ---------- Pré-análise: tela própria (#google-pre) para qualquer restaurante no Google, cliente ou não ----------
@@ -1434,11 +1582,7 @@ ${s ? `<div class="rs">${gmEst(s)}</div>` : ''}<p class="rt${t ? '' : ' rvz'}">$
   const atrH = `<div class="gat">${GM_PRE_ATR.map(([g, l]) => `<div><h4>${g}</h4><div>${l.map(([k, t]) => { const v = gmPreVal(p, k); return `<span class="gch ${v === true ? 's' : v === false ? 'n' : 'x'}">${v === true ? ic('check') : v === false ? ic('x') : ''}${t}</span>`; }).join('')}</div></div>`).join('')}</div>
 <p class="fnota">Verde: o perfil diz que tem. Cinza: diz que não tem. Tracejado: o perfil não informa, é o que dá pra completar.</p>`;
 
-  const d = gmD(GM.cur), kws = gmPreKws(p), todosK = d.kwc && !kws.includes(d.kwc) ? [...kws, d.kwc] : kws, kw = d.kw && todosK.includes(d.kw) ? d.kw : kws[0];
-  const rr = d.rk?.[kw], b = GM.busy, nP = GM_GRADE ** 2;
-  const rotulo = b?.id === GM.cur ? `Analisando ${Math.min(b.n + 5, nP)} de ${nP} pontos` : rr ? 'Buscar de novo' : 'Buscar posição';
-  const rankH = `<div class="mbar"><select class="slc" data-ch="gkw" aria-label="Busca">${opts(todosK.map(x => [x, '"' + x + '"']), kw)}</select><button class="u" data-a="gkwn">Outra busca</button><button class="bt sec" data-a="gpbusca"${b ? ' disabled' : ''}>${ic('target')}${rotulo}</button></div>
-<p class="fnota">Cada busca consulta ${nP} pontos no DataForSEO, um serviço pago. Só roda quando toca em Buscar.</p>${rr ? gmGrade(rr, esc(nome), kw) : `<p class="vz">Mostra em que posição ${esc(nome)} aparece pra quem busca "${esc(kw)}" em ${nP} pontos ao redor.</p>`}`;
+  const rankH = gmRankCard(gmD(GM.cur), gmPreKws(p), nome);
 
   const quando = new Date().toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}).replace(',', ' às');
   return hero + kp + `<div class="gpf gpg">${[
@@ -1449,27 +1593,15 @@ ${s ? `<div class="rs">${gmEst(s)}</div>` : ''}<p class="rt${t ? '' : ' rvz'}">$
     ['full', 'Fotos', fs.length ? `as ${fs.length} primeiras que o cliente vê` : '', fotoH],
     ['', 'Horário', wd.length ? 'hoje em destaque' : '', horaH],
     ['', 'Como a casa atende', `${inf} de ${atr.length} informadas`, atrH],
-    ['full', 'Posição no Maps', `${nP} pontos, raio de ${GM_KM * Math.floor(GM_GRADE / 2)} km`, rankH]].map(([c, t, s, h], i) => gmCd(i, c, t, s, h)).join('')}</div>
+    ['full', 'Posição no Maps', 'a grade que você monta', rankH]].map(([c, t, s, h], i) => gmCd(i, c, t, s, h)).join('')}</div>
 <p class="fnota">Dados públicos do Google Maps, lidos em ${esc(quando)}. A pontuação soma dez pontos do perfil, de 0 a 100.</p>`;
 }
 
-A.gpbusca = async () => {
-  const p = gmPre().p, id = GM.cur;
-  if (!p?.location || GM.busy) return;
-  const d = gmD(id), kw = d.kw || gmPreKws(p)[0];
-  GM.busy = {id, n: 0}; pjScheduleRender();
-  try {
-    const pts = await gmRankBusca({title: p.displayName?.text || '', _c: {lat: p.location.latitude, lng: p.location.longitude}}, kw, n => { GM.busy.n = n; pjScheduleRender(); });
-    (d.rk = d.rk || {})[kw] = {pts, ts: Date.now()};
-    showToast('success', 'Busca pronta');
-  } catch (e) { showToast('error', e?.message || 'Não consegui buscar as posições.'); }
-  finally { GM.busy = null; pjScheduleRender(); }
-};
 A.gpreCm = () => { const p = gmPre().p; if (p) cmLevar(p.displayName?.text || '', gmPreOnde(p).split(' · ')[0]); };
 
 const GM_PRE_O_QUE = [['chat-circle-text', 'Nota e avaliações', 'As que o Google mostra primeiro, com as negativas marcadas'], ['users', 'Concorrentes', `Quem está num raio de ${GM_PRE_RAIO / 1000} km, com nota, avaliações e distância`],
   ['list-checks', 'Pontuação de 0 a 100', 'Item por item, com o que fazer primeiro'], ['images', 'Fotos', 'As primeiras que o cliente vê no Google'],
-  ['clock', 'Horário', 'Da casa, do delivery e da retirada'], ['target', 'Posição no Maps', `${GM_GRADE ** 2} pontos ao redor, quando tocar em Buscar`]];
+  ['clock', 'Horário', 'Da casa, do delivery e da retirada'], ['target', 'Posição no Maps', 'Você monta a grade e vê quem aparece na frente']];
 function gmPreLista() {
   const P = gmPre(), rs = P.res;
   if (!rs.length) return `<p class="vz">Nenhum resultado pra "${esc(P.resQ)}". Tente o nome e a cidade, tipo "Pizzaria Bella Napoli Fortaleza".</p>`;
