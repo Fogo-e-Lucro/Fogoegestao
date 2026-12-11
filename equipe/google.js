@@ -183,20 +183,36 @@ function gmLista() {
   const rs = GM.perfis.map(l => ({l, id: gmId(l), r: gmRes(l)})), pronto = GM.revs && GM.revs !== null;
   const sem = rs.reduce((s, x) => s + x.r.n, 0), nP = rs.filter(x => x.r.n).length;
   const nt = rs.filter(x => x.r.media > 0), media = nt.length ? nt.reduce((s, x) => s + x.r.media, 0) / nt.length : 0;
+  const somaT = rs.reduce((s, x) => s + (x.r.total || 0), 0);
   const parados = GM.pt === true ? rs.filter(x => GM.posts[x.id] && !GM.posts[x.id].erro && (GM.posts[x.id].ult == null || gmIdade(GM.posts[x.id].ult) >= 7)) : [];
   const mes = rs.reduce((s, x) => s + x.r.mes, 0), tot = (GM.revs || []).length;
   const ord = rs.slice().sort((a, b) => b.r.ng - a.r.ng || b.r.n - a.r.n || gmIdade(GM.posts[b.id]?.ult || new Date()) - gmIdade(GM.posts[a.id]?.ult || new Date()));
-  const linha = ({l, id, r}) => {
-    const p = GM.posts[id], d = p?.ult ? gmIdade(p.ult) : 0;
-    const ult = GM.pt !== true ? gmCarr : p?.erro ? 'Sem dados' : p?.ult ? cap(gmHa(d)) : 'Nenhum';
-    const l2 = !pronto ? (GM.revs === false ? 'Avaliações indisponíveis' : 'Buscando as avaliações')
-      : `<i class="dot s-${r.ng ? 'risco' : r.n ? 'atencao' : 'ok'}"></i>${r.n ? r.n + ' sem resposta' + (r.ng ? ', ' + nn(r.ng, 'negativa', 'negativas') : '') : 'Tudo respondido'}`;
-    return `<a class="clr" href="#google-${esc(id)}">${gmAv(l, 44)}<div class="c2"><b>${esc(l.title || 'Perfil')}</b><p>${l2}</p></div><div class="c3"><small>Nota no Google</small><span>${r.media ? gmNota(r.media) + ' ' + gmEst(r.media) : '-'}</span></div><div class="c4"><small>Último post</small><span class="qd ${d >= 10 ? 'ruim' : d >= 7 ? 'am' : ''}">${ult}</span></div><span class="lk">Abrir${ic('caret-right')}</span></a>`;
+  const card = ({l, id, r}, k) => {
+    const p = GM.posts[id], d = p?.ult ? gmIdade(p.ult) : 0, ok = GM.pt === true && !p?.erro;
+    const ult = GM.pt !== true ? gmCarr : p?.erro ? 'Sem dados' : p?.ult ? cap(gmHa(d)) : 'Nenhum post';
+    const qd = ok && (!p?.ult || d >= 10) ? 'ruim' : ok && d >= 7 ? 'meh' : '';
+    const pill = !pronto ? '' : r.n ? `<span class="gpill ${r.ng ? 'risco' : 'atencao'}">${r.n} sem resposta</span>` : `<span class="gpill ok">${ic('check')}Em dia</span>`;
+    return `<a class="gcard" style="--i:${k}" href="#google-${esc(id)}"><div class="gc1">${gmAv(l, 46)}<b>${esc(l.title || 'Perfil')}</b>${pill}</div>
+<div class="gc2"><strong${r.media ? ` data-n="${r.media.toFixed(1)}"` : ''}>${r.media ? gmNota(r.media) : '-'}</strong><div>${r.media ? gmEst(r.media) : ''}<small>${r.total ? gmMil(r.total) + (r.total === 1 ? ' avaliação' : ' avaliações') : 'Sem nota no Google'}</small></div></div>
+<div class="gc3">${ic('megaphone')}<span>Último post</span><em class="${qd}">${ult}</em>${ic('caret-right')}</div></a>`;
   };
+  const st = ([a, b, c], k) => `<div style="--i:${k}"><span>${a}</span><b${typeof b === 'number' ? ` data-n="${b}"` : ''}>${b}</b><small>${c}</small></div>`;
+  const hero = `<div class="ghero"><div class="gh1"><span class="ggl">${ic('google-logo')}</span><div><span class="gmk">Nota média dos perfis</span><div class="gmn"><strong${media ? ` data-n="${media.toFixed(1)}"` : ''}>${media ? gmNota(media) : '-'}</strong>${media ? gmEst(media) : ''}</div><small>${somaT ? `<span data-n="${somaT}">${gmMil(somaT)}</span> avaliações no Google, ` : ''}${nn(nt.length, 'perfil', 'perfis')} com nota</small></div></div>
+<div class="gh2">${[['Sem resposta', pronto ? sem : gmCarr, pronto ? (nP ? `em ${nn(nP, 'perfil', 'perfis')}` : 'tudo respondido') : ''],
+    ['Sem post há 7 dias', GM.pt === true ? parados.length : gmCarr, parados.length ? (parados.length > 3 ? nn(parados.length, 'perfil', 'perfis') : esc(gmJunta(parados.map(x => x.l.title || 'Perfil')))) : GM.pt === true ? 'todos em dia' : ''],
+    ['Avaliações no mês', pronto ? (tot >= 100 && mes === tot ? mes + '+' : mes) : gmCarr, 'nos últimos 30 dias']].map(st).join('')}</div></div>`;
   return gmTopo(`${nn(rs.length, 'perfil', 'perfis')}${pronto ? ', ' + nn(sem, 'avaliação sem resposta', 'avaliações sem resposta') : ''}`)
-    + `<div class="kpis">${gmK('Sem resposta', pronto ? sem : gmCarr, pronto ? `em ${nn(nP, 'perfil', 'perfis')}` : '')}${gmK('Nota média', media ? gmNota(media) : '-', `dos ${nn(nt.length, 'perfil', 'perfis')} com nota`)}${gmK('Sem post há 7 dias', GM.pt === true ? parados.length : gmCarr, parados.length ? (parados.length > 3 ? nn(parados.length, 'perfil', 'perfis') : gmJunta(parados.map(x => x.l.title || 'Perfil'))) : GM.pt === true ? 'todos em dia' : '')}${gmK('Avaliações no mês', pronto ? (tot >= 100 && mes === tot ? mes + '+' : mes) : gmCarr, 'nos últimos 30 dias')}</div>
-<div class="cls">${ord.map(linha).join('')}</div>
+    + hero + `<div class="gcards">${ord.map(card).join('')}</div>
 <p class="fnota">Os números de avaliações contam as ${pronto ? tot : 100} mais recentes de todos os perfis, que o robô puxa do Google a cada 30 minutos. Dentro de cada perfil a lista vem direto do Google. <button class="u" data-a="gconectar">Conectar outra conta Google</button></p>`;
+}
+
+/* nota grande e as estrelas das avaliações lidas, no topo de um perfil */
+function gmPerfHero(n, d, ult) {
+  const rv = Array.isArray(d.rv) ? d.rv : [], dist = [5, 4, 3, 2, 1].map(s => rv.filter(r => gmEstR(r) === s).length), mx = Math.max(1, ...dist);
+  const semR = rv.filter(r => !r.reviewReply).length;
+  const sub = n ? `${gmMil(n.total)} ${n.total === 1 ? 'avaliação' : 'avaliações'}${ult}` : d.rv === null ? 'Buscando as avaliações no Google' : `Sem nota no Google${ult}`;
+  return `<div class="ghero gperf"><div class="gh1"><span class="ggl">${ic('google-logo')}</span><div><span class="gmk">Nota no Google</span><div class="gmn"><strong${n ? ` data-n="${n.media.toFixed(1)}"` : ''}>${n ? gmNota(n.media) : '-'}</strong>${n ? gmEst(n.media) : ''}</div><small>${sub}</small></div></div>
+${rv.length ? `<div class="gdist">${dist.map((q, i) => `<div style="--i:${i}"><span>${5 - i} ★</span><i><u style="width:${q / mx * 100}%"></u></i><b>${q}</b></div>`).join('')}<small>Nas ${rv.length} avaliações mais recentes${semR ? ', ' + semR + ' sem resposta' : ''}</small></div>` : ''}</div>`;
 }
 
 /* ---------- um perfil ---------- */
@@ -207,11 +223,9 @@ function gmPerfilTela(id) {
   const d = gmD(id), n = l._nota, p = GM.posts[id];
   gmLe(d, 'rv', () => gmRevsGet(l));
   const ult = GM.pt !== true || p?.erro ? '' : p?.ult ? ' · último post ' + gmHa(gmIdade(p.ult)) : ' · nenhum post ainda';
-  const ds = n ? `${gmNota(n.media)} ${gmEst(n.media)} · ${gmMil(n.total)} ${n.total === 1 ? 'avaliação' : 'avaliações'}${ult}`
-    : d.rv === null ? 'Buscando as avaliações no Google' : `Sem nota no Google${ult}`;
   const corpo = {aval: gmAval, posts: gmPostsAba, num: gmNum, anal: gmAnal, perfil: gmPerfilAba}[S.ga] || gmAval;
   return `<div class="volta"><a class="vb" href="#google" aria-label="Voltar">${ic('caret-left')}</a>${gmAv(l, 44)}<h2>${esc(l.title || 'Perfil')}</h2><button class="bt pri" data-a="gpost" data-v="${esc(id)}">${ic('plus')}Novo post</button></div>
-<p class="ds">${ds}</p>
+${gmPerfHero(n, d, ult)}
 <div class="abas-w"><div class="abas" role="tablist">${GM_ABAS.map(([k, t]) => `<button class="${S.ga === k ? 'on' : ''}" role="tab" aria-selected="${S.ga === k}" data-a="gaba" data-v="${k}">${t}</button>`).join('')}</div></div>
 ${corpo(l, d)}`;
 }
@@ -221,8 +235,30 @@ A.gf = k => { S.gf = k; if (GM.cur) delete gmD(GM.cur).mais; pjScheduleRender();
 R.google = id => {
   if (GM.st === undefined) gmCarregaPerfis();
   if (id !== GM.cur) { GM.cur = id; S.ga = 'aval'; S.gf = 'todas'; }
-  sec('google').innerHTML = GM.perfis.length ? (id ? gmPerfilTela(id) : gmLista()) : gmConexao();
+  const el = sec('google'), ok = GM.st === true && GM.perfis.length > 0;
+  el.innerHTML = GM.perfis.length ? (id ? gmPerfilTela(id) : gmLista()) : gmConexao();
+  // movimento só quando a tela aparece ou o conteúdo muda de verdade, nunca a cada redesenho
+  const k1 = ok ? id || 'lista' : '', k2 = ok && id ? `${id}|${S.ga}|${S.gf}|${Array.isArray(gmD(id).rv)}` : '';
+  const a1 = !!k1 && GM.an1 !== k1, a2 = !!k2 && GM.an2 !== k2;
+  if (k1) GM.an1 = k1;
+  if (k2) GM.an2 = k2;
+  el.classList.toggle('gm-an1', a1); el.classList.toggle('gm-an2', a2);
+  if (a1 && !calmo()) gmConta(el);
 };
+addEventListener('hashchange', () => { if (!location.hash.startsWith('#google')) GM.an1 = GM.an2 = ''; });
+
+/* números que sobem do zero até o valor, na primeira vez que a tela aparece */
+function gmConta(el) {
+  el.querySelectorAll('[data-n]').forEach(x => {
+    const fim = +x.dataset.n, dec = x.dataset.n.includes('.'), t0 = performance.now();
+    const passo = t => {
+      const p = Math.min(1, (t - t0) / 900), v = fim * (1 - (1 - p) ** 3);
+      x.textContent = dec ? gmNota(v) : gmMil(Math.round(v));
+      if (p < 1 && x.isConnected) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  });
+}
 
 /* ---------- IA: a mesma chamada do app de hoje (Claude Haiku direto do navegador), com o custo anotado ---------- */
 async function gmIa(prompt, max) {
@@ -251,10 +287,12 @@ const gmFiltra = (rv, f) => f === 'sem' ? rv.filter(r => !r.reviewReply) : f ===
 
 function gmCard(r, i) {
   const s = gmEstR(r), nome = r.reviewer?.displayName || 'Cliente', rep = r.reviewReply?.comment, id = esc(gmRevId(r));
-  return `<div class="rev"><div class="rh"><span class="pa" style="--pc:${GM_CORES[i % GM_CORES.length]};--s:32px">${esc(nome.charAt(0).toUpperCase())}</span><b>${esc(nome)}</b>${s ? gmEst(s) : ''}${r.createTime ? `<em>${cap(gmHa(gmIdade(r.createTime)))}</em>` : ''}</div>
-<p class="rt">${r.comment ? esc(r.comment) : 'Sem texto na avaliação'}</p>
-${rep ? `<div class="rr"><b>Sua resposta</b>${esc(rep)}</div>` : ''}
-<button class="bt sec rb" data-a="gresp" data-v="${id}">${ic(rep ? 'pencil-simple' : 'arrow-bend-up-left')}${rep ? 'Editar resposta' : 'Responder'}</button></div>`;
+  const tag = rep ? '' : `<span class="gpill ${s && s <= 2 ? 'risco' : 'atencao'}">Sem resposta</span>`;
+  return `<div class="rev${rep ? '' : ' pend'}" style="--i:${i}"><div class="rh"><span class="pa" style="--pc:${GM_CORES[i % GM_CORES.length]};--s:40px">${esc(nome.charAt(0).toUpperCase())}</span><div class="rn"><b>${esc(nome)}</b><em>${r.createTime ? cap(gmHa(gmIdade(r.createTime))) : ''}</em></div>${tag}</div>
+${s ? `<div class="rs">${gmEst(s)}</div>` : ''}
+<p class="rt${r.comment ? '' : ' rvz'}">${r.comment ? esc(r.comment) : 'Deixou só as estrelas, sem texto.'}</p>
+${rep ? `<div class="rr"><b>${ic('storefront')}Resposta do restaurante</b>${esc(rep)}</div>` : ''}
+<button class="bt ${rep ? 'sec' : 'pri'} rb" data-a="gresp" data-v="${id}">${ic(rep ? 'pencil-simple' : 'arrow-bend-up-left')}${rep ? 'Editar resposta' : 'Responder'}</button></div>`;
 }
 
 function gmAval(l, d) {
@@ -413,12 +451,19 @@ A.gpcanc = async (id, el) => {
 /* ---------- janela do post: novo, ou editar um que já saiu ---------- */
 const gmOutros = sel => GM.perfis.filter(x => gmId(x) !== sel).map(x => `<label class="ckx"><input type="checkbox" name="o" value="${esc(gmId(x))}">${esc(x.title || 'Perfil')}</label>`).join('');
 const gmPeLoc = f => GM.pe?.ed ? GM.pe.l : gmLoc(f.elements.l?.value);
-function gmPv(inp) {
-  const im = $('#gp-pv'), u = inp.value.trim();
-  if (!im) return;
-  im.onerror = () => { im.hidden = true; };
-  im.hidden = !gmbImgOk(u);
-  if (!im.hidden) im.src = u;
+function gmPv(inp) { gmPrevia(inp.form); }
+
+/* atalhos de horário pro agendamento: só os que ainda não passaram */
+const GM_TIPOS = [['STANDARD', 'Novidade', 'megaphone'], ['EVENT', 'Evento', 'calendar-blank'], ['OFFER', 'Oferta', 'tag']];
+const gmZ = n => String(n).padStart(2, '0');
+const gmDia = d => `${d.getFullYear()}-${gmZ(d.getMonth() + 1)}-${gmZ(d.getDate())}`;
+function gmAtalhos() {
+  const h = new Date(), out = [], sab = (6 - h.getDay() + 7) % 7;
+  const add = (dd, hh, t) => { const d = new Date(h); d.setDate(d.getDate() + dd); d.setHours(+hh, 0, 0, 0);
+    if (d > h) out.push(`<button type="button" class="gq" data-a="gqr" data-v="${gmDia(d)}|${gmZ(hh)}:00">${t}</button>`); };
+  add(0, 18, 'Hoje 18h'); add(1, 11, 'Amanhã 11h'); add(1, 18, 'Amanhã 18h');
+  if (sab > 1) add(sab, 11, 'Sábado 11h');
+  return out.join('');
 }
 
 function gmPostForm(l, ed) {
@@ -426,30 +471,55 @@ function gmPostForm(l, ed) {
   const dt = (dia, h) => dia ? `${gmbIso(dia)}T${gmbHm(h)}` : '';
   const cta = GM_CTA.some(([k]) => k === c.actionType) ? c.actionType : ''; // ponytail: botão fora da lista (tipo GET_OFFER) some ao salvar
   const outros = GM.perfis.length > 1 && !ed;
-  return `<form class="fm" data-f="gpost">
+  return `<form class="fm gpf2" data-f="gpost" data-in="gpvw" data-ch="gpvc"><div class="gpe">
 ${ed ? `<input type="hidden" name="t" value="${esc(t)}"><p class="meta">Tipo: ${esc(GMB_POST_TIPO[t] || 'Post')}. O tipo e a foto ficam os mesmos ao editar.</p>`
-  : `<div class="two"><label>Perfil<select name="l" data-ch="gpc">${l ? '' : '<option value="">Escolha o perfil</option>'}${opts(GM.perfis.map(x => [gmId(x), x.title || 'Perfil']), l ? gmId(l) : '')}</select></label><label>Tipo<select name="t" data-ch="gtp">${opts(Object.entries(GMB_POST_TIPO), t)}</select></label></div>`}
+  : `<label>Perfil<select name="l" data-ch="gpc">${l ? '' : '<option value="">Escolha o perfil</option>'}${opts(GM.perfis.map(x => [gmId(x), x.title || 'Perfil']), l ? gmId(l) : '')}</select></label>
+<div class="gtip" role="radiogroup" aria-label="Tipo do post">${GM_TIPOS.map(([k, n, i]) => `<label class="gti"><input type="radio" name="t" value="${k}" data-ch="gtp"${k === t ? ' checked' : ''}>${ic(i)}<b>${n}</b></label>`).join('')}</div>`}
 <div class="xev"${t === 'EVENT' ? '' : ' hidden'}><label>Título do evento<input name="et" value="${v(t === 'EVENT' && p.event?.title)}"></label>
 <div class="two"><label>Início<input type="datetime-local" name="ei" value="${v(t === 'EVENT' && dt(s.startDate, s.startTime))}"></label><label>Fim<input type="datetime-local" name="ef" value="${v(t === 'EVENT' && dt(s.endDate, s.endTime))}"></label></div></div>
 <div class="xof"${t === 'OFFER' ? '' : ' hidden'}><label>Título da oferta<input name="ot" value="${v(t === 'OFFER' && p.event?.title)}"></label>
 <div class="two"><label>Início<input type="date" name="oi" value="${v(t === 'OFFER' && gmbIso(s.startDate))}"></label><label>Fim<input type="date" name="of" value="${v(t === 'OFFER' && gmbIso(s.endDate))}"></label></div>
 <div class="two"><label>Código do cupom (opcional)<input name="oc" value="${v(o.couponCode)}"></label><label>Link de resgate (opcional)<input type="url" inputmode="url" name="ou" value="${v(o.redeemOnlineUrl)}"></label></div>
 <label>Termos e condições (opcional)<input name="ox" value="${v(o.termsConditions)}"></label></div>
-<label>Texto do post<textarea name="s" rows="6" required maxlength="1500" placeholder="Escreva o que o cliente precisa saber (até 1500 caracteres)">${v(p.summary)}</textarea></label>
-<button class="bt sec rb" type="button" data-a="sugP">${ic('lightbulb')}Sugerir texto</button>
+<div class="gtx"><div class="gtl"><span>Texto do post</span><button class="u" type="button" data-a="sugP">${ic('lightbulb')}Sugerir texto</button></div>
+<textarea name="s" rows="6" required maxlength="1500" aria-label="Texto do post" placeholder="Escreva o que o cliente precisa saber">${v(p.summary)}</textarea><small class="gcnt" id="gp-cnt"></small></div>
 ${ed ? '' : `<label class="pg-up">${ic('upload-simple')}<b>Enviar foto</b><span>JPG ou PNG, pelo menos 250 pixels</span><input type="file" class="pg-file" accept="image/*" data-ch="gfoto"></label>`}
 <label>${ed ? 'Foto' : 'Ou o endereço de uma foto (opcional)'}<input type="url" inputmode="url" name="m" data-in="gprev" placeholder="${ed ? 'A foto fica a mesma ao editar' : 'https://...'}"${ed ? ' disabled' : ''}></label>
-<img class="gp-pv" id="gp-pv" alt="Foto do post" hidden>
 <div class="two"><label>Botão<select name="c">${opts(GM_CTA, cta)}</select></label><label>Link do botão<input type="url" inputmode="url" name="cu" value="${v(c.url)}" placeholder="Se o botão pedir"></label></div>
-${ed ? '' : `<label>Agendar (opcional)<input type="datetime-local" name="q" data-ch="gq"></label>
+${ed ? '' : `<div class="gqd"><span class="gtl0">Quando sai</span>
+<div class="gqm" role="radiogroup" aria-label="Quando sai"><label><input type="radio" name="qm" value="ja" checked data-ch="gqm">${ic('paper-plane-tilt')}Publicar agora</label><label><input type="radio" name="qm" value="ag" data-ch="gqm">${ic('calendar-plus')}Agendar</label></div>
+<div class="gqa" hidden><div class="gqs">${gmAtalhos()}</div>
+<div class="two"><label>Dia<input type="date" name="qd" min="${gmDia(new Date())}" data-ch="gqx"></label><label>Hora<input type="time" name="qh" value="11:00" data-ch="gqx"></label></div>
+<p class="fnota">Sai até 30 minutos depois do horário marcado. Dá pra cancelar na aba Posts do perfil.</p></div></div>
 <details class="gp-ot" id="gp-outros"${outros ? '' : ' hidden'}><summary>Publicar também em outros perfis</summary><div class="gp-ol">${gmOutros(l ? gmId(l) : '')}</div></details>`}
 <p class="fnota" id="gp-aviso" hidden></p>
-<button class="bt pri w" type="submit">${ed ? 'Salvar post' : 'Publicar post'}</button></form>`;
+<button class="bt pri w" type="submit" id="gp-ok">${ed ? 'Salvar post' : 'Publicar agora'}</button></div>
+<aside class="gpv" aria-label="Como fica no Google"><span class="gtl0">Como fica no Google</span><div class="gpc" id="gp-card"></div></aside></form>`;
+}
+
+/* prévia do post ao lado do formulário: muda a cada letra, tipo, foto, botão ou horário */
+function gmPrevia(f) {
+  if (!f?.matches?.('[data-f=gpost]')) return;
+  const g = k => String(f.elements[k]?.value || '').trim(), ed = GM.pe?.ed, l = gmPeLoc(f);
+  const t = ed ? ed.topicType || 'STANDARD' : f.querySelector('[name=t]:checked')?.value || 'STANDARD';
+  const ag = !ed && f.querySelector('[name=qm]:checked')?.value === 'ag', qd = g('qd');
+  const quando = ag && qd ? new Date(`${qd}T${g('qh') || '11:00'}`) : null, futuro = quando && quando > Date.now();
+  const cta = g('c') ? GM_CTA.find(([k]) => k === g('c'))?.[1] : '', tit = t === 'EVENT' ? g('et') : t === 'OFFER' ? g('ot') : '';
+  const foto = gmbImgOk(g('m')) ? g('m') : ed?.media?.[0]?.googleUrl || '';
+  const qa = f.querySelector('.gqa'), ok = $('#gp-ok'), cnt = $('#gp-cnt'), box = $('#gp-card');
+  if (qa) qa.hidden = !ag;
+  if (cnt) cnt.textContent = `${g('s').length} de 1500`;
+  if (ok && !ok.disabled) ok.innerHTML = ed ? 'Salvar post' : ag ? `${ic('calendar-check')}${futuro ? 'Agendar pra ' + esc(gmbDiaHora(quando)) : 'Agendar post'}` : `${ic('paper-plane-tilt')}Publicar agora`;
+  if (!box) return;
+  box.innerHTML = `<div class="gpch">${l ? gmAv(l, 36) : `<span class="ggl">${ic('google-logo')}</span>`}<div><b>${esc(l?.title || 'Escolha o perfil')}</b><small>${futuro ? 'Agendado pra ' + esc(gmbDiaHora(quando)) : ag ? 'Escolha o dia e a hora' : 'Agora'}</small></div><span class="pill">${esc(GMB_POST_TIPO[t] || 'Post')}</span></div>
+${foto ? `<img src="${esc(foto)}" alt="">` : `<div class="gpcf">${ic('image')}<span>Post com foto chama mais atenção</span></div>`}
+<div class="gpcx">${tit ? `<b>${esc(tit)}</b>` : ''}<p${g('s') ? '' : ' class="gpc0"'}>${esc(g('s') || 'O texto aparece aqui enquanto você escreve.')}</p>${cta ? `<span class="gpcb">${esc(cta)}</span>` : ''}</div>`;
 }
 
 function gmPostAbre(l, ed) {
   GM.pe = {l, ed};
-  abre(`${gh(ic('google-logo'), 'Perfil no Google')}<h3>${ed ? 'Editar post no Google' : 'Novo post no Google'}</h3><p class="meta">${ed ? esc(l.title || 'Perfil') + ' · ' : ''}Aparece na busca e no Google Maps</p>${gmPostForm(l, ed)}`);
+  abre(`${gh(ic('google-logo'), 'Perfil no Google')}<h3>${ed ? 'Editar post no Google' : 'Novo post no Google'}</h3><p class="meta">${ed ? esc(l.title || 'Perfil') + ' · ' : ''}Aparece na busca e no Google Maps</p>${gmPostForm(l, ed)}`, true, 'gpmod');
+  gmPrevia($('#gav form'));
 }
 A.gpost = id => gmPostAbre(gmLoc(id) || gmLoc(GM.cur), null);
 A.gpedit = id => {
@@ -458,14 +528,28 @@ A.gpedit = id => {
   if (p && l) gmPostAbre(l, p);
 };
 
-CH.gtp = (v, el) => { const f = el.form; f.querySelector('.xev').hidden = v !== 'EVENT'; f.querySelector('.xof').hidden = v !== 'OFFER'; };
+CH.gtp = (v, el) => { const f = el.form; f.querySelector('.xev').hidden = v !== 'EVENT'; f.querySelector('.xof').hidden = v !== 'OFFER'; gmPrevia(f); };
 CH.gpc = v => {
+  gmPrevia($('#gav form'));
   const box = $('#gp-outros');
   if (!box) return;
   box.hidden = GM.perfis.length < 2;
   box.querySelector('.gp-ol').innerHTML = gmOutros(v);
 };
-CH.gq = (v, el) => { const b = el.form.querySelector('[type=submit]'); if (b && !GM.pe?.ed) b.textContent = v ? 'Agendar post' : 'Publicar post'; };
+CH.gqm = (v, el) => {
+  const f = el.form;
+  if (v === 'ag' && !f.elements.qd.value) { const d = new Date(); d.setDate(d.getDate() + 1); f.elements.qd.value = gmDia(d); }
+  gmPrevia(f);
+};
+CH.gqx = (v, el) => { el.form.querySelectorAll('.gq').forEach(b => b.classList.remove('on')); gmPrevia(el.form); };
+A.gqr = (v, el) => {
+  const [d, h] = v.split('|'), f = el.form;
+  f.elements.qd.value = d; f.elements.qh.value = h;
+  f.querySelectorAll('.gq').forEach(b => b.classList.toggle('on', b === el));
+  gmPrevia(f);
+};
+IN.gpvw = (v, el) => gmPrevia(el.form);
+CH.gpvc = (v, el) => gmPrevia(el.form);
 IN.gprev = (v, el) => gmPv(el);
 
 CH.gfoto = async (v, el) => {
@@ -539,7 +623,7 @@ async function gmAgendar(body, perfis, data, btn) {
     Object.values(GM.d).forEach(d => { d.ps = undefined; });
     fecha(); pjScheduleRender();
   } catch (e) { showToast('error', 'O agendamento não foi salvo. Confira a internet e tente de novo.'); }
-  finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Agendar post'; } }
+  finally { if (btn.isConnected) { btn.disabled = false; gmPrevia(btn.form); } }
 }
 
 SUB.gpost = async fd => {
@@ -547,7 +631,7 @@ SUB.gpost = async fd => {
   if (!l) return showToast('warn', 'Selecione um perfil primeiro.');
   let body;
   try { body = gmPostCorpo(fd); } catch (e) { return showToast('warn', e.message); }
-  const outros = ed ? [] : fd.getAll('o').map(x => gmLoc(x)).filter(x => x && x !== l), quando = !ed && String(fd.get('q') || '');
+  const outros = ed ? [] : fd.getAll('o').map(x => gmLoc(x)).filter(x => x && x !== l), quando = !ed && fd.get('qm') === 'ag' ? (fd.get('qd') ? `${fd.get('qd')}T${fd.get('qh') || '11:00'}` : 'sem dia') : '';
   const btn = $('#gav button[type=submit]'), aviso = $('#gp-aviso');
   if (quando) return gmAgendar(body, [l, ...outros], new Date(quando), btn);
   // ponytail: o Google não lista os campos do updateMask; vão os que o formulário mexe (oferta ignora o botão)
@@ -580,7 +664,7 @@ SUB.gpost = async fd => {
   } catch (e) {
     gmErroAcao(e, ed && 'Esse post saiu do perfil. Feche esta janela e toque em Atualizar na aba Posts pra ver a lista atual.', ed && gmId(l));
   } finally {
-    if (btn.isConnected) { btn.disabled = false; btn.textContent = ed ? 'Salvar post' : $('#gav input[name=q]')?.value ? 'Agendar post' : 'Publicar post'; }
+    if (btn.isConnected) { btn.disabled = false; gmPrevia(btn.form); }
   }
 };
 
