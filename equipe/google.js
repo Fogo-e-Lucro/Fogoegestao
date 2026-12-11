@@ -254,7 +254,7 @@ R.google = id => {
   el.innerHTML = pre ? gmPreTela(id.slice(4)) : GM.perfis.length ? (id ? gmPerfilTela(id) : gmLista()) : gmConexao();
   gmMapaMonta();
   // movimento só quando a tela aparece ou o conteúdo muda de verdade, nunca a cada redesenho
-  const k1 = ok ? (pre ? 'pre' : id || 'lista') : '', k2 = pre ? (GM.pre?.p ? 'pre|' + GM.pre.p.id : '') : ok && id ? `${id}|${S.ga}|${S.gf}|${Array.isArray(gmD(id).rv)}` : '';
+  const k1 = ok ? (pre ? 'pre' : id || 'lista') : '', k2 = pre ? (GM.pre?.p && GM.pre.viz != null ? 'pre|' + GM.pre.p.id : '') : ok && id ? `${id}|${S.ga}|${S.gf}|${Array.isArray(gmD(id).rv)}` : '';
   const a1 = !!k1 && GM.an1 !== k1, a2 = !!k2 && GM.an2 !== k2;
   if (k1) GM.an1 = k1;
   if (k2) GM.an2 = k2;
@@ -1138,12 +1138,16 @@ async function gmRankCentro(alvo) {
 }
 
 /* um ponto da grade: a lista do Google Maps dali, com a casa marcada. null quando o ponto não respondeu */
+/* zoom do mapa em cada ponto. O serviço só aceita zoom ("14z"); o "9km" do app antigo não é formato dele e caía no padrão 17z,
+   um mapa de uns 2 km que só mostra o que está colado no ponto. 14z mostra os bairros em volta, como quem procura no Maps.
+   ponytail: zoom fixo pra qualquer grade; se for comparar com outra ferramenta que use 13z ou 15z, é só trocar aqui. */
+const GM_RANK_ZOOM = 14;
 async function gmRankPonto(kw, alvo, lat, lng) {
   let res;
   try {
     res = await fetch('https://api.dataforseo.com/v3/serp/google/maps/live/advanced', {method: 'POST',
       headers: {Authorization: 'Basic ' + btoa(getApiKey('dataforseo')), 'Content-Type': 'application/json'},
-      body: JSON.stringify([{keyword: kw, location_coordinate: `${lat.toFixed(6)},${lng.toFixed(6)},9km`, language_code: 'pt', device: 'desktop', depth: 20}])});
+      body: JSON.stringify([{keyword: kw, location_coordinate: `${lat.toFixed(6)},${lng.toFixed(6)},${GM_RANK_ZOOM}z`, language_code: 'pt', device: 'desktop', depth: 20}])});
   } catch (_) { return null; }
   const t = (await res.json().catch(() => null))?.tasks?.[0];
   if (res.status === 402 || res.status === 403 || t?.status_code === 40006 || t?.status_code === 40015) { gmbShowBillingAlert('dataforseo'); throw new Error('Créditos do DataForSEO esgotados. Recarregue pra continuar.'); }
@@ -1181,13 +1185,13 @@ async function gmRankRoda(alvo, d, l) {
   } catch (e) { showToast('error', e?.message || 'Não consegui buscar as posições.'); }
   finally { GM.busy = null; pjScheduleRender(); }
 }
-/* guarda a média da busca no mesmo lugar do app de hoje (gmb_rank_history), com os mesmos campos; a grade em si não fica guardada */
+/* guarda a média da busca no mesmo lugar do app de hoje (gmb_rank_history), com os mesmos campos e mais o zoom; a grade em si não fica guardada */
 async function gmRankGrava(l, r) {
   if (!_db || !_auth?.currentUser) return;
   const v = r.pts.filter(p => p.pos > 0), d = gmD(gmId(l));
   try {
     await _db.collection('gmb_rank_history').add({locId: gmRankLoc(l), keyword: r.kw, grid: r.g, km: r.km,
-      avgPos: v.length ? parseFloat((v.reduce((s, p) => s + p.pos, 0) / v.length).toFixed(1)) : 0, ts: r.ts, uid: _auth.currentUser.uid});
+      avgPos: v.length ? parseFloat((v.reduce((s, p) => s + p.pos, 0) / v.length).toFixed(1)) : 0, ts: r.ts, uid: _auth.currentUser.uid, zoom: GM_RANK_ZOOM});
     delete d.rh; delete d.rhE; pjScheduleRender();
   } catch (e) { console.warn('gmb_rank_history', e?.message); }
 }
@@ -1324,7 +1328,7 @@ function gmAnal(l, d) {
     [!!l.primaryPhone, 'Telefone cadastrado', 'Cadastrar o telefone do perfil'],
     [!!l.websiteUri, 'Site vinculado', 'Vincular o site ou o link do cardápio'],
     [!!l.profile?.description, 'Descrição do negócio', 'Escrever o que a casa serve']];
-  const hist = Array.isArray(d.rh) && d.rh.length ? `<div class="card full"><div class="ch"><h3>Buscas anteriores</h3><small>as ${d.rh.length} mais recentes</small></div><div class="ids">${d.rh.map(h => `<div class="idb"><span>"${esc(h.keyword)}"<small>${h.grid} por ${h.grid} pontos, ${h.km} km, ${esc(new Date(h.ts).toLocaleDateString('pt-BR'))}</small></span><em>${h.avgPos ? 'média ' + gmNota(h.avgPos) : 'fora do top 20'}</em></div>`).join('')}</div></div>` : '';
+  const hist = Array.isArray(d.rh) && d.rh.length ? `<div class="card full"><div class="ch"><h3>Buscas anteriores</h3><small>as ${d.rh.length} mais recentes</small></div><div class="ids">${d.rh.map(h => `<div class="idb"><span>"${esc(h.keyword)}"<small>${h.grid} por ${h.grid} pontos, ${h.km} km, ${esc(new Date(h.ts).toLocaleDateString('pt-BR'))}${h.zoom ? '' : ', busca antiga, não dá pra comparar com as novas'}</small></span><em>${h.avgPos ? 'média ' + gmNota(h.avgPos) : 'fora do top 20'}</em></div>`).join('')}</div></div>` : '';
   return `<p class="ds">Onde ${esc(nome)} aparece no Google Maps. Você escolhe a busca, o tamanho da grade e a distância entre os pontos.</p>
 <div class="gpf"><div class="card full"><div class="ch"><h3>Posição no Maps</h3><small>grade de posições</small></div>${gmRankCard(d, kws, nome)}</div>
 <div class="card full"><div class="ch"><h3>Pontos do perfil</h3><small>${itens.filter(x => x[0]).length} de ${itens.length} em dia</small></div><ul class="gck">${itens.map(gmLi).join('')}</ul></div>${hist}</div>`;
@@ -1488,30 +1492,41 @@ async function gmPreFotos(p, ger) {
   if (ger === P.ger) pjScheduleRender();
 }
 
-/* dez pontos que somam 100, os do app de hoje; as fotos contam até 10 porque o Google só manda as 10 primeiras */
-function gmPrePontos(p) {
+/* pontuação de 0 a 100. A maior parte compara com os vizinhos: nota (25) e avaliações (20), 70% pela posição na região e 30% pela própria régua.
+   Depois as negativas entre as que o Google mostra primeiro (10), as 34 informações (15), fotos (10) e o cadastro básico (20).
+   Sem pelo menos 3 vizinhos pra comparar, nota e avaliações valem só pela régua. Excelente a partir de 85. */
+const gmPct = (v, l) => (l.filter(x => x < v).length + l.filter(x => x === v).length / 2) / l.length;
+function gmPrePontos(p, rk) {
   const r = p.rating || 0, n = p.userRatingCount || 0, nf = (p.photos || []).length, st = p.businessStatus, cat = p.primaryTypeDisplayName?.text;
-  const at = [['delivery', 'delivery'], ['takeout', 'retirada'], ['dineIn', 'salão'], ['reservable', 'reserva'], ['accessibilityOptions.wheelchairAccessibleEntrance', 'acessibilidade']].filter(([k]) => gmPreVal(p, k) === true);
-  const tem = (ok, sim, nao) => ok ? sim : nao;
+  const rv = p.reviews || [], neg = rv.filter(x => x.rating && x.rating <= 2).length;
+  const atr = GM_PRE_ATR.flatMap(([, l]) => l), inf = atr.filter(([k]) => gmPreVal(p, k) !== undefined).length;
+  const ou = rk && rk.todos.length >= 4 ? rk.todos.filter(x => x !== p) : null, N = rk?.todos.length;
+  const mix = (rel, abs) => rel === null ? abs : .7 * rel + .3 * abs;
+  const fN = r ? mix(ou && gmPct(r, ou.map(x => x.rating || 0)), Math.min(1, Math.max(0, (r - 3.5) / 1.4))) : 0;
+  const fA = n ? mix(ou && gmPct(n, ou.map(x => x.userRatingCount || 0)), Math.min(1, Math.log10(n + 1) / 3)) : 0;
+  const falta = ou && rk.pA > 3 ? (rk.porA[2].userRatingCount || 0) - n + 1 : 0, tel = p.nationalPhoneNumber || p.internationalPhoneNumber;
+  const it = (max, f, t, d, ind) => ({max, pts: Math.round(max * f), t, d, ind});
   return [
-    {max: 20, pts: r >= 4.5 ? 20 : r >= 4 ? 15 : r >= 3.5 ? 10 : r >= 3 ? 5 : r > 0 ? 2 : 0, t: r ? `Nota ${gmNota(r)}` : 'Sem nota no Google', d: 'Chegar a 4,5: pedir avaliação pros clientes satisfeitos'},
-    {max: 15, pts: n >= 500 ? 15 : n >= 200 ? 12 : n >= 100 ? 10 : n >= 50 ? 7 : n >= 20 ? 4 : n >= 5 ? 2 : 0, t: nn(n, 'avaliação', 'avaliações'), d: 'Passar de 500 avaliações: pedir em todo pedido entregue'},
-    {max: 15, pts: nf >= 10 ? 15 : nf >= 5 ? 8 : nf ? 3 : 0, t: nf >= 10 ? '10 fotos ou mais' : nf ? nn(nf, 'foto', 'fotos') : 'Nenhuma foto', d: 'Subir fotos dos pratos, do salão e da fachada'},
-    {max: 10, pts: p.regularOpeningHours?.periods?.length ? 10 : 0, t: tem(p.regularOpeningHours?.periods?.length, 'Horário cadastrado', 'Sem horário cadastrado'), d: 'Cadastrar o horário de funcionamento'},
-    {max: 10, pts: p.editorialSummary?.text ? 10 : 0, t: tem(p.editorialSummary?.text, 'Resumo da casa no Google', 'Sem resumo do Google'), d: 'Completar descrição, fotos e avaliações: o Google só resume perfis completos', ind: true},
-    {max: 8, pts: p.nationalPhoneNumber || p.internationalPhoneNumber ? 8 : 0, t: tem(p.nationalPhoneNumber || p.internationalPhoneNumber, 'Telefone cadastrado', 'Sem telefone'), d: 'Cadastrar o telefone'},
-    {max: 8, pts: p.websiteUri ? 8 : 0, t: tem(p.websiteUri, 'Site ou cardápio vinculado', 'Sem site nem cardápio'), d: 'Vincular o site ou o link do cardápio'},
-    {max: 6, pts: cat ? 6 : 0, t: cat ? 'Categoria: ' + cat : 'Sem categoria', d: 'Definir a categoria do negócio'},
-    {max: 5, pts: st === 'OPERATIONAL' ? 5 : 0, t: st === 'OPERATIONAL' ? 'Em funcionamento' : st === 'CLOSED_TEMPORARILY' ? 'Fechado temporariamente' : st === 'CLOSED_PERMANENTLY' ? 'Fechado de vez' : 'Situação não informada', d: 'O Google não mostra o negócio como aberto'},
-    {max: 3, pts: Math.min(3, at.length), t: at.length ? 'Atende com ' + gmJunta(at.map(x => x[1])) : 'Nenhuma forma de atendimento marcada', d: 'Marcar no perfil delivery, retirada, salão e reserva'}];
+    it(25, fN, r ? `Nota ${gmNota(r)}${ou ? `: ${rk.pN}º de ${N} na região` : ''}` : 'Sem nota no Google',
+      ou && r && rk.mN && r < rk.mN - .05 ? `Subir a nota acima da média da região, que é ${gmNota(rk.mN)}` : 'Pedir avaliação pros clientes satisfeitos'),
+    it(20, fA, `${gmMil(n)} ${n === 1 ? 'avaliação' : 'avaliações'}${ou ? `: ${rk.pA}º de ${N} na região` : ''}`,
+      falta > 0 ? `Juntar mais ${gmMil(falta)} avaliações pra passar o 3º lugar da região` : 'Pedir avaliação em todo pedido entregue'),
+    it(10, rv.length ? 1 - neg / rv.length : 0, rv.length ? (neg ? `${neg} ${neg === 1 ? 'negativa' : 'negativas'} entre as ${rv.length} que o Google mostra primeiro` : `Nenhuma negativa entre as ${rv.length} que o Google mostra primeiro`) : 'Nenhuma avaliação com comentário',
+      neg ? (neg === 1 ? 'Responder a avaliação negativa em destaque' : `Responder as ${neg} avaliações negativas em destaque`) : 'Pedir avaliação com comentário pros clientes satisfeitos'),
+    it(15, inf / atr.length, `${inf} de ${atr.length} informações preenchidas`, 'Completar o que falta em Como a casa atende'),
+    it(10, Math.min(nf, 10) / 10, nf >= 10 ? '10 fotos ou mais' : nf ? nn(nf, 'foto', 'fotos') : 'Nenhuma foto', 'Subir fotos dos pratos, do salão e da fachada'),
+    it(6, p.regularOpeningHours?.periods?.length ? 1 : 0, p.regularOpeningHours?.periods?.length ? 'Horário cadastrado' : 'Sem horário cadastrado', 'Cadastrar o horário de funcionamento'),
+    it(4, tel ? 1 : 0, tel ? 'Telefone cadastrado' : 'Sem telefone', 'Cadastrar o telefone'),
+    it(4, p.websiteUri ? 1 : 0, p.websiteUri ? 'Site ou cardápio vinculado' : 'Sem site nem cardápio', 'Vincular o site ou o link do cardápio'),
+    it(2, cat ? 1 : 0, cat ? 'Categoria: ' + cat : 'Sem categoria', 'Definir a categoria do negócio'),
+    it(2, st === 'OPERATIONAL' ? 1 : 0, st === 'OPERATIONAL' ? 'Em funcionamento' : st === 'CLOSED_TEMPORARILY' ? 'Fechado temporariamente' : st === 'CLOSED_PERMANENTLY' ? 'Fechado de vez' : 'Situação não informada', 'O Google não mostra o negócio como aberto'),
+    it(2, p.editorialSummary?.text ? 1 : 0, p.editorialSummary?.text ? 'Resumo da casa no Google' : 'Sem resumo do Google', 'Completar descrição, fotos e avaliações: o Google só resume perfis completos', true)];
 }
 const gmCd = (i, cls, t, s, corpo) => `<div class="card${cls ? ' ' + cls : ''}" style="--i:${i}"><div class="ch"><h3>${t}</h3><small>${s}</small></div>${corpo}</div>`;
 const gmPreKws = p => [...new Set([p.primaryTypeDisplayName?.text ? p.primaryTypeDisplayName.text.toLowerCase() + ' perto de mim' : '', 'restaurante perto de mim', 'delivery perto de mim', String(p.displayName?.text || '').trim().toLowerCase()].filter(Boolean))];
 
 function gmPreAnalise(p) {
   const P = gmPre(), nome = p.displayName?.text || 'Restaurante', r = p.rating || 0, n = p.userRatingCount || 0;
-  const pts = gmPrePontos(p), total = pts.reduce((s, x) => s + x.pts, 0);
-  const cl = total >= 80 ? ['Excelente', 'ok'] : total >= 60 ? ['Bom', 'ok'] : total >= 40 ? ['Regular', 'atencao'] : ['Crítico', 'risco'];
   const atr = GM_PRE_ATR.flatMap(([, l]) => l), inf = atr.filter(([k]) => gmPreVal(p, k) !== undefined).length;
   const fs = (p.photos || []).slice(0, 10), rv = p.reviews || [], viz = Array.isArray(P.viz) ? P.viz : null;
   // posição na região: o perfil entra na conta junto com os vizinhos
@@ -1522,6 +1537,8 @@ function gmPreAnalise(p) {
     const porA = todos.slice().sort((a, b) => (b.userRatingCount || 0) - (a.userRatingCount || 0));
     rk = {todos, porA, pN: porN.indexOf(p) + 1, pA: porA.indexOf(p) + 1, mN: cn.length ? cn.reduce((s, x) => s + x.rating, 0) / cn.length : 0, mA: viz.reduce((s, x) => s + (x.userRatingCount || 0), 0) / viz.length};
   }
+  const pts = gmPrePontos(p, rk), total = pts.reduce((s, x) => s + x.pts, 0);
+  const cl = total >= 85 ? ['Excelente', 'ok'] : total >= 70 ? ['Bom', 'ok'] : total >= 50 ? ['Regular', 'atencao'] : ['Crítico', 'risco'];
 
   // topo: foto, nome, situação, nota e a pontuação no anel
   const aberto = p.currentOpeningHours?.openNow ?? p.regularOpeningHours?.openNow, st = p.businessStatus;
@@ -1543,12 +1560,8 @@ ${links ? `<div class="gpbt">${links}</div>` : ''}</div>
 
   const kp = `<div class="kpis gpk">${gmK('Nota', r ? gmNota(r) : '-', rk ? `${rk.pN}º de ${rk.todos.length} na região` : 'de 5 estrelas')}${gmK('Avaliações', gmMil(n), rk ? `${rk.pA}º de ${rk.todos.length} na região` : 'no total')}${gmK('Fotos', fs.length >= 10 ? '10+' : fs.length, 'das que o Google mostra')}${gmK('Informações', `${inf} de ${atr.length}`, 'preenchidas no perfil')}</div>`;
 
-  // o que fazer: primeiro o que mais sobe a pontuação, depois a região e as avaliações negativas
-  const neg = rv.filter(x => x.rating && x.rating <= 2).length;
+  // o que fazer: primeiro o que mais sobe a pontuação
   const faz = pts.filter(x => x.pts < x.max).sort((a, b) => !!a.ind - !!b.ind || (b.max - b.pts) - (a.max - a.pts)).map(x => [x.d, x.t, `+${x.max - x.pts} pontos`]);
-  if (rk && rk.pA > 3 && (rk.porA[2].userRatingCount || 0) > n) faz.push(['Juntar avaliações pra entrar no top 3 da região', `Faltam ${gmMil(rk.porA[2].userRatingCount - n)} pro 3º lugar, que tem ${gmMil(rk.porA[2].userRatingCount)}`, 'Região']);
-  if (rk && r && rk.mN && r < rk.mN - .05) faz.push(['Subir a nota acima da média da região', `Região ${gmNota(rk.mN)}, este perfil ${gmNota(r)}`, 'Região']);
-  if (neg) faz.push([neg === 1 ? 'Responder a avaliação negativa em destaque' : `Responder as ${neg} avaliações negativas em destaque`, 'São as primeiras que o cliente lê no Google', 'Reputação']);
   const fazH = faz.length ? `<ol class="gfaz">${faz.slice(0, 6).map(([a, b, c], i) => `<li style="--i:${i}"><div><b>${esc(a)}</b><small>${esc(b)}</small></div><em class="${c.startsWith('+') ? '' : 'r'}">${esc(c)}</em></li>`).join('')}</ol>`
     : '<p class="vz">Perfil completo nos pontos que o Google mostra. O próximo passo é a posição no Maps, mais abaixo.</p>';
 
@@ -1597,13 +1610,13 @@ ${s ? `<div class="rs">${gmEst(s)}</div>` : ''}<p class="rt${t ? '' : ' rvz'}">$
     ['', 'Horário', wd.length ? 'hoje em destaque' : '', horaH],
     ['', 'Como a casa atende', `${inf} de ${atr.length} informadas`, atrH],
     ['full', 'Posição no Maps', 'a grade que você monta', rankH]].map(([c, t, s, h], i) => gmCd(i, c, t, s, h)).join('')}</div>
-<p class="fnota">Dados públicos do Google Maps, lidos em ${esc(quando)}. A pontuação soma dez pontos do perfil, de 0 a 100.</p>`;
+<p class="fnota">Dados públicos do Google Maps, lidos em ${esc(quando)}. A pontuação compara a nota e as avaliações com os vizinhos e soma o que o perfil tem preenchido, de 0 a 100. Excelente a partir de 85.</p>`;
 }
 
 A.gpreCm = () => { const p = gmPre().p; if (p) cmLevar(p.displayName?.text || '', gmPreOnde(p).split(' · ')[0]); };
 
 const GM_PRE_O_QUE = [['chat-circle-text', 'Nota e avaliações', 'As que o Google mostra primeiro, com as negativas marcadas'], ['users', 'Concorrentes', `Quem está num raio de ${GM_PRE_RAIO / 1000} km, com nota, avaliações e distância`],
-  ['list-checks', 'Pontuação de 0 a 100', 'Item por item, com o que fazer primeiro'], ['images', 'Fotos', 'As primeiras que o cliente vê no Google'],
+  ['list-checks', 'Pontuação de 0 a 100', 'Comparada com os vizinhos, com o que fazer primeiro'], ['images', 'Fotos', 'As primeiras que o cliente vê no Google'],
   ['clock', 'Horário', 'Da casa, do delivery e da retirada'], ['target', 'Posição no Maps', 'Você monta a grade e vê quem aparece na frente']];
 function gmPreLista() {
   const P = gmPre(), rs = P.res;
@@ -1618,6 +1631,7 @@ function gmPreTela(pid) {
   let corpo;
   if (!pid) corpo = P.res === null ? '<p class="vz spn">Buscando no Google.</p>' : Array.isArray(P.res) ? gmPreLista() : `<div class="gpi">${GM_PRE_O_QUE.map(([i, t, d], k) => `<div style="--i:${k}"><span class="gsq">${ic(i)}</span><div><b>${t}</b><small>${d}</small></div></div>`).join('')}</div>`;
   else if (!P.p) corpo = P.p === false ? `<p class="vz">${esc(P.pE)}</p><button class="bt sec" data-a="gptent">${ic('arrows-clockwise')}Tentar de novo</button>` : '<p class="vz spn">Lendo o perfil no Google.</p>';
+  else if (P.viz == null) corpo = '<p class="vz spn">Comparando com os restaurantes da região.</p>';
   else corpo = gmPreAnalise(P.p);
   return topo + busca + corpo;
 }
