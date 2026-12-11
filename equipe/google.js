@@ -1444,6 +1444,9 @@ SUB.gpre = async fd => {
   if (location.hash !== '#google-pre') go('#google-pre'); else pjScheduleRender();
   try { P.res = (await gmPlaces('places:searchText', {textQuery: q, languageCode: 'pt-BR', regionCode: 'BR', maxResultCount: 10}, GM_PRE_LISTA)).places || []; }
   catch (e) { P.res = undefined; showToast('error', e?.message || 'Erro ao buscar o restaurante.'); }
+  // um resultado só, ou um só com o nome igual ao digitado: vai direto pra análise, lida de novo do Google
+  const igual = (P.res || []).filter(x => gmNorm(x.displayName?.text) === gmNorm(q)), um = P.res?.length === 1 ? P.res[0] : igual.length === 1 ? igual[0] : null;
+  if (um && location.hash === '#google-pre') { P.pid = ''; go('#google-pre-' + um.id); return; }
   pjScheduleRender();
 };
 
