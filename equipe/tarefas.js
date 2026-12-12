@@ -243,6 +243,7 @@ A.tcria = () => {
 
 /* janela da tarefa */
 function abreTarefa(id, aba) {
+  if (/^post:/.test(id)) return pgAbreAviso(id.slice(5)); // aviso do robô do Instagram
   if (!pjAllTasks.some(t => t.id === id)) return toast('Essa tarefa não existe mais.');
   pjOpenTask(id, aba);
 }

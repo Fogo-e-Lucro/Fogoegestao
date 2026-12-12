@@ -493,7 +493,7 @@ function ouveTudo() {
   pjUnsubs.push(pjRevOuvir());
   on(pjC('clientes_base'), s => { _bdClientes = docs(s).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')); pjScheduleRender(); }, 'clientes_base',
     e => { if (e.code === 'permission-denied') showToast('error', '', 'Sessão expirada. Faça login de novo pra ver os clientes.'); });
-  on(pjC('posts'), s => { posts = docs(s).filter(p => !_deletedPostIds.has(p.id)); pjScheduleRender(); }, 'posts');
+  on(pjC('posts'), s => { posts = docs(s).filter(p => !_deletedPostIds.has(p.id)); pjScheduleRender(); pgAbrePend(); }, 'posts');
 }
 /* Tentar de novo, na tela das listas. Listas chegaram e os espaços não: é a cópia do aparelho travada (como no app antigo em 20/11),
    então apaga só a cópia (o login fica) e recarrega. Senão só recarrega. */
