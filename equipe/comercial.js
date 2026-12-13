@@ -83,7 +83,22 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cmj-css">
 .ld .r2 .cmk-o .ell{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ld .r2 .cmk-o>[aria-hidden]{flex:none}
 .cm-fl{order:9;flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.cm-fl:empty{display:none}.cm-fl .slc{max-width:240px}
 @media (max-width:760px){[data-view="comercial"] .kc{flex:0 0 86vw;height:calc(100dvh - 120px)}.cm-fl .slc{flex:1 1 140px;max-width:none}}
-@media (prefers-reduced-motion:reduce){.gav.cmmod,.gav.cmmod.sai{animation:none}.cmj-etp button,.cmj-sec>summary::after,.fm .cmj-op label{transition:none}}
+/* o topo da coluna abre a etapa numa janela grande (cme), com os cartões maiores em grade; a ficha aberta dali ganha o Voltar (cmj-vt) */
+[data-view="comercial"] button.kh{width:100%;border-radius:22px 22px 0 0;transition:background .15s}
+[data-view="comercial"] button.kh:hover{background:rgba(12,42,28,.05)}
+[data-view="comercial"] button.kh:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.kh-x{margin-left:auto;flex:none;font-size:18px;color:var(--d-cmtx2,#6B7A72)}button.kh:hover .kh-x{color:var(--ink)}
+.gav.cme .cmj-t{padding-bottom:16px}
+.cme-g{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));align-content:start;gap:12px;padding:20px 28px 24px;border-top:1px solid var(--ln2);background:var(--bg)}
+.cme-g .ld{cursor:pointer;align-content:start;border:1px solid var(--ln);border-radius:14px;padding:14px 16px;gap:6px;box-shadow:none}.cme-g .ld:hover{box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.cme-g .r1{align-items:flex-start}.cme-g .r1 b{font-size:16px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.cme-g .ld .r1 .cmk-ic{flex:none;display:flex;margin:-6px -8px -6px 0}.cme-g .ld .r1 .cmk-ic .wa{margin:0}.cme-g .ld .cmk-ig{color:var(--ink)}
+.cme-g .ld .r2{flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:14px}
+:root[data-tema="escuro"] .cme-g .qd.ruim{color:#ff6b6b}
+.cme-g>.vz{grid-column:1/-1;text-align:center;color:var(--g1);padding:32px 12px}
+.cmj-vt{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px 0 6px;margin-left:-6px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink)}.cmj-vt:hover{background:var(--bg)}
+@media (max-width:760px){.cme-g{padding:16px 18px 20px}}
+@media (prefers-reduced-motion:reduce){.gav.cmmod,.gav.cmmod.sai{animation:none}.cmj-etp button,.cmj-sec>summary::after,.fm .cmj-op label,[data-view="comercial"] button.kh{transition:none}}
 </style>`);
 /* cores iguais às da Tarefas: abertas na ordem do COR_ORD (tarefas.js), ganho e perdido como os grupos fechados */
 const CM_ETP = [['novo_lead', 'Novo lead', '#374151', 'user-plus'], ['contato_feito', 'Contato feito', '#2F62EE', 'chat-circle-text'], ['reuniao_marcada', 'Reunião marcada', '#0E7490', 'calendar-check'], ['negociacao', 'Negociação', '#A0660A', 'handshake'], ['follow_up', 'Follow-up', '#C8401F', 'arrows-clockwise'], ['fechado_win', 'Fechado', '#15803d', 'trophy'], ['perdido', 'Perdido', '#C9353A', 'x-circle']];
@@ -100,7 +115,7 @@ const CM_F = {dm: CM_DT({day: '2-digit', month: '2-digit'}), hm: CM_DT({hour: '2
   d: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric'}), dh: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})};
 const CM_R0 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0}), CM_R2 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
 /* st: ini (ainda não abriu) | carr | erro | ok. k: o estado que já está pintado. em: o motivo quando o login não tem acesso. g: muda no logout, pra uma carga atrasada não repovoar a tela. */
-const CM = {st: 'ini', area: 'leads', leads: [], seg: cmSegSalvo(), met: '', etp: '', q: '', fuf: '', fcid: '', ff: [], cv: 'kanban', fech: false, sb: null, k: '', em: '', pre: null, ab: null, nt: null, ld: false, g: 0};
+const CM = {st: 'ini', area: 'leads', leads: [], seg: cmSegSalvo(), met: '', etp: '', q: '', fuf: '', fcid: '', ff: [], cv: 'kanban', fech: false, sb: null, k: '', em: '', pre: null, ab: null, nt: null, ld: false, etj: null, etv: false, g: 0};
 
 /* datas, dinheiro e texto */
 const cmD = (f, v) => { const d = new Date(typeof v === 'string' && v.length <= 10 ? v + 'T12:00:00' : v); return v && !isNaN(d) ? CM_F[f].format(d).replace(/[,.]/g, '') : ''; };
@@ -214,7 +229,7 @@ function cmStats() {
     + k('retornos', 'Retornos pra hoje', ret.length, atr ? nn(atr, 'atrasado', 'atrasados') : 'nenhum atrasado', atr ? 'ruim' : '')
     + k('fechados', 'Fechados no mês', fech.length, fv ? `${cmDinheiro(fv)} em contratos` : fech.length ? 'sem valor informado' : 'nenhum ainda');
 }
-function cmCard(l) {
+function cmCard(l, jan) {
   const h = cmHandle(l.instagram_url), r = cmRet(l), pd = cmParou(l), cid = cmCidade(l), fx = l.faturamento ? cmFaixa(l.faturamento) : '', id = esc(l.id);
   /* coluna fina: o Instagram vira ícone ao lado do WhatsApp e a 2ª linha fica com a cidade inteira (sem cidade, o @ escrito) */
   const ig = h ? `<a class="wa cmk-ig" data-a="cmlink" href="${esc(cmIgUrl(l.instagram_url))}" target="_blank" rel="noopener" draggable="false" aria-label="Abrir o Instagram @${esc(h)}" title="@${esc(h)}">${ic('instagram-logo')}</a>` : '';
@@ -222,14 +237,28 @@ function cmCard(l) {
   const o = [lugar || (h ? '@' + h : ''), orig].filter(Boolean).map(x => `<span class="ell">${esc(x)}</span>`).join('<span aria-hidden="true">·</span>');
   const l3 = cmQuente(l) ? `<div class="r3"><i class="dot" style="--e:${l.qualificado ? '#15803d' : '#d97706'}"></i>${esc(pd ? 'Site · ' + pd.charAt(0).toLowerCase() + pd.slice(1) : 'Site' + (fx ? ' · ' + fx : ''))}</div>` : '';
   const l4 = l.valor_proposta_cents != null || l.responsavel ? `<div class="r4"><span>${cmProp(l)}</span>${cmAv(l.responsavel)}</div>` : '';
-  return `<div class="ld" draggable="true" role="button" tabindex="0" data-a="cmlead" data-v="${id}" data-lead="${id}"><div class="r1"><b>${esc(l.name || 'Sem nome')}</b>${ig || cmWa(l.whatsapp) ? `<span class="cmk-ic">${ig}${cmLinkWa(l)}</span>` : ''}</div>
+  return `<div class="ld" ${jan ? '' : 'draggable="true" '}role="button" tabindex="0" data-a="${jan ? 'cmEtLead' : 'cmlead'}" data-v="${id}" data-lead="${id}"><div class="r1"><b>${esc(l.name || 'Sem nome')}</b>${ig || cmWa(l.whatsapp) ? `<span class="cmk-ic">${ig}${cmLinkWa(l)}</span>` : ''}</div>
 <div class="r2"><span class="cmk-o">${o}</span><span class="qd ${r ? r[1] : ''}">${r ? r[0] : cmIdade(l.created_at)}</span></div>${l3}${l4}</div>`;
 }
 function cmKanban(vl) {
   const cols = CM_ETP.filter(([k]) => CM.fech || CM.met === 'fechados' || !CM_FECH.includes(k)).map(([k, n, cor, i]) => [k, n, cor, i, vl.filter(l => cmEtapa(l) === k)]).filter(c => !CM.met || c[4].length);
   return `<div class="kbw" data-sc><div class="kb">${cols.map(([k, n, cor, i, ls], x) => { const sm = ls.reduce((s, l) => s + (Number(l.valor_proposta_cents) || 0), 0);
-    return `<div class="kc" data-drop="${k}"><div class="kh"><span class="ki" style="--e:${cor};--k:${x}">${ic(i)}</span><div><b>${n}</b><small>${nn(ls.length, 'lead', 'leads')}${sm ? ' · ' + cmDinheiro(sm) : ''}</small></div></div><div class="kl" data-sc>${ls.length ? ls.map(cmCard).join('') : '<p class="vz">Nenhum lead aqui</p>'}</div></div>`; }).join('')}</div></div>`;
+    const cab = `<span class="ki" style="--e:${cor};--k:${x}">${ic(i)}</span><div><b>${n}</b><small>${nn(ls.length, 'lead', 'leads')}${sm ? ' · ' + cmDinheiro(sm) : ''}</small></div>`;
+    return `<div class="kc" data-drop="${k}">${ls.length ? `<button type="button" class="kh" data-a="cmEt" data-v="${k}" title="Ver ${n} em tela grande">${cab}<span class="kh-x" aria-hidden="true">${ic('squares-four')}</span></button>` : `<div class="kh">${cab}</div>`}<div class="kl" data-sc>${ls.length ? ls.map(cmCard).join('') : '<p class="vz">Nenhum lead aqui</p>'}</div></div>`; }).join('')}</div></div>`;
 }
+/* janela da etapa: os mesmos leads da coluna (espaço, busca e filtros do quadro) em cartões maiores. top devolve a rolagem na volta da ficha. */
+function cmEtJan(k, top = 0) {
+  const e = CM_ETP.find(x => x[0] === k); if (!e) return;
+  const ls = cmVis().filter(l => cmEtapa(l) === k), sm = ls.reduce((s, l) => s + (Number(l.valor_proposta_cents) || 0), 0);
+  CM.etj = {k, top}; CM.etv = false; CM.ab = null;
+  abre(`<div class="cmj-h">${gh(ic(e[3]), CM_SEGS.find(x => x[0] === CM.seg)?.[1] || 'Comercial')}
+<div class="cmj-t"><div><h3>${e[1]}</h3><p class="meta">${nn(ls.length, 'lead', 'leads')}${sm ? ' · ' + cmDinheiro(sm) : ''}</p></div></div></div>
+<div class="cme-g" data-sc>${ls.length ? ls.map(l => cmCard(l, true)).join('') : '<p class="vz">Nenhum lead aqui</p>'}</div>
+<div class="cmj-f"><button class="bt sec" data-a="fecha">Fechar</button></div>`, true, 'cmmod cme');
+  if (top) { const g = $('.cme-g'); if (g) g.scrollTop = top; }
+}
+/* depois de salvar ou excluir: se a ficha veio da janela da etapa, volta pra ela na mesma altura; senão fecha */
+const cmSai = () => { CM.ab = null; if (CM.etv && CM.etj) cmEtJan(CM.etj.k, CM.etj.top); else fecha(); };
 function cmLista(vl) {
   return `<div class="tbw" data-sc><table class="tb"><thead><tr><th>Nome</th><th>Etapa</th><th>Origem</th><th>Cidade</th><th>Quem</th><th class="num">Proposta</th><th>Retorno</th></tr></thead><tbody>${vl.map(l => { const r = cmRet(l), h = cmHandle(l.instagram_url), e = cmEtapa(l);
     return `<tr data-a="cmlead" data-v="${esc(l.id)}" tabindex="0"><td><b>${esc(l.name || 'Sem nome')}</b><small>${h ? '@' + esc(h) : 'sem Instagram'}</small></td><td><span class="spl" style="--c:${CM_ETC[e]}">${CM_ETN[e]}</span></td><td>${esc(cmOrig(l.origem))}</td><td>${esc(cmCidade(l))}</td><td>${cmAv(l.responsavel)}</td><td class="num">${cmProp(l)}</td><td><span class="qd ${r ? r[1] : ''}">${r ? r[0] : cmIdade(l.created_at)}</span></td></tr>`; }).join('')}</tbody></table></div>`;
@@ -513,13 +542,14 @@ function cmJAtu(cs = []) {
   const f = $('#cm-fm'); if (f) cs.forEach(c => { const i = f.elements[c], k = CM_KC[c]; if (i && k && k !== 'b') { i.value = CM_K[k][0](l[c]); i.setCustomValidity(''); } });
   if (box && v) box.querySelector(`[data-v="${v}"]`)?.focus({preventScroll: true});
 }
-function cmFicha(l) {
-  CM.ab = l.id; CM.nt = null; const e = cmEtapa(l), h = cmHandle(l.instagram_url), w = cmWa(l.whatsapp);
+function cmFicha(l, volta) {
+  CM.ab = l.id; CM.nt = null; CM.etv = !!(volta && CM.etj); const e = cmEtapa(l), h = cmHandle(l.instagram_url), w = cmWa(l.whatsapp);
   const acoes = (w ? `<a class="bt tm-wa" data-a="wa" href="https://api.whatsapp.com/send?phone=${w}" target="_blank" rel="noopener">${ic('whatsapp-logo')}WhatsApp</a>` : '')
     + (h ? cmLk(cmIgUrl(l.instagram_url), `${ic('instagram-logo')}Instagram`, 'bt sec') : '');
   const secs = CM_CAMPOS.map(([t, fs]) => { const campos = `<div class="two">${fs.map(f => cmCampo(f, l, e)).join('')}</div>`;
     return CM_ABERTAS.includes(t) ? `<section class="cmj-sec"><div class="stl">${t}</div>${campos}</section>` : `<details class="cmj-sec"><summary>${t}</summary>${campos}</details>`; }).join('');
-  abre(`<div class="cmj-h">${gh(ic(cmQuente(l) ? 'storefront' : 'briefcase'), cmOrig(l.origem))}
+  const topo = CM.etv ? `<button type="button" class="cmj-vt" data-a="cmEtVolta">${ic('caret-left')}${CM_ETN[CM.etj.k]}</button>` : ic(cmQuente(l) ? 'storefront' : 'briefcase');
+  abre(`<div class="cmj-h">${gh(topo, cmOrig(l.origem))}
 <div class="cmj-t"><div><h3>${esc(l.name || 'Sem nome')}</h3><p class="meta">${esc([h ? '@' + h : '', cmCidade(l), 'criado ' + cmIdade(l.created_at)].filter(Boolean).join(' · '))}</p></div>${acoes ? `<div class="cmj-ac">${acoes}</div>` : ''}</div>
 <div class="cmj-etp" id="cmj-etp" role="group" aria-label="Etapa do lead">${cmJEtp(l)}</div></div>
 <div class="cmj-b"><aside class="cmj-res" aria-label="Resumo do lead"><div class="cmj-c">${cmJDono(l)}</div><div class="cmj-c" id="cmj-ret">${cmJRet(l)}</div><div class="cmj-c">${cmJCont(l)}</div><div class="cmj-c">${cmJNeg(l)}</div><div class="cmj-c">${cmJOnde(l)}</div></aside>
@@ -533,12 +563,12 @@ SUB.cmficha = async fd => {
   const l = cmLead(CM.ab); if (!l) return;
   if (!String(fd.get('name') || '').trim()) return toast('Dê um nome ao restaurante.', 3000, 'error');
   const p = cmDif(fd, l);
-  if (!Object.keys(p).length) { CM.ab = null; fecha(); return toast('Nada mudou nesse lead.'); }
+  if (!Object.keys(p).length) { cmSai(); return toast('Nada mudou nesse lead.'); }
   p.updated_at = new Date().toISOString();
   const {data, error} = await cmRes(CM.sb.from('crm_deals').update(p).eq('id', l.id).select().single());
   if (error || !data) return toast('Não deu para salvar. Confira os campos e tente de novo.', 3500, 'error');
   CM.leads = CM.leads.map(x => String(x.id) === String(data.id) ? data : x);
-  CM.ab = null; fecha(); cmAtu(); toast('Lead salvo.');
+  cmSai(); cmAtu(); toast('Lead salvo.');
 };
 /* excluir: some do CRM de vez, com o histórico (o banco apaga as anotações junto). O select confere que apagou mesmo:
    sem permissão o banco não dá erro, só não apaga */
@@ -548,7 +578,7 @@ A.cmExclui = async () => {
   const {data, error} = await cmRes(CM.sb.from('crm_deals').delete().eq('id', l.id).select('id'));
   if (error || !data?.length) return toast('Não deu para excluir. Tente de novo.', 3500, 'error');
   CM.leads = CM.leads.filter(x => String(x.id) !== String(l.id));
-  CM.ab = null; fecha(); cmAtu(); toast('Lead excluído.');
+  cmSai(); cmAtu(); toast('Lead excluído.');
 };
 /* lead novo: entra em Novo lead. pre vem do Pré-análise do Google (nome e cidade). */
 function cmNovo(pre) {
@@ -595,6 +625,12 @@ A.cmarea = v => {
 };
 A.wa = A.cmlink;
 A.cmlead = id => { const l = cmLead(id); if (l) cmFicha(l); };
+A.cmEt = k => cmEtJan(k);
+A.cmEtLead = id => { const l = cmLead(id); if (!l) return; if (CM.etj) CM.etj.top = $('.cme-g')?.scrollTop || 0; cmFicha(l, true); };
+A.cmEtVolta = async () => {
+  if ($('#gav').sujo?.() && !await pjConfirmDanger({title: 'Voltar sem salvar?', message: 'O que você preencheu aqui vai se perder.', cancelLabel: 'Continuar editando', confirmLabel: 'Voltar sem salvar'})) return;
+  if (CM.etj) cmEtJan(CM.etj.k, CM.etj.top);
+};
 A.cmnovo = () => cmNovo();
 A.cmseg = v => { cmSegVai(v); cmAtu(); };
 A.cmcv = v => { CM.cv = v; CM.k = ''; pjScheduleRender(); };
