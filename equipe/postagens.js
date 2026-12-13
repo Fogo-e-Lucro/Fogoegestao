@@ -417,7 +417,7 @@ async function pgIgMidOk(tipo, ms, lg, mus) {
 }
 
 /* o Instagram só aceita JPG de até 8 MB e até 1440 de largura: a arte já sobe assim.
-   No feed (foto e carrossel), arte mais alta que 4:5 ou mais larga que 1.91:1 é encaixada inteira em 1080 x 1350 ou 1080 x 566,
+   No feed (foto e carrossel), arte mais alta que 4:5 ou mais larga que 1.91:1 é encaixada inteira em 1440 x 1800 ou 1440 x 754,
    sobre ela mesma desfocada (desenhada bem pequena e esticada, que funciona em todo navegador). fora: se precisou encaixar */
 async function pgJpg(file, feed) {
   if (!/^image\//.test(file.type) || /svg/.test(file.type)) return {file};
@@ -425,17 +425,18 @@ async function pgJpg(file, feed) {
     const b = await createImageBitmap(file, {imageOrientation: 'from-image'}), r = b.width / b.height, fora = !!feed && (r < .8 || r > 1.91), k = Math.min(1, 1440 / b.width);
     if (!fora && file.type === 'image/jpeg' && k === 1 && file.size <= 8e6) { b.close(); return {file}; }
     const c = document.createElement('canvas'), x = c.getContext('2d');
-    if (fora) { c.width = 1080; c.height = r < .8 ? 1350 : 566; } else { c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); }
-    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    if (fora) { c.width = 1440; c.height = r < .8 ? 1800 : 754; } else { c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); }
+    x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
     if (fora) {
       const t = document.createElement('canvas'), tx = t.getContext('2d'); t.width = 18; t.height = Math.round(18 * c.height / c.width);
       const cb = Math.max(t.width / b.width, t.height / b.height); tx.fillStyle = '#fff'; tx.fillRect(0, 0, t.width, t.height);
       tx.drawImage(b, (t.width - b.width * cb) / 2, (t.height - b.height * cb) / 2, b.width * cb, b.height * cb);
-      x.imageSmoothingQuality = 'high'; x.drawImage(t, 0, 0, c.width, c.height); x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(t, 0, 0, c.width, c.height); x.fillStyle = 'rgba(0,0,0,.16)'; x.fillRect(0, 0, c.width, c.height);
       const ct = Math.min(c.width / b.width, c.height / b.height); x.drawImage(b, (c.width - b.width * ct) / 2, (c.height - b.height * ct) / 2, b.width * ct, b.height * ct);
     } else x.drawImage(b, 0, 0, c.width, c.height);
     b.close();
-    const j = await new Promise(res => c.toBlob(res, 'image/jpeg', .9));
+    const jpg = q => new Promise(res => c.toBlob(res, 'image/jpeg', q)); // o máximo que cabe nos 8 MB do Instagram
+    let j = await jpg(.95); if (j && j.size > 8e6) j = await jpg(.85);
     return j ? {file: new File([j], file.name.replace(/\.[^.]*$/, '') + '.jpg', {type: 'image/jpeg'}), fora} : {file};
   } catch (_) { return {file}; }
 }
