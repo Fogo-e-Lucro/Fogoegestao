@@ -69,15 +69,17 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cmj-css">
 .cmj-b{grid-template-columns:minmax(0,1fr);padding:16px 18px 20px}.cmj-res{position:static}.cmj-f{padding:12px 18px max(12px,env(safe-area-inset-bottom))}.cmj-f .bt{flex:1;min-width:0}
 .fm .cmj-rp label{width:100%}.cmj-rp .bt{flex:1}
 .cmj-dir{display:contents}.cmj-dir>section{order:-1}}
-/* quadro: coluna mais larga e da altura da tela, cartão de 2 linhas (cabe o dobro de lead) */
-[data-view="comercial"] .kc{flex:1 0 320px;height:calc(100dvh - 140px);min-height:420px}
+/* quadro: as 5 etapas abertas dividem a largura da tela (Follow-up à vista), coluna da altura da tela, cartão de 2 linhas */
+[data-view="comercial"] .kb{gap:12px}
+[data-view="comercial"] .kc{flex:1 1 0;min-width:216px;height:calc(100dvh - 140px);min-height:420px}
 [data-view="comercial"] .ld{gap:4px;padding:10px 12px}
-[data-view="comercial"] .ld .r1 .wa{margin:-6px -8px -6px 0}
+[data-view="comercial"] .ld .r1 .cmk-ic{flex:none;display:flex;margin:-6px -8px -6px 0}[data-view="comercial"] .ld .r1 .cmk-ic .wa{margin:0}
+[data-view="comercial"] .ld .cmk-ig{color:var(--ink)}[data-view="comercial"] .ld .cmk-ig:hover{background:var(--s2,#ebebef)}
 [data-view="comercial"] .ld .r2{display:flex;align-items:center;gap:8px;min-width:0;font-size:13.5px}
 .ld .r2 .cmk-o{flex:1;min-width:0;display:flex;gap:6px;color:var(--g1)}.ld .r2 .cmk-o>*{min-width:0}
-.ld .r2 .cmk-o .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ld .r2 .cmk-o .cmk-c{flex:none;max-width:55%}
+.ld .r2 .cmk-o .ell{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ld .r2 .cmk-o>[aria-hidden]{flex:none}
 .cm-fl{order:9;flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.cm-fl:empty{display:none}.cm-fl .slc{max-width:240px}
-@media (max-width:760px){[data-view="comercial"] .kc{flex-basis:86vw;height:calc(100dvh - 120px)}.cm-fl .slc{flex:1 1 140px;max-width:none}}
+@media (max-width:760px){[data-view="comercial"] .kc{flex:0 0 86vw;height:calc(100dvh - 120px)}.cm-fl .slc{flex:1 1 140px;max-width:none}}
 @media (prefers-reduced-motion:reduce){.gav.cmmod,.gav.cmmod.sai{animation:none}.cmj-etp button,.cmj-sec>summary::after,.fm .cmj-op label{transition:none}}
 </style>`);
 /* cores iguais às da Tarefas: abertas na ordem do COR_ORD (tarefas.js), ganho e perdido como os grupos fechados */
@@ -211,12 +213,13 @@ function cmStats() {
 }
 function cmCard(l) {
   const h = cmHandle(l.instagram_url), r = cmRet(l), pd = cmParou(l), cid = cmCidade(l), fx = l.faturamento ? cmFaixa(l.faturamento) : '', id = esc(l.id);
-  const ig = h ? `<a class="ell" data-a="cmlink" href="${esc(cmIgUrl(l.instagram_url))}" target="_blank" rel="noopener" draggable="false">@${esc(h)}</a>` : '';
+  /* coluna fina: o Instagram vira ícone ao lado do WhatsApp e a 2ª linha fica com a cidade inteira (sem cidade, o @ escrito) */
+  const ig = h ? `<a class="wa cmk-ig" data-a="cmlink" href="${esc(cmIgUrl(l.instagram_url))}" target="_blank" rel="noopener" draggable="false" aria-label="Abrir o Instagram @${esc(h)}" title="@${esc(h)}">${ic('instagram-logo')}</a>` : '';
   const lugar = cid ? cid + (cmUf(l) ? '/' + cmUf(l) : '') : '', orig = l.origem && !['prospeccao_ativa', 'lead_formulario'].includes(l.origem) ? cmOrig(l.origem) : '';
-  const o = [ig, lugar ? `<span class="ell cmk-c">${esc(lugar)}</span>` : '', orig ? `<span class="ell">${esc(orig)}</span>` : ''].filter(Boolean).join('<span aria-hidden="true">·</span>') || '<span class="ell">sem Instagram</span>';
+  const o = [lugar || (h ? '@' + h : ''), orig].filter(Boolean).map(x => `<span class="ell">${esc(x)}</span>`).join('<span aria-hidden="true">·</span>');
   const l3 = cmQuente(l) ? `<div class="r3"><i class="dot" style="--e:${l.qualificado ? '#15803d' : '#d97706'}"></i>${esc(pd ? 'Site · ' + pd.charAt(0).toLowerCase() + pd.slice(1) : 'Site' + (fx ? ' · ' + fx : ''))}</div>` : '';
   const l4 = l.valor_proposta_cents != null || l.responsavel ? `<div class="r4"><span>${cmProp(l)}</span>${cmAv(l.responsavel)}</div>` : '';
-  return `<div class="ld" draggable="true" role="button" tabindex="0" data-a="cmlead" data-v="${id}" data-lead="${id}"><div class="r1"><b>${esc(l.name || 'Sem nome')}</b>${cmLinkWa(l)}</div>
+  return `<div class="ld" draggable="true" role="button" tabindex="0" data-a="cmlead" data-v="${id}" data-lead="${id}"><div class="r1"><b>${esc(l.name || 'Sem nome')}</b>${ig || cmWa(l.whatsapp) ? `<span class="cmk-ic">${ig}${cmLinkWa(l)}</span>` : ''}</div>
 <div class="r2"><span class="cmk-o">${o}</span><span class="qd ${r ? r[1] : ''}">${r ? r[0] : cmIdade(l.created_at)}</span></div>${l3}${l4}</div>`;
 }
 function cmKanban(vl) {
