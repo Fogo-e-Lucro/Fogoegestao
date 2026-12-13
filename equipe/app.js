@@ -62,7 +62,7 @@ const tjIco = (n, s = 16) => `<i class="ph-bold ph-${ICO[n] || n}" style="font-s
 /* janelas do dados.js: confirmar, ver foto, baixar, aviso do Max */
 function pjConfirmDanger(o = {}) {
   const d = $('#conf'), lixo = /apag|exclu|remov/i.test((o.title || '') + ' ' + (o.confirmLabel || ''));
-  d.innerHTML = `<form method="dialog"><span class="cf-ic${lixo ? ' perigo' : ''}">${ic(lixo ? 'trash' : 'warning')}</span><h3>${esc(limpa(o.title))}</h3><p>${esc(limpa(o.message))}</p><div class="cf-bts"><button class="bt sec" value="n" autofocus>${esc(limpa(o.cancelLabel) || 'Cancelar')}</button><button class="bt ${lixo ? 'perigo' : 'pri'}" value="s">${esc(limpa(o.confirmLabel) || 'Confirmar')}</button></div></form>`;
+  d.innerHTML = `<form method="dialog">${o.img ? `<img class="cf-img" src="${esc(o.img)}" alt="">` : `<span class="cf-ic${lixo ? ' perigo' : ''}">${ic(o.icone || (lixo ? 'trash' : 'warning'))}</span>`}<h3>${esc(limpa(o.title))}</h3><p>${esc(limpa(o.message))}</p><div class="cf-bts"><button class="bt sec" value="n" autofocus>${esc(limpa(o.cancelLabel) || 'Cancelar')}</button><button class="bt ${lixo ? 'perigo' : 'pri'}" value="s">${esc(limpa(o.confirmLabel) || 'Confirmar')}</button></div></form>`;
   d.returnValue = 'n';
   return new Promise(r => { d.addEventListener('close', () => r(d.returnValue === 's'), {once: true}); d.showModal(); });
 }
@@ -291,8 +291,8 @@ let contados = new Set();
 function contaNum(s) {
   if (!s || calmo()) return;
   const v = document.body.dataset.v;
-  s.querySelectorAll('.kpi b, .ch .n').forEach((el, i) => {
-    const k = v + i, tx = el.textContent, m = el.childNodes.length === 1 && el.firstChild.nodeType === 3 && !/[:\/]/.test(tx) && tx.match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?/);
+  s.querySelectorAll('.kpi b, .ch .n, [data-ck]').forEach((el, i) => {
+    const k = el.dataset.ck || v + i, tx = el.textContent, m = el.childNodes.length === 1 && el.firstChild.nodeType === 3 && !/[:\/]/.test(tx) && tx.match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?/);
     if (!m || contados.has(k)) return; contados.add(k);
     const fim = +(m[1].replace(/\./g, '') + '.' + (m[2] || '0')), d = m[2] ? m[2].length : 0, a = tx.slice(0, m.index), b = tx.slice(m.index + m[0].length);
     if (fim <= 1) return;
@@ -493,7 +493,7 @@ function ouveTudo() {
   pjUnsubs.push(pjRevOuvir());
   on(pjC('clientes_base'), s => { _bdClientes = docs(s).sort((a, b) => (a.nome || '').localeCompare(b.nome || '')); pjScheduleRender(); }, 'clientes_base',
     e => { if (e.code === 'permission-denied') showToast('error', '', 'Sessão expirada. Faça login de novo pra ver os clientes.'); });
-  on(pjC('posts'), s => { posts = docs(s).filter(p => !_deletedPostIds.has(p.id)); pjScheduleRender(); pgAbrePend(); }, 'posts');
+  on(pjC('posts'), s => { posts = docs(s).filter(p => !_deletedPostIds.has(p.id)); pjScheduleRender(); pgAbrePend(); pgIgVigia(); }, 'posts');
 }
 /* Tentar de novo, na tela das listas. Listas chegaram e os espaços não: é a cópia do aparelho travada (como no app antigo em 20/11),
    então apaga só a cópia (o login fica) e recarrega. Senão só recarrega. */
