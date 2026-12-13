@@ -803,8 +803,8 @@ function pgPerfil(a) {
   if (!a) return null;
   if (_pgPerfil.has(a.igId)) return _pgPerfil.get(a.igId);
   _pgPerfil.set(a.igId, null);
-  fetch(`https://graph.facebook.com/v25.0/${encodeURIComponent(a.igId)}?fields=name,profile_picture_url,followers_count,follows_count,media_count&access_token=${encodeURIComponent(getApiKey('meta_token'))}`).then(r => r.json())
-    .then(j => j.error ? {} : {foto: /^https:\/\//.test(j.profile_picture_url || '') ? j.profile_picture_url : '', nome: j.name || '', seg: j.followers_count, seguindo: j.follows_count, qt: j.media_count}, () => ({}))
+  fetch(`https://graph.facebook.com/v25.0/${encodeURIComponent(a.igId)}?fields=name,biography,website,profile_picture_url,followers_count,follows_count,media_count&access_token=${encodeURIComponent(getApiKey('meta_token'))}`).then(r => r.json())
+    .then(j => j.error ? {} : {foto: /^https:\/\//.test(j.profile_picture_url || '') ? j.profile_picture_url : '', nome: j.name || '', bio: j.biography || '', site: String(j.website || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''), seg: j.followers_count, seguindo: j.follows_count, qt: j.media_count}, () => ({}))
     .then(p => { _pgPerfil.set(a.igId, p); pgCelRef(); });
   return null;
 }
@@ -813,7 +813,9 @@ const pgCelConta = () => {
   if (!_pgIgLs) { if (Date.now() - _pgIgErrT > 6e4) pgIgContas().then(() => pgCelRef(), () => { _pgIgErrT = Date.now(); }); return null; }
   return (pgF.igConta && _pgIgLs.find(x => x.igId === pgF.igConta)) || pgIgDoCli(_pgIgLs, $('#gav input[name="c"]')?.value || '') || null;
 };
-const pgNum = n => typeof n === 'number' ? new Intl.NumberFormat('pt-BR', {notation: 'compact', maximumFractionDigits: 1}).format(n) : '';
+/* como o Instagram escreve: 1.234 até 9.999, depois 12,4 mil e 1,2 mi (corta, não arredonda) */
+const pgNum = n => { if (typeof n !== 'number') return ''; const f = x => x.toLocaleString('pt-BR', {maximumFractionDigits: 1});
+  return n < 1e4 ? f(n) : n < 1e6 ? f(Math.floor(n / 100) / 10) + ' mil' : f(Math.floor(n / 1e5) / 10) + ' mi'; };
 function pgTelHtml(tp) {
   const fm = $('#gav .pg-fm'), v = n => (fm?.elements[n]?.value || '').trim(), ms = pgF.imgs.filter(u => typeof u === 'string');
   const nome = v('c'), c = nome ? clientes().find(k => norm(nomeCli(k)) === norm(nome)) : null, nm = c ? nomeCli(c) : nome || 'Cliente';
@@ -826,6 +828,7 @@ function pgTelHtml(tp) {
     return `<div class="tel tel-cp"><div class="tel-cpv">${cp ? md(cp, 0, !pgF.igCapa && pgF.igCapaMs / 1000) : `<div class="tel-md tel-vz">${ic('image')}<b>Sem vídeo ainda</b><small>Envie o vídeo ou uma imagem de capa</small></div>`}<span class="tel-cpj"><em>No perfil aparece só este pedaço</em></span></div></div>`;
   }
   if (pgPv === 'perfil') {
+    if (!nome) return `<div class="tel cl"><div class="tel-md tel-vz">${ic('user')}<b>Escolha o cliente</b><small>O perfil dele aparece aqui, com os últimos posts do Instagram</small></div></div>`;
     const d = v('d'), eu = (d || '9999-12-31') + (v('h') || '99:99'), k = p => pgData(p) + (p.horario || '99:99'), hj = hojeStr(), x = pgIdx().porN.get(norm(nome));
     const pl = (x ? x.ps : []).filter(p => p.id !== pgF.id && p.tipo !== 'STORY' && pgData(p) >= hj && p.ig?.estado !== 'publicado').sort((p, q) => k(q).localeCompare(k(p)));
     const tPl = p => { const m = p.ig?.capa || p.capa || pgMid(p)[0]; return `<span class="tel-t${m ? '' : ' vz'}">${m ? med(m, 0, !(p.ig?.capa || p.capa) && (p.ig?.capaMs || p.capaMs) / 1000) : ic(pgT(p).i)}<i class="tel-tb" title="Planejado pra ${esc(pgQuando(p))}">${ic('clock')}</i></span>`; };
@@ -833,8 +836,8 @@ function pgTelHtml(tp) {
     const tEu = `<span class="tel-t este${cp ? '' : ' vz'}">${cp ? med(cp, 0, tp === 'REELS' && !pgF.igCapa && pgF.igCapaMs / 1000) : ic(PG_T[tp].i)}<b>Este post</b></span>`;
     let re = []; if (a) { const r = _pgReal.get(a.igId); if (!r || (!r.busy && Date.now() - r.t > 6e5)) pgRealBusca(a.igId); re = r?.l || []; }
     const tRe = m => { const z = m.media_type === 'VIDEO' ? m.thumbnail_url : m.media_url || m.thumbnail_url; return /^https:\/\//.test(z || '') ? `<span class="tel-t"><img src="${esc(z)}" alt="" loading="lazy">${m.media_product_type === 'REELS' ? `<i class="tel-tb">${ic('film-reel')}</i>` : m.media_type === 'CAROUSEL_ALBUM' ? `<i class="tel-tb">${ic('images')}</i>` : ''}</span>` : ''; };
-    const gr = [...pl.filter(p => k(p) > eu).map(tPl), tEu, ...pl.filter(p => k(p) <= eu).map(tPl), ...re.map(tRe)].filter(Boolean).slice(0, 15).join('');
-    return `<div class="tel cl"><p class="tel-pfh"><b>${esc(us)}</b>${ic('dots-three')}</p><div class="tel-pfc"><div class="tel-pfi">${av(72)}<p class="tel-pfn">${pf && typeof pf.seg === 'number' ? `<span><b>${pgNum(pf.qt)}</b>posts</span><span><b>${pgNum(pf.seg)}</b>seguidores</span><span><b>${pgNum(pf.seguindo)}</b>seguindo</span>` : ''}</p></div><p class="tel-pfnm">${esc(pf?.nome || a?.pageName || nm)}</p><p class="tel-pfb"><span class="az">Seguir</span><span>Mensagem</span></p><p class="tel-pft"><span class="on">${ic('squares-four')}</span><span>${ic('film-reel')}</span><span>${ic('user')}</span></p><div class="tel-gr">${gr}</div></div></div>`;
+    const gr = [tEu, ...pl.filter(p => k(p) <= eu).map(tPl), ...re.map(tRe)].filter(Boolean).slice(0, 15).join('');
+    return `<div class="tel cl"><p class="tel-pfh">${ic('caret-left')}<b>${esc(us)}</b>${ic('bell-simple')}${ic('dots-three')}</p><div class="tel-pfc"><div class="tel-pfi"><span class="tel-pfa">${av(72)}</span><p class="tel-pfn">${pf && typeof pf.seg === 'number' ? `<span><b>${pgNum(pf.qt)}</b>posts</span><span><b>${pgNum(pf.seg)}</b>seguidores</span><span><b>${pgNum(pf.seguindo)}</b>seguindo</span>` : ''}</p></div><p class="tel-pfnm">${esc(pf?.nome || a?.pageName || nm)}</p>${pf?.bio ? `<p class="tel-pfbio">${esc(pf.bio)}</p>` : ''}${pf?.site ? `<p class="tel-pfw">${ic('link')}<span>${esc(pf.site)}</span></p>` : ''}<p class="tel-pfb"><span class="az">Seguir</span><span>Mensagem</span><span>${ic('user-plus')}</span></p><p class="tel-pft"><span class="on">${ic('squares-four')}</span><span>${ic('film-reel')}</span><span>${ic('user')}</span></p><div class="tel-gr">${gr}</div></div></div>`;
   }
   /* aba Post: o desenho de antes (12/12), que ele achava melhor, agora com a foto do perfil. Tamanhos em cqi no CSS: fica igual em qualquer tamanho de celular */
   const lu = pf?.foto || (c && (c.logoDataUrl || c.logoUrl || c.fotoUrl)), car = tp === 'CARROSSEL';
