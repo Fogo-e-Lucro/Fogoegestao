@@ -2,6 +2,50 @@
    Os leads são os mesmos do painel /admin (tabela crm_deals). A entrada é pelo login do app: o site confere esse login e devolve uma sessão do banco (api/comercial-entrar do site), sem senha a mais.
    Nada grava ao abrir ou atualizar a tela: toda escrita sai de um clique (mover, remarcar, salvar, criar).
    Prefixo cm / CM. A URL e a chave pública do banco ficam só em comercial_cfg.js. */
+/* janela do lead (classe cmmod no #gav, peças cmj-): o CSS mora aqui pra janela inteira ficar num arquivo só */
+document.head.insertAdjacentHTML('beforeend', `<style id="cmj-css">
+.gav.cmmod{top:3vh;bottom:3vh;left:0;right:0;margin:0 auto;width:min(1120px,96vw);border-radius:22px;padding:0;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.28);animation:sobe .22s ease-out}
+.gav.cmmod.sai{animation:saiM .2s cubic-bezier(.4,0,1,1) forwards}
+.cmj-h{flex:none;padding:18px 28px 0}
+.cmj-t{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;margin-top:4px}
+.gav .cmj-t h3{margin:0;font-size:28px}
+.cmj-ac{display:flex;flex-wrap:wrap;gap:8px}.cmj-ac .bt{height:42px}
+.cmj-etp{display:flex;gap:6px;overflow-x:auto;padding:16px 0;scrollbar-width:none}.cmj-etp::-webkit-scrollbar{display:none}
+.cmj-etp button{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);font-size:13.5px;font-weight:600;white-space:nowrap;color:var(--g1);transition:background .15s,color .15s,border-color .15s}
+.cmj-etp button:hover{border-color:var(--c);color:var(--ink)}
+.cmj-etp .d{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.cmj-etp button.on{background:var(--c);border-color:var(--c);color:#fff}.cmj-etp button.on .d{background:#fff}
+.cmj-b{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:330px minmax(0,1fr);align-items:start;gap:20px 28px;padding:20px 28px 24px;border-top:1px solid var(--ln2)}
+.cmj-res{display:grid;gap:12px;position:sticky;top:0}
+.cmj-c{background:var(--bg);border-radius:16px;padding:14px 16px;min-width:0}
+.cmj-c>small{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--g1)}.cmj-c>small i{font-size:15px}
+.cmj-n{display:block;font-size:17px;font-weight:700;margin-top:6px;line-height:1.3}
+.cmj-0,.cmj-p{font-size:14px;color:var(--g1);margin-top:6px;line-height:1.45}.cmj-p{color:var(--ink)}
+.cmj-ig{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;margin:10px 6px 0 0;border-radius:999px;border:1px solid var(--ln);background:var(--card);font-size:13.5px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmj-ig:hover,.cmj-rq .chip:hover{border-color:var(--ink)}
+.cmj-q{display:block;font-size:17px;font-weight:700;margin-top:6px}.cmj-q.ruim{color:var(--ri)}.cmj-q.am{color:var(--am)}
+.cmj-rq{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.cmj-rq .chip{height:32px;padding:0 12px;font-size:13px}
+.cmj-ls{display:grid;margin-top:4px}
+.cmj-ls>*{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14.5px;font-weight:500;min-width:0;overflow-wrap:anywhere}.cmj-ls i{font-size:17px;color:var(--g1);flex:none}
+.cmj-ls a:hover,.cmj-mp:hover{text-decoration:underline}
+.cmj-dl{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px 12px;margin-top:10px;font-size:14px;line-height:1.35}
+.cmj-dl dt{color:var(--g1)}.cmj-dl dd{font-weight:600;overflow-wrap:anywhere}.cmj-dl dd small{font-size:12.5px;font-weight:500;color:var(--g1)}
+.cmj-mp{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:13.5px;font-weight:600}
+.fm.cmj-fm{margin-top:0;gap:12px}
+.cmj-sec{border:1px solid var(--ln);border-radius:16px;padding:16px 18px;min-width:0}
+.cmj-sec .stl{margin:0 0 14px;font-size:14px;font-weight:700}
+.cmj-sec>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-size:14px;font-weight:700;min-height:24px}
+.cmj-sec>summary::-webkit-details-marker{display:none}
+.cmj-sec>summary::after{content:"";width:12px;height:12px;background:var(--caret) center/12px no-repeat;transition:transform .2s}
+.cmj-sec[open]>summary{margin-bottom:14px}.cmj-sec[open]>summary::after{transform:rotate(180deg)}
+.cmj-sec .ckx{height:42px;padding:0 14px;border:1px solid var(--ln);border-radius:12px;cursor:pointer;transition:border-color .15s}
+.cmj-sec .ckx:has(input:checked){border-color:var(--ink)}
+.cmj-sec textarea[name="ultima_visita_impressao"]{min-height:120px}
+.cmj-f{flex:none;display:flex;justify-content:flex-end;gap:8px;padding:14px 28px;border-top:1px solid var(--ln2);background:var(--card)}.cmj-f .bt{height:44px;min-width:130px}
+@media (max-width:760px){.gav.cmmod{top:0;bottom:0;width:100vw;border-radius:0}.cmj-h{padding:max(14px,env(safe-area-inset-top)) 18px 0}.gav .cmj-t h3{font-size:24px}
+.cmj-b{grid-template-columns:minmax(0,1fr);padding:16px 18px 20px}.cmj-res{position:static}.cmj-f{padding:12px 18px max(12px,env(safe-area-inset-bottom))}.cmj-f .bt{flex:1;min-width:0}}
+@media (prefers-reduced-motion:reduce){.gav.cmmod,.gav.cmmod.sai{animation:none}.cmj-etp button,.cmj-sec>summary::after{transition:none}}
+</style>`);
 /* cores iguais às da Tarefas: abertas na ordem do COR_ORD (tarefas.js), ganho e perdido como os grupos fechados */
 const CM_ETP = [['novo_lead', 'Novo lead', '#374151', 'user-plus'], ['contato_feito', 'Contato feito', '#2F62EE', 'chat-circle-text'], ['reuniao_marcada', 'Reunião marcada', '#0E7490', 'calendar-check'], ['negociacao', 'Negociação', '#A0660A', 'handshake'], ['follow_up', 'Follow-up', '#C8401F', 'arrows-clockwise'], ['fechado_win', 'Fechado', '#15803d', 'trophy'], ['perdido', 'Perdido', '#C9353A', 'x-circle']];
 const CM_ETN = Object.fromEntries(CM_ETP.map(e => [e[0], e[1]])), CM_ETC = Object.fromEntries(CM_ETP.map(e => [e[0], e[2]])), CM_FECH = ['fechado_win', 'perdido'];
@@ -41,14 +85,17 @@ const CM_K = {t: [cmStr, cmTxt], n: [cmStr, cmInt], r: [v => v != null ? String(
   h: [cmLocal, cmDeLocal], s: [cmStr, v => v === '' ? null : v], b: [v => !!v, v => v]};
 CM_K.e = CM_K.x = CM_K.t;
 const CM_T = {n: 'number', r: 'number', d: 'date', h: 'datetime-local', e: 'email'};
-/* ficha: [coluna, rótulo, tipo, atributos, largura toda]. "Anotações" do protótipo é ultima_visita_impressao. */
+/* ficha: [coluna, rótulo, tipo, atributos, largura toda]. "Anotações" do protótipo é ultima_visita_impressao (no painel do site: "Como foi a última visita"). */
 const CM_CAMPOS = [
-  ['Contato', [['name', 'Restaurante', 't', 'required maxlength="200"', 1], ['socio_nome', 'Pessoa de contato', 't'], ['whatsapp', 'WhatsApp', 't', 'inputmode="tel"'], ['instagram_url', 'Instagram', 't', 'placeholder="@ ou link"', 1], ['email', 'E-mail', 'e'], ['website_url', 'Site', 't']]],
+  ['Anotações', [['ultima_visita_impressao', 'O que foi conversado', 'x', 'placeholder="O que ele disse, o próximo passo, o gancho"', 1]]],
+  ['Contato',[['name', 'Restaurante', 't', 'required maxlength="200"', 1], ['socio_nome', 'Pessoa de contato', 't'], ['whatsapp', 'WhatsApp', 't', 'inputmode="tel"'], ['instagram_url', 'Instagram', 't', 'placeholder="@ ou link"', 1], ['email', 'E-mail', 'e'], ['website_url', 'Site', 't']]],
   ['Negociação', [['responsavel', 'Quem cuida', 's'], ['origem', 'Origem', 's'], ['valor_proposta_cents', 'Valor da proposta (R$)', 'r', 'min="0" step="0.01" inputmode="decimal"'], ['probabilidade', 'Chance de fechar (%)', 'n', 'min="0" max="100"'], ['proximo_followup_at', 'Próximo retorno', 'h'], ['previsao_fechamento', 'Previsão de fechamento', 'd'], ['motivo_perda', 'Motivo da perda', 'x', '', 1]]],
   ['Qualificação', [['faturamento', 'Faturamento', 't'], ['unidades_count', 'Unidades', 'n', 'min="0"'], ['trafego_pago', 'Tráfego pago', 't'], ['qualificado', 'Qualificado', 'b'], ['tem_ifood', 'Tem iFood', 'b'], ['tem_delivery_proprio', 'Delivery próprio', 'b'], ['tem_fidelidade', 'Tem fidelidade', 'b'], ['ja_tem_crm', 'Já tem CRM', 'b']]],
   ['Endereço', [['localizacao', 'Localização', 't', '', 1], ['endereco_rua', 'Rua e número', 't', '', 1], ['endereco_bairro', 'Bairro', 't'], ['endereco_cidade', 'Cidade', 't'], ['endereco_uf', 'UF', 't', 'maxlength="2"'], ['endereco_cep', 'CEP', 't', 'inputmode="numeric"']]],
   ['Google', [['gmb_url', 'Link do Google Maps', 't', '', 1], ['gmb_score', 'Nota no Google', 'n', 'min="0"']]],
-  ['Visitas', [['ultima_visita_em', 'Última visita', 'd'], ['proxima_visita_em', 'Próxima visita', 'd'], ['ultima_visita_impressao', 'Como foi a última visita', 'x', '', 1]]]];
+  ['Visitas', [['ultima_visita_em', 'Última visita', 'd'], ['proxima_visita_em', 'Próxima visita', 'd']]]];
+/* seções que já abrem expandidas na janela; as outras ficam fechadas com o título à mostra */
+const CM_ABERTAS = ['Anotações', 'Contato', 'Negociação'];
 
 /* regras do funil, as mesmas do painel */
 const cmLead = id => CM.leads.find(l => String(l.id) === String(id));
@@ -257,11 +304,9 @@ async function cmRemarca(id, op) {
 /* o card some do lugar ao soltar e o dragend pode não vir: adia o movimento pro fim do evento */
 const cmSolta = (id, st) => { setTimeout(() => cmMove(id, st), 0); };
 CH.cmret = (v, el) => { el.blur(); if (v) cmRemarca(el.dataset.v, v); };
-CH.cmetapa = async (v, el) => {
-  const ok = await cmMove(el.dataset.v, v), l = cmLead(el.dataset.v);
-  if (!ok && l) el.value = cmEtapa(l);
-  const mp = $('#cm-mp'); if (mp && l) mp.hidden = cmEtapa(l) !== 'perdido';
-};
+/* etapa e retorno pela janela: mexem na hora (o mover e o remarcar já voltam sozinhos se o banco recusar) e a janela acompanha */
+A.cmpasso = async st => { const p = cmMove(CM.ab, st); cmJAtu(); await p; cmJAtu(); };
+A.cmjret = async op => { const p = cmRemarca(CM.ab, op); cmJAtu(true); await p; cmJAtu(true); };
 
 /* ficha do lead: o formulário só manda o que mudou */
 function cmCampo([c, n, k, x = '', w], l, e) {
@@ -269,21 +314,78 @@ function cmCampo([c, n, k, x = '', w], l, e) {
   if (k === 'b') return `<label class="ckx"><input type="checkbox" name="${c}"${v ? ' checked' : ''}>${n}</label>`;
   if (k === 's') { const L = c === 'origem' ? [['', 'Sem origem']].concat(CM_ORIG) : [['', 'Sem responsável']].concat(CM_RESP);
     return `<label${cl}>${n}<select name="${c}">${opts(L.some(o => o[0] === v) ? L : L.concat([[v, v]]), v)}</select></label>`; }
-  if (k === 'x') return `<label class="cm-full"${c === 'motivo_perda' ? ` id="cm-mp"${e === 'perdido' ? '' : ' hidden'}` : ''}>${n}<textarea name="${c}" rows="3">${esc(v)}</textarea></label>`;
+  if (k === 'x') return `<label class="cm-full"${c === 'motivo_perda' ? ` id="cm-mp"${e === 'perdido' ? '' : ' hidden'}` : ''}>${n}<textarea name="${c}" rows="3"${x ? ' ' + x : ''}>${esc(v)}</textarea></label>`;
   return `<label${cl}>${n}<input name="${c}" type="${CM_T[k] || 'text'}"${k === 'n' ? ' step="any"' : ''} value="${esc(v)}" ${x}></label>`;
+}
+/* o que o formulário mudou em relação ao lead (serve pro salvar e pro "Fechar sem salvar?") */
+const cmDif = (fd, l) => { const p = {};
+  CM_CAMPOS.forEach(([, fs]) => fs.forEach(([c, , k]) => { if (k === 'b') { if (fd.has(c) !== !!l[c]) p[c] = fd.has(c); } else { const v = cmStr(fd.get(c)); if (v !== CM_K[k][0](l[c])) p[c] = CM_K[k][1](v); } }));
+  return p; };
+/* link de fora só com http(s): o que vem do banco nunca vira javascript: */
+const cmUrl = u => { const s = String(u || '').trim(); return /^https?:\/\//i.test(s) ? s : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s) ? 'https://' + s : ''; };
+const cmLk = (href, html, cls = '') => href ? `<a${cls ? ` class="${cls}"` : ''} data-a="cmlink" href="${esc(href)}" target="_blank" rel="noopener">${html}</a>` : '';
+/* janela do lead, peça por peça: etapas, dono, retorno, contato, negócio e onde fica */
+const cmJEtp = l => { const e = cmEtapa(l); return CM_ETP.map(([k, n, cor]) => `<button type="button" class="${k === e ? 'on' : ''}" style="--c:${cor}" data-a="cmpasso" data-v="${k}" aria-pressed="${k === e}"><span class="d"></span>${n}</button>`).join(''); };
+function cmJDono(l) {
+  const s = String(l.socio_nome || '').trim(), hs = [...new Set([...s.matchAll(/@([\w.]+)/g)].map(m => m[1].replace(/\.+$/, '')))];
+  const nome = s.replace(/\s*\([^()]*@[^()]*\)/g, '').replace(/@[\w.]+/g, '').replace(/\s+([,.])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  return `<small>${ic('user')}Dono</small>${s ? `<b class="cmj-n">${esc(nome || s)}</b>${hs.map(h => cmLk('https://instagram.com/' + encodeURIComponent(h), `${ic('instagram-logo')}@${esc(h)}`, 'cmj-ig')).join('')}` : '<p class="cmj-0">Ninguém anotado ainda. Preencha em Pessoa de contato.</p>'}`;
+}
+function cmJRet(l) {
+  const t = l.proximo_followup_at ? new Date(l.proximo_followup_at) : null, ok = !!t && !isNaN(t), g = ok ? cmGrupo(l) : '', hm = ok ? cmD('hm', t) : '';
+  const tx = !ok ? 'Nenhum retorno marcado' : g === 'atrasado' ? `Atrasado: ${cmD('dm', t)} às ${hm}` : g === 'hoje' ? `Hoje às ${hm}` : g === 'amanha' ? `Amanhã às ${hm}` : `${cmD('sem', t)}, ${cmD('dm', t)} às ${hm}`;
+  const bs = [['1', 'Amanhã'], ['3', 'Em 3 dias'], ['7', 'Em 1 semana']].concat(ok ? [['x', 'Tirar a data']] : []);
+  return `<small>${ic('calendar-check')}Próximo retorno</small><b class="cmj-q${g === 'atrasado' ? ' ruim' : g === 'hoje' ? ' am' : ''}">${tx}</b><div class="cmj-rq">${bs.map(([v, n]) => `<button type="button" class="chip" data-a="cmjret" data-v="${v}">${n}</button>`).join('')}</div>`;
+}
+function cmJCont(l) {
+  const w = cmWa(l.whatsapp), em = String(l.email || '').trim(), site = cmUrl(l.website_url);
+  const ls = [w ? cmLk(`https://api.whatsapp.com/send?phone=${w}`, `${ic('whatsapp-logo')}${esc(l.whatsapp)}`) : '',
+    em ? (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) ? `<a href="mailto:${esc(em)}">${ic('envelope-simple')}${esc(em)}</a>` : `<span>${ic('envelope-simple')}${esc(em)}</span>`) : '',
+    site ? cmLk(site, `${ic('globe')}${esc(site.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''))}`) : ''].filter(Boolean);
+  return `<small>${ic('phone')}Contato</small>${ls.length ? `<div class="cmj-ls">${ls.join('')}</div>` : '<p class="cmj-0">Sem contato anotado.</p>'}`;
+}
+function cmJNeg(l) {
+  /* faixa que eu estimei vem como "Estimado: ..." no banco: aparece sem o prefixo, com a marca "estimado" ao lado */
+  const fat = String(l.faturamento ?? '').trim(), est = /^estimado:\s*/i.test(fat), fv = est ? fat.replace(/^estimado:\s*/i, '') : fat;
+  const tx = v => v == null || v === '' ? '' : esc(String(v));
+  const it = [[cmQuente(l) ? 'Faixa informada' : 'Faturamento', fv ? esc(fv.charAt(0).toUpperCase() + fv.slice(1)) + (est ? ' <small>estimado</small>' : '') : ''],
+    ['Unidades', tx(l.unidades_count)], ['Nota no Google', tx(l.gmb_score)],
+    ['Proposta', l.valor_proposta_cents != null ? tx(cmMoney(l.valor_proposta_cents)) : ''], ['Chance de fechar', l.probabilidade != null ? tx(l.probabilidade + '%') : ''],
+    ['Formulário', tx(cmParou(l))], ['Quem cuida', tx(cmResp(l.responsavel))]].filter(([, v]) => v);
+  return `<small>${ic('chart-bar')}Negócio</small>${it.length ? `<dl class="cmj-dl">${it.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : '<p class="cmj-0">Nada anotado ainda.</p>'}`;
+}
+function cmJOnde(l) {
+  const lugar = [l.endereco_rua, l.endereco_bairro, l.endereco_cidade, l.endereco_uf].filter(Boolean).join(', ') || l.localizacao || '';
+  const mapa = cmUrl(l.gmb_url) || (lugar || l.name ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([l.name, lugar].filter(Boolean).join(' ')) : '');
+  return `<small>${ic('map-pin')}Onde fica</small><p class="cmj-p">${esc(lugar || 'Sem endereço anotado')}</p>${cmLk(mapa, `${ic('arrow-square-out')}Abrir no Maps`, 'cmj-mp')}`;
+}
+/* depois de mover ou remarcar pela janela: repinta as etapas e o retorno, devolve o foco ao botão e, no remarcar, acerta o campo de data do formulário */
+function cmJAtu(ret) {
+  const g = $('#gav'), l = cmLead(CM.ab); if (!l || g.hidden || !g.classList.contains('cmmod')) return;
+  const a = document.activeElement, box = a?.closest?.('#cmj-etp, #cmj-ret'), v = box ? a.dataset.v : '';
+  $('#cmj-etp').innerHTML = cmJEtp(l); $('#cmj-ret').innerHTML = cmJRet(l);
+  const mp = $('#cm-mp'); if (mp) mp.hidden = cmEtapa(l) !== 'perdido';
+  if (ret) { const i = $('#cm-fm')?.elements.proximo_followup_at; if (i) i.value = cmLocal(l.proximo_followup_at); }
+  if (box && v) box.querySelector(`[data-v="${v}"]`)?.focus({preventScroll: true});
 }
 function cmFicha(l) {
   CM.ab = l.id; const e = cmEtapa(l), h = cmHandle(l.instagram_url), w = cmWa(l.whatsapp);
-  abre(`${gh(ic(cmQuente(l) ? 'storefront' : 'briefcase'), cmOrig(l.origem))}<h3>${esc(l.name || 'Sem nome')}</h3><p class="meta">${esc([h ? '@' + h : '', cmCidade(l), 'criado ' + cmIdade(l.created_at)].filter(Boolean).join(' · '))}</p>
-<div class="fm"><label>Etapa<select data-ch="cmetapa" data-v="${esc(l.id)}">${opts(CM_ETP.map(x => [x[0], x[1]]), e)}</select></label></div>
-<form class="fm" id="cm-fm" data-f="cmficha">${CM_CAMPOS.map(([t, fs]) => `<div class="stl">${t}</div><div class="two">${fs.map(f => cmCampo(f, l, e)).join('')}</div>`).join('')}</form>
-<div class="bts"><button class="bt sec" data-a="fecha">Fechar</button>${w ? `<a class="bt tm-wa" data-a="wa" href="https://api.whatsapp.com/send?phone=${w}" target="_blank" rel="noopener">${ic('whatsapp-logo')}WhatsApp</a>` : ''}<button class="bt pri" type="submit" form="cm-fm">Salvar</button></div>`);
+  const acoes = (w ? `<a class="bt tm-wa" data-a="wa" href="https://api.whatsapp.com/send?phone=${w}" target="_blank" rel="noopener">${ic('whatsapp-logo')}WhatsApp</a>` : '')
+    + (h ? cmLk(cmIgUrl(l.instagram_url), `${ic('instagram-logo')}Instagram`, 'bt sec') : '');
+  const secs = CM_CAMPOS.map(([t, fs]) => { const campos = `<div class="two">${fs.map(f => cmCampo(f, l, e)).join('')}</div>`;
+    return CM_ABERTAS.includes(t) ? `<section class="cmj-sec"><div class="stl">${t}</div>${campos}</section>` : `<details class="cmj-sec"><summary>${t}</summary>${campos}</details>`; }).join('');
+  abre(`<div class="cmj-h">${gh(ic(cmQuente(l) ? 'storefront' : 'briefcase'), cmOrig(l.origem))}
+<div class="cmj-t"><div><h3>${esc(l.name || 'Sem nome')}</h3><p class="meta">${esc([h ? '@' + h : '', cmCidade(l), 'criado ' + cmIdade(l.created_at)].filter(Boolean).join(' · '))}</p></div>${acoes ? `<div class="cmj-ac">${acoes}</div>` : ''}</div>
+<div class="cmj-etp" id="cmj-etp" role="group" aria-label="Etapa do lead">${cmJEtp(l)}</div></div>
+<div class="cmj-b"><aside class="cmj-res" aria-label="Resumo do lead"><div class="cmj-c">${cmJDono(l)}</div><div class="cmj-c" id="cmj-ret">${cmJRet(l)}</div><div class="cmj-c">${cmJCont(l)}</div><div class="cmj-c">${cmJNeg(l)}</div><div class="cmj-c">${cmJOnde(l)}</div></aside>
+<form class="fm cmj-fm" id="cm-fm" data-f="cmficha">${secs}</form></div>
+<div class="cmj-f"><button class="bt sec" data-a="fecha">Fechar</button><button class="bt pri" type="submit" form="cm-fm">Salvar</button></div>`, true, 'cmmod');
+  $('#gav').sujo = () => { const f = $('#cm-fm'), x = cmLead(CM.ab); return !!(f && x && Object.keys(cmDif(new FormData(f), x)).length); };
 }
 SUB.cmficha = async fd => {
   const l = cmLead(CM.ab); if (!l) return;
   if (!String(fd.get('name') || '').trim()) return toast('Dê um nome ao restaurante.', 3000, 'error');
-  const p = {};
-  CM_CAMPOS.forEach(([, fs]) => fs.forEach(([c, , k]) => { if (k === 'b') { if (fd.has(c) !== !!l[c]) p[c] = fd.has(c); } else { const v = cmStr(fd.get(c)); if (v !== CM_K[k][0](l[c])) p[c] = CM_K[k][1](v); } }));
+  const p = cmDif(fd, l);
   if (!Object.keys(p).length) { CM.ab = null; fecha(); return toast('Nada mudou nesse lead.'); }
   p.updated_at = new Date().toISOString();
   const {data, error} = await cmRes(CM.sb.from('crm_deals').update(p).eq('id', l.id).select().single());
