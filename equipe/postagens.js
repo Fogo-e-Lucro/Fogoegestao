@@ -421,7 +421,7 @@ function pgIgEnche(f) {
 function pgIgHtml(f, tp) {
   if (f.ig && PG_IG_FIM[f.ig.estado]) return `<div class="pg-info"><b>Instagram</b><p>${esc(pgIgTxt(f.ig))}</p></div>`;
   const md = (k, t) => `<label class="pg-seg"><input type="radio" name="igModo" value="${k}" data-ch="pgIgModo"${(f.igModo || '') === k ? ' checked' : ''}><span>${t}</span></label>`;
-  return `<div class="pg-ig"><label class="pg-igsw"><span><b>Publicar sozinho no Instagram</b><em class="pg-h">No dia e horário marcados, mesmo com o computador desligado</em></span><input type="checkbox" class="sw" name="igOn" data-ch="pgIgOn"${f.igOn ? ' checked' : ''}></label>
+  return `<div class="pg-ig"><label class="pg-igsw"><span><b>Publicar sozinho no Instagram</b></span><input type="checkbox" class="sw" name="igOn" data-ch="pgIgOn" aria-describedby="pg-qfr"${f.igOn ? ' checked' : ''}></label><p class="pg-qfr" id="pg-qfr" aria-live="polite"></p>
 <div class="pg-igc" id="pg-igc"${f.igOn ? '' : ' hidden'}><label>Conta do Instagram<select name="igConta" id="pg-igconta" data-ch="pgIgConta"><option value="">Carregando as contas</option></select></label><p class="pg-h" id="pg-igse" hidden></p>
 <label id="pg-iglk"${tp === 'STORY' ? '' : ' hidden'}><span>Link do story <em class="pg-h">opcional</em></span><input name="igLink" type="url" inputmode="url" value="${esc(f.igLink || '')}" placeholder="https://" data-in="pgIgLink"></label>
 <div class="pg-modo"><span class="pg-lb">Como sai</span><div class="pg-segs" role="radiogroup" aria-label="Como sai no Instagram">${md('', 'Sozinho')}${md('aviso', 'Aviso no celular')}</div></div>
@@ -690,10 +690,11 @@ ${pgPlanHtml(f)}
 <div class="pg-mb" id="pg-capaf"${tp === 'REELS' ? '' : ' hidden'}><span class="pg-lb">Capa do Reels <em class="pg-h">opcional</em></span><div class="pg-cpf" id="pg-cpf"></div></div>
 <label><span id="pg-lbleg">${PG_T[tp].l}</span><textarea name="lg" rows="5" maxlength="2200" data-in="pgleg" placeholder="Escreva a legenda como você fala com o cliente"${tp === 'STORY' ? '' : ' required'}>${esc(f.legenda)}</textarea><span class="pg-cnt"><em id="pg-n"${pgContaW(f.legenda) ? ' class="warn"' : ''}>${esc(pgConta(f.legenda))}</em><button type="button" class="u" data-a="pgCopiaF">Copiar</button></span></label>
 <div class="pg-mb"><label><span>Música <em class="pg-h">opcional</em></span><input name="mu" data-in="pgMu" value="${esc(f.musica)}" placeholder="Nome da música ou do áudio"${f.mus ? ' hidden' : ''}></label><div class="pg-mus" id="pg-mus">${pgMusHtml(f)}</div></div>
+<div class="pg-qd" role="group" aria-labelledby="pg-qdt"><span class="pg-lb" id="pg-qdt">Quando sai</span>
 <div class="two"><label>Dia<input type="date" name="d" value="${esc(f.data)}" data-ch="pgDt" required></label><label>Horário<input type="time" name="h" value="${esc(f.hora)}" data-ch="pgHm"></label></div>
 <div class="pg-chips" id="pg-hrs" role="group" aria-label="Horários rápidos">${pgHrsHtml(f.hora, PG_HORAS)}</div>
 ${um ? '' : `<div class="two"><label>Repetir<select name="rep" data-ch="pgRep">${opts(PG_REP, f.rep)}</select></label><label id="pg-qtd"${f.rep ? '' : ' hidden'}>Quantas vezes<input type="number" name="qtd" min="1" max="52" value="${f.qtd}"></label></div>`}
-${pgIgHtml(f, tp)}
+${pgIgHtml(f, tp)}</div>
 </div><div class="pgm-pe"><button type="button" class="bt sec" data-a="fecha">Cancelar</button><button class="bt pgm-ok" type="submit" id="pg-ok">${ed ? 'Salvar mudanças' : 'Salvar no calendário'}</button></div></form>`;
 }
 /* horários: os 3 de mais seguidores online nos últimos 28 dias (entre 8h e 23h), senão os de sempre.
@@ -867,10 +868,19 @@ function pgResumo(tp = PG_T[pgF?.tipo] ? pgF.tipo : 'REELS') {
   const fm = $('#gav .pg-fm'); if (!pgF || !fm || !$('#pg-tel')) return;
   document.querySelectorAll('#gav .pgm-abas [data-v]').forEach(b => { const k = b.dataset.v; b.hidden = k === 'capa' ? tp !== 'REELS' : k === 'perfil' && tp === 'STORY'; b.setAttribute('aria-selected', k === pgPv); });
   const e = fm.elements, on = !!e.igOn?.checked, lk = (e.igLink?.value || '').trim(), av = on && (pgF.igModo === 'aviso' || tp === 'STORY' && !!(lk || pgF.mus));
-  const d = e.d.value, a = pgCelConta(), pf = pgPerfil(a), [pr, dd] = d ? pgDiaFr(d) : ['', ''], hr = e.h.value ? ' às ' + e.h.value : '';
-  const s = $('#pg-sai');
-  s.textContent = pgPv === 'capa' ? pgCapaTxt(pgF) : pgF.ig && PG_IG_FIM[pgF.ig.estado] ? pgIgTxt(pgF.ig) : !d ? 'Escolha o dia pra marcar no calendário.' : !on ? `No calendário pra ${dd}${hr}. Não sai sozinho no Instagram.`
-    : av ? `Aviso no seu celular ${pr}${dd}${hr}, pra postar ${a ? 'em @' + a.igUsername : 'pelo aplicativo'}.` : `Sai sozinho ${pr}${dd}${hr}${a ? ' em @' + a.igUsername : ''}.`;
+  const d = e.d.value, h = e.h.value, a = pgCelConta(), pf = pgPerfil(a), [pr, dd] = d ? pgDiaFr(d) : ['', ''], hr = h ? ' às ' + h.replace(/^0(?=\d)/, '').replace(/:00$/, 'h').replace(':', 'h') : '';
+  const s = $('#pg-sai'); s.hidden = pgPv !== 'capa'; s.textContent = pgPv === 'capa' ? pgCapaTxt(pgF) : '';
+  /* bloco Quando sai: o que acontece no dia e horário escolhidos; horário passado com o Publicar sozinho ligado não salva (pgIgConfere) */
+  const q = $('#pg-qfr'), pas = on && d && h && pgIgMs(d, h) < Date.now() - 5 * 60e3;
+  if (q) {
+    const [i, t] = !d ? ['calendar-blank', 'Escolha o dia pra marcar no calendário.']
+      : !on ? ['calendar-check', `Fica só no calendário, ${pr}${dd}${hr}. Pra sair no Instagram sem ninguém postar, ligue o Publicar sozinho.`]
+      : !h ? ['clock', 'Escolha o horário pra sair no Instagram.']
+      : pas ? ['warning', `${dd.charAt(0).toUpperCase() + dd.slice(1)}${hr} já passou. Escolha outro horário pra sair no Instagram.`]
+      : av ? ['device-mobile', `Aviso no seu celular ${pr}${dd}${hr}, pra postar ${a ? 'em @' + a.igUsername : 'pelo aplicativo'}.`]
+      : ['instagram-logo', `Sai sozinho ${pr}${dd}${hr}${a ? ' em @' + a.igUsername : ''}, mesmo com o computador desligado.`];
+    q.classList.toggle('pas', !!pas); q.innerHTML = ic(i) + `<span>${esc(t)}</span>`;
+  }
   const ci = $('#pg-cliig'); if (ci) ci.innerHTML = a ? `${pf?.foto ? `<img src="${esc(pf.foto)}" alt="">` : ''}@${esc(a.igUsername)}` : e.c.value.trim() && _pgIgLs ? 'sem Instagram ligado à agência' : '';
   $('#pg-ok').textContent = pgF.modo === 'edita' ? 'Salvar mudanças' : !on ? 'Salvar no calendário' : av ? 'Agendar aviso' : 'Agendar no Instagram';
 }
