@@ -905,10 +905,6 @@ a.mfc{text-decoration:none}
 .pgm-tel.over{outline:3px dashed #fff;outline-offset:8px}
 .pgm-baixo{display:grid;align-content:start;justify-items:center;gap:12px;width:100%;max-width:400px;min-height:96px;text-align:center}
 .pgm-sai{font-size:14px;font-weight:600;line-height:1.4;text-wrap:balance}.pgm-sai[hidden]{display:none}
-#pg-capa{display:grid;justify-items:center;gap:12px}#pg-capa[hidden]{display:none}
-.pgm-cbs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.pgm-cb{position:relative;height:40px;padding:0 18px;background:#fff;color:var(--fc);cursor:pointer}.pgm-cb.sec{background:rgba(0,0,0,.2);color:#fff;border:0}
-.pgm-cb input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.pgm-cb:has(input:focus-visible){outline:2px solid #fff;outline-offset:2px}
 .pgm-volta,.pgm-pvb{display:none}.pgm-volta{background:rgba(0,0,0,.2);color:#fff}
 /* o celular: moldura simples, como a prévia de antes, com as telas do Instagram (Reels, Story, post do feed, perfil e capa) */
 .tel{position:relative;height:100%;border-radius:27px;overflow:hidden;background:#000;color:#fff;isolation:isolate;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-size:12px;line-height:1.3;text-align:left}
@@ -1045,6 +1041,19 @@ a.mfc{text-decoration:none}
 .pg-mr>img,.pg-mcv{width:40px;height:40px;flex:none;border-radius:8px;object-fit:cover;background:var(--s2,#e5e5ea);display:grid;place-items:center;color:var(--g1);font-size:18px}
 .pg-mtx{flex:1;min-width:0;display:grid}.pg-mtx b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pg-mtx small{font-size:12px;color:var(--g1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-mr .ib{width:34px;height:34px;font-size:16px}.pg-mr .pg-mini{height:32px;padding:0 12px;font-size:13px}
+.pg-mabas{margin:0}
+.pg-mh{padding:10px 6px 2px;font-size:12px;font-weight:600;color:var(--g1)}
+.pg-mcv.n{font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.pg-mdica{margin:2px 2px 0;line-height:1.45}
+/* capa do Reels no formulário: o quadrinho com o momento escolhido, a régua do vídeo e a imagem */
+.pg-cpf{display:flex;align-items:center;gap:14px;padding:10px;border:1px solid var(--ln);border-radius:12px}
+.pg-cpm{width:64px;aspect-ratio:9/16;flex:none;border-radius:8px;overflow:hidden;background:var(--s2,#e5e5ea);display:grid;place-items:center;color:var(--g1);font-size:22px}
+.pg-cpm img,.pg-cpm video{width:100%;height:100%;object-fit:cover;display:block}
+.pg-cpc{flex:1;min-width:0;display:grid;gap:10px}
+.pg-cpt{margin:0;display:grid;gap:2px}.pg-cpt b{font-size:14px}.pg-cpt small{font-size:12.5px;color:var(--g1)}
+.pg-cpb{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.pg-cpb .u{font-size:13px}
+.fm .pg-cpi{position:relative;display:inline-flex;font-size:14px;cursor:pointer}.pg-cpi input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.pg-cpi:has(input:focus-visible){outline:2px solid var(--br);outline-offset:2px}
+.pg-cpr{grid-template-columns:auto minmax(0,1fr) 42px}.pg-cpr input:disabled{opacity:.4;cursor:default}
 .pg-hl{display:inline-flex;align-items:center;gap:6px;height:34px;font-size:12.5px;font-weight:600;color:var(--ok)}.pg-hl i{font-size:16px}
 .fm .pg-up.over{border-color:var(--br);background:color-mix(in srgb,var(--br) 7%,var(--card))}
 #pg-n.warn{color:var(--ri);font-weight:600}

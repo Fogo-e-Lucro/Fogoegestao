@@ -433,10 +433,26 @@ function pgIgHtml(f, tp) {
 <label>Reels de teste<select name="igTeste">${opts([['', 'Não, sai pra todo mundo'], ['MANUAL', 'Primeiro só pra quem não segue'], ['SS_PERFORMANCE', 'Só pra quem não segue e, se for bem, pros seguidores']], f.igTeste || '')}</select></label></div>
 </div></details></div></div>`;
 }
-/* capa do Reels: escolhida na aba Capa da prévia (o botão ou a imagem solta em cima do celular) */
-const pgCapaHtml = f => `<p class="pgm-sai">${f.igCapa ? 'Na aba Reels do perfil ela aparece inteira.' : 'Sem capa, o Instagram usa o começo do vídeo.'}</p>
-<div class="pgm-cbs"><label class="bt pgm-cb">${ic('image')}${f.igCapa ? 'Trocar a capa' : 'Escolher a capa'}<input type="file" accept="image/*" data-ch="pgCapa"></label>${f.igCapa ? `<button type="button" class="bt pgm-cb sec" data-a="pgCapaTira">Tirar a capa</button>` : ''}</div>`;
-const pgCapaRef = f => { const b = $('#pg-capa'); if (b && pgF === f) { b.innerHTML = pgCapaHtml(f); pgCelRef(); } };
+/* capa do Reels, no formulário quando o formato é Reels: um momento do vídeo (o robô manda thumb_offset) ou uma imagem enviada (cover_url, que vale mais) */
+const pgCapaV = f => f.imgs.find(u => typeof u === 'string' && pgVideo(u)) || '';
+const pgCapaSeg = ms => { const s = Math.floor((ms || 0) / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const pgCapaPinta = r => r.style.setProperty('--v', (+r.max ? r.value / r.max * 100 : 0) + '%');
+const pgCapaTxt = f => f.igCapa ? 'A capa é a imagem enviada. Na aba Reels do perfil ela aparece inteira.' : f.igCapaMs > 0 ? `A capa é o momento ${pgCapaSeg(f.igCapaMs)} do vídeo.` : 'Sem capa escolhida, o Instagram usa o começo do vídeo.';
+function pgCapaHtml(f) {
+  const v = pgCapaV(f), t = (f.igCapaMs || 0) / 1000;
+  const img = `<label class="bt sec pg-mini pg-cpi">${ic('image')}${f.igCapa ? 'Trocar a imagem' : 'Usar uma imagem'}<input type="file" accept="image/*" data-ch="pgCapa"></label>`;
+  if (f.igCapa) return `<span class="pg-cpm"><img src="${esc(f.igCapa)}" alt=""></span><div class="pg-cpc"><p class="pg-cpt"><b>Imagem enviada</b><small>Na aba Reels do perfil ela aparece inteira</small></p><div class="pg-cpb">${img}<button type="button" class="u" data-a="pgCapaTira">${v ? 'Usar um momento do vídeo' : 'Tirar a imagem'}</button></div></div>`;
+  if (!v) return `<span class="pg-cpm">${ic('film-reel')}</span><div class="pg-cpc"><p class="pg-cpt"><small>Envie o vídeo pra escolher um momento dele, ou use uma imagem</small></p><div class="pg-cpb">${img}</div></div>`;
+  return `<span class="pg-cpm"><video src="${esc(v)}#t=${t || 0.1}" muted playsinline preload="metadata"></video></span><div class="pg-cpc"><label class="pg-vol pg-cpr"><span>Momento do vídeo</span><input type="range" id="pg-cpr" min="0" max="${Math.max(t, 1)}" step="0.1" value="${t}" data-in="pgCapaT" aria-valuetext="${pgCapaSeg(f.igCapaMs)}" disabled><em id="pg-cpe">${pgCapaSeg(f.igCapaMs)}</em></label><div class="pg-cpb">${img}</div></div>`;
+}
+/* redesenha o bloco; a duração do vídeo vira o fim da régua. Vídeo trocado volta pro começo */
+function pgCapaRef(f) {
+  const w = $('#pg-capaf'), b = $('#pg-cpf'); if (!b || pgF !== f) return;
+  const v = pgCapaV(f); if (b.dataset.v && b.dataset.v !== v) f.igCapaMs = 0;
+  w.hidden = (PG_T[f.tipo] ? f.tipo : 'REELS') !== 'REELS'; b.dataset.v = v; b.innerHTML = pgCapaHtml(f);
+  const mv = b.querySelector('video'), r = $('#pg-cpr'); if (!mv || !r) return;
+  mv.addEventListener('loadedmetadata', () => { if (!isFinite(mv.duration) || !(mv.duration > 0) || !r.isConnected) return; r.max = Math.max(0.1, mv.duration - 0.05).toFixed(2); r.disabled = false; pgCapaPinta(r); }, {once: true});
+}
 /* acerta a nota de Como sai e mostra só as opções que valem pro formato: story com link ou com música só sai por aviso */
 function pgIgModoRef() {
   if (!pgF) return;
@@ -454,13 +470,22 @@ IN.pgIgLink = () => pgIgModoRef();
 async function pgCapaSobe(f, file) {
   if (!f || !file) return;
   if (!/^image\//.test(file.type)) return toast('A capa precisa ser uma imagem.');
-  const b = $('#pg-capa'); if (b) b.innerHTML = '<p class="pgm-sai">Subindo a capa…</p>';
-  try { f.igCapa = await pjUploadToStorage((await pgJpg(file)).file, 'task_attachments/posts/' + pgSlug($('#gav input[name="c"]')?.value || '')); }
+  const b = $('#pg-cpf'); if (b && pgF === f) b.innerHTML = '<p class="pg-cpt"><small>Subindo a imagem da capa…</small></p>';
+  try { f.igCapa = await pjUploadToStorage((await pgJpg(file)).file, 'task_attachments/posts/' + pgSlug($('#gav input[name="c"]')?.value || '')); if (pgF === f) pgPv = 'capa'; }
   catch (e) { if (pgAberto(f)) toast('A capa não subiu: ' + (e && e.message || e)); }
-  pgCapaRef(f);
+  pgCapaRef(f); if (pgF === f) pgCelRef();
 }
 CH.pgCapa = (v, el) => { const file = el.files[0]; el.value = ''; pgCapaSobe(pgF, file); };
-A.pgCapaTira = () => { if (pgF) { pgF.igCapa = ''; pgCapaRef(pgF); } };
+A.pgCapaTira = () => { if (pgF) { pgF.igCapa = ''; pgCapaRef(pgF); pgCelRef(); } };
+/* arrastar a régua mostra o momento no quadrinho e no celular, que vai pra aba Capa */
+IN.pgCapaT = (v, el) => {
+  if (!pgF) return; const t = +v || 0; pgF.igCapaMs = Math.round(t * 1000); pgCapaPinta(el);
+  const e = $('#pg-cpe'); if (e) e.textContent = pgCapaSeg(pgF.igCapaMs); el.setAttribute('aria-valuetext', pgCapaSeg(pgF.igCapaMs));
+  const mv = $('#pg-cpf video'); if (mv) mv.currentTime = t;
+  if (pgPv !== 'capa') { pgPv = 'capa'; pgCelRef(); return; }
+  const tv = $('#pg-tel .tel-md > video'); if (tv) tv.currentTime = t;
+  const s = $('#pg-sai'); if (s) s.textContent = pgCapaTxt(pgF);
+};
 
 /* o que o Instagram recusaria: confere antes de marcar, pra não descobrir só na hora */
 const pgIgEspera = (fn, ms = 8000) => new Promise(r => { fn(r); setTimeout(() => r(0), ms); });
@@ -635,13 +660,13 @@ function pgAbrePend() { if (!_pgAbre || !posts.some(p => p.id === _pgAbre)) retu
 
 /* formulário */
 const pgDeP = p => ({id: p.id, orig: p, cli: p.restaurante || '', tipo: p.tipo, obj: p.objetivo || '', data: pgData(p), hora: p.horario || '', prato: p.pratoDestaque || '', gancho: p.gancho || '', script: p.script || '', legenda: p.legenda || '', link: p.link || '', notas: p.notasInternas || '', musica: p.musica || '', imgs: pgMid(p), rep: '', qtd: 4, ig: p.ig || null, igOn: !!p.ig, igConta: p.ig?.contaId || '', igLink: p.ig?.linkStory || '', igManual: !!p.ig,
-  mus: p.musicaIg?.id ? {...p.musicaIg} : null, igModo: p.ig?.aviso && !(p.tipo === 'STORY' && (p.ig.linkStory || p.musicaIg?.id)) ? 'aviso' : '', igColab: (p.ig?.colab || []).map(u => '@' + u).join(', '), igAlt: p.ig?.alt || '', igCapa: p.ig?.capa || p.capa || '', igFeed: p.ig?.feed !== false, igTeste: p.ig?.teste || ''});
+  mus: p.musicaIg?.id ? {...p.musicaIg} : null, igModo: p.ig?.aviso && !(p.tipo === 'STORY' && (p.ig.linkStory || p.musicaIg?.id)) ? 'aviso' : '', igColab: (p.ig?.colab || []).map(u => '@' + u).join(', '), igAlt: p.ig?.alt || '', igCapa: p.ig?.capa || p.capa || '', igCapaMs: p.ig?.capaMs || p.capaMs || 0, igFeed: p.ig?.feed !== false, igTeste: p.ig?.teste || ''});
 const pgMidHtml = f => f.imgs.map((u, i, l) => typeof u === 'string'
   ? `<li class="pg-mi" data-u="${esc(u)}"><span class="pg-mt">${pgMed(u)}</span><span class="pg-mn">${pgVideo(u) ? 'Vídeo' : 'Imagem'} ${i + 1}${i === 0 && l.length > 1 && f.tipo === 'CARROSSEL' ? ', capa' : ''}</span>${l.length > 1 ? `<button type="button" class="ib" data-a="pgMvMid" data-v="${i}:-1" aria-label="Subir a mídia ${i + 1}"${i ? '' : ' disabled'}>${ic('arrow-up')}</button><button type="button" class="ib" data-a="pgMvMid" data-v="${i}:1" aria-label="Descer a mídia ${i + 1}"${i < l.length - 1 ? '' : ' disabled'}>${ic('arrow-down')}</button>` : ''}<button type="button" class="ib" data-a="pgRmMid" data-v="${i}" aria-label="Tirar a mídia ${i + 1}">${ic('x')}</button></li>`
   : `<li class="pg-mi" data-u="${esc(u._id)}"><span class="pg-mt sf">${ic(u._isVid ? 'film-reel' : 'image')}</span><span class="pg-mn">Subindo ${esc(u._name)} (${u._sizeMb} MB)</span></li>`).join('');
 const pgRefMid = f => { const m = $('#pg-mid'); if (!m || pgF !== f) return;
   const y = new Map([...m.children].map(li => [li.dataset.u, li.getBoundingClientRect().top]));
-  m.innerHTML = pgMidHtml(f); pgCelRef(); if (calmo()) return;
+  m.innerHTML = pgMidHtml(f); if ($('#pg-cpf')?.dataset.v !== pgCapaV(f)) pgCapaRef(f); pgCelRef(); if (calmo()) return;
   for (const li of m.children) { const a = y.get(li.dataset.u), b = li.getBoundingClientRect().top, o = {duration: 260, easing: 'cubic-bezier(.3,.7,.2,1)'};
     if (a === undefined) li.animate([{opacity: 0, transform: 'scale(.94)'}, {opacity: 1, transform: 'none'}], o); else if (a !== b) li.animate([{transform: `translateY(${a - b}px)`}, {transform: 'none'}], o); }
 };
@@ -662,6 +687,7 @@ ${pgPlanHtml(f)}
 <div class="pg-mb"><span class="pg-lb">Arte <em class="pg-h" id="pg-arteh">${esc(PG_T[tp].a)}</em></span><ul class="pg-ml" id="pg-mid">${pgMidHtml(f)}</ul>
 <label class="pg-up" data-pgdrop="arq">${ic('upload-simple')}<b>Envie a arte</b><span>Arraste, cole ou toque pra escolher o arquivo</span><input type="file" id="pg-arq" class="pg-file" accept="image/*,video/*" data-ch="pgArq"${tp === 'CARROSSEL' || tp === 'STORY' ? ' multiple' : ''}></label>
 <div class="pg-url"><input id="pg-url" type="text" inputmode="url" placeholder="Ou cole o link da arte" aria-label="Link da arte"><button type="button" class="bt sec pg-mini" data-a="pgUrl">Adicionar</button></div></div>
+<div class="pg-mb" id="pg-capaf"${tp === 'REELS' ? '' : ' hidden'}><span class="pg-lb">Capa do Reels <em class="pg-h">opcional</em></span><div class="pg-cpf" id="pg-cpf"></div></div>
 <label><span id="pg-lbleg">${PG_T[tp].l}</span><textarea name="lg" rows="5" maxlength="2200" data-in="pgleg" placeholder="Escreva a legenda como você fala com o cliente"${tp === 'STORY' ? '' : ' required'}>${esc(f.legenda)}</textarea><span class="pg-cnt"><em id="pg-n"${pgContaW(f.legenda) ? ' class="warn"' : ''}>${esc(pgConta(f.legenda))}</em><button type="button" class="u" data-a="pgCopiaF">Copiar</button></span></label>
 <div class="pg-mb"><label><span>Música <em class="pg-h">opcional</em></span><input name="mu" data-in="pgMu" value="${esc(f.musica)}" placeholder="Nome da música ou do áudio"${f.mus ? ' hidden' : ''}></label><div class="pg-mus" id="pg-mus">${pgMusHtml(f)}</div></div>
 <div class="two"><label>Dia<input type="date" name="d" value="${esc(f.data)}" data-ch="pgDt" required></label><label>Horário<input type="time" name="h" value="${esc(f.hora)}" data-ch="pgHm"></label></div>
@@ -694,9 +720,12 @@ const pgTags = t => [(String(t).match(/#[^\s#]+/g) || []).length, (String(t).mat
 const pgConta = t => { const [h, m] = pgTags(t); return [t.length + '/2200', h && nn(h, 'hashtag', 'hashtags') + (h > 30 ? ' (máximo 30)' : ''), m && nn(m, 'marcação', 'marcações') + (m > 20 ? ' (máximo 20)' : '')].filter(Boolean).join(', '); };
 const pgContaW = t => { const [h, m] = pgTags(t); return h > 30 || m > 20; };
 
-/* música do Instagram: em alta (sem busca) ou buscada pelo nome; a escolhida vai junto no Reels.
-   Foto e carrossel com música saem como Reels (o robô monta o vídeo); story com música só por aviso */
-let _pgEmAlta = null, _pgMusL = [], _pgMusN = 0, _pgMusT = 0, _pgSom = null;
+/* música do Instagram; a escolhida vai junto no Reels. Pra agendar por fora do aplicativo a Meta libera só as músicas em alta (umas 18),
+   os áudios dos Reels e as músicas livres de direitos. A busca de música só acha as em alta; as livres que vêm junto não têm a ver com o nome
+   e ficam só as que batem. Foto e carrossel com música saem como Reels (o robô monta o vídeo); story com música só por aviso */
+let _pgMusC = {}, _pgMusAba = 'alta', _pgMusL = [], _pgMusN = 0, _pgMusT = 0, _pgSom = null;
+const PG_MUS_ABAS = {alta: ['Músicas em alta', 'As músicas mais usadas no Instagram agora'], audios: ['Áudios em alta', 'Os áudios mais usados nos Reels agora'], livres: ['Músicas livres', 'Músicas livres de direitos autorais']};
+const pgMusReal = a => !!a.on_platform_audio_preview_link; // música de artista; a livre vem com capa e prévia pra tocar aqui
 const pgMm = ms => { const s = Math.round((ms || 0) / 1000); return s ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : ''; };
 const pgMusNome = m => m.titulo + (m.artista ? ', ' + m.artista : '');
 function pgMusHtml(f) {
@@ -705,32 +734,49 @@ function pgMusHtml(f) {
     : `<button type="button" class="bt sec pg-mini" data-a="pgMusAbre">${ic('music-notes')}Escolher do Instagram</button>`;
 }
 const pgMusRef = () => { const b = $('#pg-mus'), mu = $('#gav input[name="mu"]'); if (b && pgF) { pgSomPara(); b.innerHTML = pgMusHtml(pgF); if (mu) mu.hidden = !!pgF.mus; } };
-const pgMusLin = (a, i) => `<li class="pg-mr" style="--i:${Math.min(i, 12)}">${/^https:\/\//.test(a.cover_artwork_thumbnail_uri || '') ? `<img src="${esc(a.cover_artwork_thumbnail_uri)}" alt="" loading="lazy">` : `<span class="pg-mcv">${ic('music-notes')}</span>`}<span class="pg-mtx"><b>${esc(a.title || 'Sem nome')}</b><small>${esc([a.display_artist, pgMm(a.duration_in_ms)].filter(Boolean).join(', '))}</small></span>${/^https:\/\//.test(a.download_url || '') ? `<button type="button" class="ib" data-a="pgMusOuve" data-v="${i}" aria-label="Ouvir ${esc(a.title || 'a música')}">${ic('play')}</button>` : /^https:\/\//.test(a.on_platform_audio_preview_link || '') ? `<a class="ib" href="${esc(a.on_platform_audio_preview_link)}" target="_blank" rel="noopener" aria-label="Ouvir no Instagram">${ic('arrow-square-out')}</a>` : ''}<button type="button" class="bt sec pg-mini" data-a="pgMusUsa" data-v="${i}">Usar</button></li>`;
+const pgMusLin = (a, i, n) => { const os = a.audio_type === 'original_sound';
+  return `<li class="pg-mr" style="--i:${Math.min(i, 12)}">${/^https:\/\//.test(a.cover_artwork_thumbnail_uri || '') ? `<img src="${esc(a.cover_artwork_thumbnail_uri)}" alt="" loading="lazy">` : n ? `<span class="pg-mcv n">${n}</span>` : `<span class="pg-mcv">${ic(os ? 'film-reel' : 'music-notes')}</span>`}<span class="pg-mtx"><b>${esc(a.title || (os ? 'Áudio original' : 'Sem nome'))}</b><small>${esc([os ? a.ig_username && '@' + a.ig_username : a.display_artist, pgMm(a.duration_in_ms)].filter(Boolean).join(', '))}</small></span>${/^https:\/\//.test(a.download_url || '') ? `<button type="button" class="ib" data-a="pgMusOuve" data-v="${i}" aria-label="Ouvir ${esc(a.title || 'o áudio')}">${ic('play')}</button>` : /^https:\/\//.test(a.on_platform_audio_preview_link || '') ? `<a class="ib" href="${esc(a.on_platform_audio_preview_link)}" target="_blank" rel="noopener" aria-label="Ouvir no Instagram">${ic('arrow-square-out')}</a>` : ''}<button type="button" class="bt sec pg-mini" data-a="pgMusUsa" data-v="${i}">Usar</button></li>`; };
+async function pgMusPede(f, tipo, q) {
+  const cs = await pgIgContas(), a = cs.find(x => x.igId === ($('#pg-igconta')?.value || f.igConta)) || pgIgDoCli(cs, $('#gav input[name="c"]')?.value || f.cli) || cs.find(x => x.pode) || cs[0];
+  if (!a) throw new Error('nenhuma conta do Instagram ligada à agência');
+  const j = await (await fetch(`https://graph.facebook.com/v25.0/ig_audio?audio_type=${tipo}&user_id=${encodeURIComponent(a.igId)}${q ? '&search_query=' + encodeURIComponent(q) : '&limit=' + (tipo === 'music' ? 100 : 50)}&access_token=${encodeURIComponent(getApiKey('meta_token'))}`)).json();
+  if (j.error) throw new Error(j.error.message);
+  return (j.audio || []).filter(x => x.audio_id);
+}
+/* listas em partes [título, itens]: as abas valem 1 hora; a busca junta as músicas em alta, os áudios dos Reels e as livres com o nome buscado */
+async function pgMusLista(f, aba) {
+  if (Date.now() - (_pgMusC.t || 0) > 36e5) _pgMusC = {t: Date.now()};
+  if (aba === 'audios') return [['', _pgMusC.audios ||= await pgMusPede(f, 'original_sound')]];
+  const m = _pgMusC.musicas ||= await pgMusPede(f, 'music');
+  return [['', m.filter(a => pgMusReal(a) === (aba === 'alta'))]];
+}
+async function pgMusAcha(f, q) {
+  const ws = norm(q).split(/\s+/).filter(w => w.length > 1), bate = a => { const t = norm((a.title || '') + ' ' + (a.display_artist || '')); return ws.every(w => t.includes(w)); };
+  const [m, o] = await Promise.all([pgMusPede(f, 'music', q), pgMusPede(f, 'original_sound', q)]);
+  return [['Músicas', m.filter(pgMusReal)], ['Áudios dos Reels', o], ['Músicas livres', m.filter(a => !pgMusReal(a) && bate(a))]].filter(x => x[1].length);
+}
 async function pgMusBusca(f, q) {
   const st = $('#pg-mst'), ls = $('#pg-mls'), n = ++_pgMusN; if (!st || !f || pgF !== f) return;
-  st.textContent = q ? 'Buscando' : 'Carregando as músicas em alta';
+  $('#pg-mabas').hidden = !!q; $('#pg-mdica').hidden = !q;
+  st.textContent = q ? 'Buscando' : 'Carregando';
   try {
-    let l = !q && _pgEmAlta;
-    if (!l) {
-      const cs = await pgIgContas(), a = cs.find(x => x.igId === ($('#pg-igconta')?.value || f.igConta)) || pgIgDoCli(cs, $('#gav input[name="c"]')?.value || f.cli) || cs.find(x => x.pode) || cs[0];
-      if (!a) throw new Error('nenhuma conta do Instagram ligada à agência');
-      const j = await (await fetch(`https://graph.facebook.com/v25.0/ig_audio?audio_type=music&ig_user_id=${encodeURIComponent(a.igId)}${q ? '&search_query=' + encodeURIComponent(q) : ''}&access_token=${encodeURIComponent(getApiKey('meta_token'))}`)).json();
-      if (j.error) throw new Error(j.error.message);
-      l = (j.audio || []).filter(x => x.audio_id); if (!q) _pgEmAlta = l;
-    }
+    const ps = q ? await pgMusAcha(f, q) : await pgMusLista(f, _pgMusAba);
     if (n !== _pgMusN || pgF !== f) return;
-    pgSomPara(); _pgMusL = l;
-    st.textContent = l.length ? (q ? nn(l.length, 'música', 'músicas') + ' pra "' + q + '"' : 'Em alta no Instagram') : 'Nenhuma música com esse nome.';
-    ls.innerHTML = l.map(pgMusLin).join('');
+    pgSomPara(); _pgMusL = ps.flatMap(x => x[1]);
+    const tot = _pgMusL.length, alta = !q && _pgMusAba === 'alta'; let i = 0;
+    st.textContent = q ? (tot ? nn(tot, 'resultado', 'resultados') + ' pra "' + q + '"' : 'Nada com "' + q + '" no que o Instagram libera.') : tot ? PG_MUS_ABAS[_pgMusAba][1] : 'A lista veio vazia. Tente de novo daqui a pouco.';
+    ls.innerHTML = ps.map(([t, l]) => (t ? `<li class="pg-mh">${t}</li>` : '') + l.map(a => { const k = i++; return pgMusLin(a, k, alta ? k + 1 : 0); }).join('')).join('');
   } catch (e) { if (n === _pgMusN && pgF === f) { st.textContent = 'Não deu pra buscar as músicas: ' + e.message; ls.innerHTML = ''; } }
 }
 function pgSomPara() { if (!_pgSom) return; _pgSom.a.pause(); if (_pgSom.b.isConnected) _pgSom.b.innerHTML = ic('play'); _pgSom = null; }
 A.pgMusAbre = () => {
   const b = $('#pg-mus'), p = $('#pg-mp'); if (!b || !pgF) return;
   if (p) { pgSomPara(); return p.remove(); }
-  b.insertAdjacentHTML('beforeend', `<div class="pg-mp" id="pg-mp"><label class="busca">${ic('magnifying-glass')}<input type="search" id="pg-mq" data-in="pgMq" placeholder="Busque música ou artista" aria-label="Buscar música no Instagram" autocomplete="off"></label><p class="pg-h" id="pg-mst" aria-live="polite"></p><ul class="pg-mls" id="pg-mls"></ul></div>`);
+  const aba = k => `<button type="button" class="pg-chip${k === _pgMusAba ? ' on' : ''}" data-a="pgMusAba" data-v="${k}" aria-pressed="${k === _pgMusAba}">${PG_MUS_ABAS[k][0]}</button>`;
+  b.insertAdjacentHTML('beforeend', `<div class="pg-mp" id="pg-mp"><label class="busca">${ic('magnifying-glass')}<input type="search" id="pg-mq" data-in="pgMq" placeholder="Busque música, artista ou áudio" aria-label="Buscar música no Instagram" autocomplete="off"></label><div class="pg-chips pg-mabas" id="pg-mabas" role="group" aria-label="Listas do Instagram">${Object.keys(PG_MUS_ABAS).map(aba).join('')}</div><p class="pg-h" id="pg-mst" aria-live="polite"></p><ul class="pg-mls" id="pg-mls"></ul><p class="pg-h pg-mdica" id="pg-mdica" hidden>Não achou? O Instagram não libera toda música pra agendar. Em Como sai, escolha Aviso no celular e coloque a música na hora de postar.</p></div>`);
   $('#pg-mq').focus(); pgMusBusca(pgF, '');
 };
+A.pgMusAba = v => { if (!pgF || !PG_MUS_ABAS[v]) return; _pgMusAba = v; document.querySelectorAll('#pg-mabas .pg-chip').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }); pgMusBusca(pgF, ''); };
 IN.pgMq = v => { clearTimeout(_pgMusT); const f = pgF, q = String(v || '').trim(); _pgMusT = setTimeout(() => pgMusBusca(f, q), q ? 450 : 0); };
 A.pgMusOuve = (i, el) => {
   const a = _pgMusL[+i], era = _pgSom?.b === el; pgSomPara(); if (!a || era) return;
@@ -739,7 +785,7 @@ A.pgMusOuve = (i, el) => {
 };
 A.pgMusUsa = i => {
   const a = _pgMusL[+i]; if (!a || !pgF) return;
-  pgF.mus = {id: String(a.audio_id), titulo: a.title || 'Sem nome', artista: a.display_artist || '', ms: a.duration_in_ms || 0, vm: 100, vv: 100};
+  pgF.mus = {id: String(a.audio_id), titulo: a.title || (a.audio_type === 'original_sound' ? 'Áudio original' : 'Sem nome'), artista: a.display_artist || (a.ig_username ? '@' + a.ig_username : ''), ms: a.duration_in_ms || 0, vm: 100, vv: 100};
   const mu = $('#gav input[name="mu"]'); if (mu) mu.value = pgMusNome(pgF.mus);
   pgMusRef(); pgIgModoRef(); pgCelRef();
 };
@@ -773,18 +819,18 @@ function pgTelHtml(tp) {
   const nome = v('c'), c = nome ? clientes().find(k => norm(nomeCli(k)) === norm(nome)) : null, nm = c ? nomeCli(c) : nome || 'Cliente';
   const a = pgCelConta(), pf = pgPerfil(a), us = a ? a.igUsername : nm, lg = v('lg'), mu = v('mu'), u = ms[0];
   const av = s => pf?.foto ? `<img class="av" src="${esc(pf.foto)}" alt="" style="width:${s}px;height:${s}px">` : c ? avC(c, s) : `<span class="pa" style="--pc:#48484a;--s:${s}px">${esc(nm.charAt(0).toUpperCase())}</span>`;
-  const med = (x, toca) => pgVideo(x) ? `<video src="${esc(x)}#t=0.1" muted playsinline loop preload="metadata"${toca && !calmo() ? ' autoplay' : ''}></video>` : `<img src="${esc(x)}" alt="">`;
-  const md = (x = u, toca = 1) => x ? `<div class="tel-md">${med(x, toca)}</div>` : `<div class="tel-md tel-vz">${ic(PG_T[tp].i)}<b>A arte aparece aqui</b><small>${esc(PG_T[tp].a)}</small></div>`;
+  const med = (x, toca, t) => pgVideo(x) ? `<video src="${esc(x)}#t=${t > 0 ? t : 0.1}" muted playsinline loop preload="metadata"${toca && !calmo() ? ' autoplay' : ''}></video>` : `<img src="${esc(x)}" alt="">`;
+  const md = (x = u, toca = 1, t) => x ? `<div class="tel-md">${med(x, toca, t)}</div>` : `<div class="tel-md tel-vz">${ic(PG_T[tp].i)}<b>A arte aparece aqui</b><small>${esc(PG_T[tp].a)}</small></div>`;
   if (pgPv === 'capa') {
-    const cp = pgF.igCapa || u;
-    return `<div class="tel tel-cp"><div class="tel-cpv">${cp ? md(cp, 0) : `<div class="tel-md tel-vz">${ic('image')}<b>Sem capa e sem vídeo</b><small>Escolha a capa aqui embaixo</small></div>`}<span class="tel-cpj"><em>No perfil aparece só este pedaço</em></span></div></div>`;
+    const cp = pgF.igCapa || pgCapaV(pgF) || u;
+    return `<div class="tel tel-cp"><div class="tel-cpv">${cp ? md(cp, 0, !pgF.igCapa && pgF.igCapaMs / 1000) : `<div class="tel-md tel-vz">${ic('image')}<b>Sem vídeo ainda</b><small>Envie o vídeo ou uma imagem de capa</small></div>`}<span class="tel-cpj"><em>No perfil aparece só este pedaço</em></span></div></div>`;
   }
   if (pgPv === 'perfil') {
     const d = v('d'), eu = (d || '9999-12-31') + (v('h') || '99:99'), k = p => pgData(p) + (p.horario || '99:99'), hj = hojeStr(), x = pgIdx().porN.get(norm(nome));
     const pl = (x ? x.ps : []).filter(p => p.id !== pgF.id && p.tipo !== 'STORY' && pgData(p) >= hj && p.ig?.estado !== 'publicado').sort((p, q) => k(q).localeCompare(k(p)));
-    const tPl = p => { const m = p.ig?.capa || p.capa || pgMid(p)[0]; return `<span class="tel-t${m ? '' : ' vz'}">${m ? med(m) : ic(pgT(p).i)}<i class="tel-tb" title="Planejado pra ${esc(pgQuando(p))}">${ic('clock')}</i></span>`; };
+    const tPl = p => { const m = p.ig?.capa || p.capa || pgMid(p)[0]; return `<span class="tel-t${m ? '' : ' vz'}">${m ? med(m, 0, !(p.ig?.capa || p.capa) && (p.ig?.capaMs || p.capaMs) / 1000) : ic(pgT(p).i)}<i class="tel-tb" title="Planejado pra ${esc(pgQuando(p))}">${ic('clock')}</i></span>`; };
     const cp = tp === 'REELS' && pgF.igCapa || u;
-    const tEu = `<span class="tel-t este${cp ? '' : ' vz'}">${cp ? med(cp) : ic(PG_T[tp].i)}<b>Este post</b></span>`;
+    const tEu = `<span class="tel-t este${cp ? '' : ' vz'}">${cp ? med(cp, 0, tp === 'REELS' && !pgF.igCapa && pgF.igCapaMs / 1000) : ic(PG_T[tp].i)}<b>Este post</b></span>`;
     let re = []; if (a) { const r = _pgReal.get(a.igId); if (!r || (!r.busy && Date.now() - r.t > 6e5)) pgRealBusca(a.igId); re = r?.l || []; }
     const tRe = m => { const z = m.media_type === 'VIDEO' ? m.thumbnail_url : m.media_url || m.thumbnail_url; return /^https:\/\//.test(z || '') ? `<span class="tel-t"><img src="${esc(z)}" alt="" loading="lazy">${m.media_product_type === 'REELS' ? `<i class="tel-tb">${ic('film-reel')}</i>` : m.media_type === 'CAROUSEL_ALBUM' ? `<i class="tel-tb">${ic('images')}</i>` : ''}</span>` : ''; };
     const gr = [...pl.filter(p => k(p) > eu).map(tPl), tEu, ...pl.filter(p => k(p) <= eu).map(tPl), ...re.map(tRe)].filter(Boolean).slice(0, 15).join('');
@@ -819,24 +865,24 @@ function pgResumo(tp = PG_T[pgF?.tipo] ? pgF.tipo : 'REELS') {
   document.querySelectorAll('#gav .pgm-abas [data-v]').forEach(b => { const k = b.dataset.v; b.hidden = k === 'capa' ? tp !== 'REELS' : k === 'perfil' && tp === 'STORY'; b.setAttribute('aria-selected', k === pgPv); });
   const e = fm.elements, on = !!e.igOn?.checked, lk = (e.igLink?.value || '').trim(), av = on && (pgF.igModo === 'aviso' || tp === 'STORY' && !!(lk || pgF.mus));
   const d = e.d.value, a = pgCelConta(), pf = pgPerfil(a), [pr, dd] = d ? pgDiaFr(d) : ['', ''], hr = e.h.value ? ' às ' + e.h.value : '';
-  const s = $('#pg-sai'); s.hidden = pgPv === 'capa'; $('#pg-capa').hidden = pgPv !== 'capa';
-  s.textContent = pgF.ig && PG_IG_FIM[pgF.ig.estado] ? pgIgTxt(pgF.ig) : !d ? 'Escolha o dia pra marcar no calendário.' : !on ? `No calendário pra ${dd}${hr}. Não sai sozinho no Instagram.`
+  const s = $('#pg-sai');
+  s.textContent = pgPv === 'capa' ? pgCapaTxt(pgF) : pgF.ig && PG_IG_FIM[pgF.ig.estado] ? pgIgTxt(pgF.ig) : !d ? 'Escolha o dia pra marcar no calendário.' : !on ? `No calendário pra ${dd}${hr}. Não sai sozinho no Instagram.`
     : av ? `Aviso no seu celular ${pr}${dd}${hr}, pra postar ${a ? 'em @' + a.igUsername : 'pelo aplicativo'}.` : `Sai sozinho ${pr}${dd}${hr}${a ? ' em @' + a.igUsername : ''}.`;
   const ci = $('#pg-cliig'); if (ci) ci.innerHTML = a ? `${pf?.foto ? `<img src="${esc(pf.foto)}" alt="">` : ''}@${esc(a.igUsername)}` : e.c.value.trim() && _pgIgLs ? 'sem Instagram ligado à agência' : '';
   $('#pg-ok').textContent = pgF.modo === 'edita' ? 'Salvar mudanças' : !on ? 'Salvar no calendário' : av ? 'Agendar aviso' : 'Agendar no Instagram';
 }
 A.pgPv = v => { if (!pgF || v === pgPv) return; pgPv = v; pgCelRef(); };
 /* retrato do formulário, pra saber se ficou coisa sem salvar */
-const pgSnap = () => { const fm = $('#gav .pg-fm'); return fm ? JSON.stringify([[...new FormData(fm)].filter(([k, v]) => typeof v === 'string' && k !== 'igConta'), pgF ? [pgF.imgs.map(u => typeof u === 'string' ? u : 1), pgF.mus, pgF.igCapa || ''] : []]) : ''; };
+const pgSnap = () => { const fm = $('#gav .pg-fm'); return fm ? JSON.stringify([[...new FormData(fm)].filter(([k, v]) => typeof v === 'string' && k !== 'igConta'), pgF ? [pgF.imgs.map(u => typeof u === 'string' ? u : 1), pgF.mus, pgF.igCapa || '', pgF.igCapaMs || 0] : []]) : ''; };
 /* janela no meio da tela: a prévia na cor do formato à esquerda, o post à direita (no celular a prévia abre por cima) */
 function pgAbre(f) {
   pgF = f; pgPv = 'post';
   const tp = PG_T[f.tipo] ? f.tipo : 'REELS', aba = (k, n) => `<button type="button" role="tab" data-a="pgPv" data-v="${k}" aria-selected="${k === 'post'}">${n}</button>`;
   abre(`<div class="pgm" data-t="${tp}"><section class="pgm-palco" aria-label="Prévia no Instagram"><div class="pgm-abas" role="tablist" aria-label="O que ver na prévia">${aba('post', 'Post')}${aba('perfil', 'No perfil')}${aba('capa', 'Capa')}</div>
-<div class="pgm-tel" id="pg-tel"></div><div class="pgm-baixo"><p class="pgm-sai" id="pg-sai" aria-live="polite"></p><div id="pg-capa" hidden>${pgCapaHtml(f)}</div></div>
+<div class="pgm-tel" id="pg-tel"></div><div class="pgm-baixo"><p class="pgm-sai" id="pg-sai" aria-live="polite"></p></div>
 <button type="button" class="bt pgm-volta" data-a="pgCelV">${ic('caret-left')}Voltar pro formulário</button></section>
 <div class="pgm-dir"><header class="pgm-h"><div><h3>${{novo: 'Nova postagem', edita: 'Editar postagem', dup: 'Duplicar postagem', monta: 'Montar a postagem'}[f.modo]}</h3>${f.modo === 'dup' ? '<p class="meta">Escolha o dia e salve.</p>' : ''}</div><button type="button" class="bt sec pgm-pvb" data-a="pgCelV">${ic('eye')}Prévia</button><button type="button" class="ib" data-a="fecha" aria-label="Fechar">${ic('x')}</button></header>${pgFormHtml(f)}</div></div>`, true, 'pgmod');
-  pgSomPara(); pgCelRef(); pgIgModoRef(); if (f.igOn) pgIgEnche(f); pgIgContas().then(() => { pgHrsRef(); pgCelRef(); }, () => {});
+  pgSomPara(); pgCapaRef(f); pgCelRef(); pgIgModoRef(); if (f.igOn) pgIgEnche(f); pgIgContas().then(() => { pgHrsRef(); pgCelRef(); }, () => {});
   const foco = !f.cli ? 'input[name="c"]' : f.modo === 'dup' ? 'input[name="d"]' : ''; if (foco) $('#gav ' + foco)?.focus();
   const base = pgSnap(); $('#gav').sujo = () => pgF === f && pgSnap() !== base;
 }
@@ -844,7 +890,7 @@ function pgAbre(f) {
 const pgIgPadrao = (nome, fora) => { const x = nome && pgIdx().porN.get(norm(nome)), u = x && x.ps.filter(q => q.id !== fora && (q.ig || pgMid(q).length)).reduce((m, q) => !m || tsMs(q.criadoEm) > tsMs(m.criadoEm) ? q : m, null); return !!u?.ig; };
 /* post novo: o tema vem da data comemorativa */
 const pgNovo = (k, data = hojeStr(), tema = '') => { const x = k ? pgIdx().porK.get(k) : null;
-  pgAbre({modo: 'novo', id: pgId(), orig: null, cli: x ? x.nome : '', tipo: 'REELS', obj: '', data, hora: '18:00', prato: tema, gancho: '', script: '', legenda: '', link: '', notas: '', musica: '', imgs: [], rep: '', qtd: 4, ig: null, igOn: pgIgPadrao(x?.nome), igConta: '', igLink: '', igManual: false, mus: null, igModo: '', igColab: '', igAlt: '', igCapa: '', igFeed: true, igTeste: ''}); };
+  pgAbre({modo: 'novo', id: pgId(), orig: null, cli: x ? x.nome : '', tipo: 'REELS', obj: '', data, hora: '18:00', prato: tema, gancho: '', script: '', legenda: '', link: '', notas: '', musica: '', imgs: [], rep: '', qtd: 4, ig: null, igOn: pgIgPadrao(x?.nome), igConta: '', igLink: '', igManual: false, mus: null, igModo: '', igColab: '', igAlt: '', igCapa: '', igCapaMs: 0, igFeed: true, igTeste: ''}); };
 A.novoPost = k => pgNovo(k);
 A.pgNovoDia = ds => pgNovo(pgC, ds, pgDataDe(ds));
 /* a ideia vira post na mesma janela do post, com o planejamento junto e o horário de sempre */
@@ -910,7 +956,7 @@ async function plSalva(monta) {
 CH.pgTipo = v => {
   if (!pgF || !PG_T[v]) return; pgF.tipo = v; $('#gav .pgm').dataset.t = v;
   $('#pg-lbleg').textContent = PG_T[v].l; $('#pg-arteh').textContent = PG_T[v].a; $('#pg-arq').multiple = v === 'CARROSSEL' || v === 'STORY'; $('#gav textarea[name="lg"]').required = v !== 'STORY';
-  pgRefMid(pgF); pgMusRef(); pgIgTipo(v);
+  pgRefMid(pgF); pgCapaRef(pgF); pgMusRef(); pgIgTipo(v);
 };
 CH.pgRep = v => { $('#pg-qtd').hidden = !v; };
 const pgChips = v => document.querySelectorAll('#gav .pg-chip').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
@@ -986,9 +1032,9 @@ SUB.pgPost = async fd => {
   const a = igOn && f.igL.find(y => y.igId === s('igConta'));
   /* toda opção vai escrita, mesmo vazia: o salvar junta com o ig que já está no banco, e o valor velho ficaria */
   const igDe = d => ({estado: 'agendado', contaId: a.igId, conta: '@' + a.igUsername, quando: pgIgMs(d, s('h')), linkStory: lk || null, por: meuUid() || null, erro: null, avisoArte: false,
-    aviso: av, colab: colab.length ? colab : null, alt: tipo === 'FOTO' && s('igAlt') || null, capa: tipo === 'REELS' && f.igCapa || null, feed: tipo !== 'REELS' || !!fd.get('igFeed'), teste: tipo === 'REELS' && s('igTeste') || null, tentando: null, video: null});
+    aviso: av, colab: colab.length ? colab : null, alt: tipo === 'FOTO' && s('igAlt') || null, capa: tipo === 'REELS' && f.igCapa || null, capaMs: tipo === 'REELS' && !f.igCapa && f.igCapaMs > 0 ? f.igCapaMs : null, feed: tipo !== 'REELS' || !!fd.get('igFeed'), teste: tipo === 'REELS' && s('igTeste') || null, tentando: null, video: null});
   /* objetivo, tema, gancho, roteiro, referência e notas são do planejamento: passam do jeito que vieram */
-  const doc = {...o, id: f.id, restaurante: x.nome, tipo, objetivo: f.obj || null, dataPublicacao: s('d'), horario: s('h') || null, pratoDestaque: f.prato || null, gancho: f.gancho || '', script: f.script || null, legenda: s('lg'), notasInternas: f.notas || null, musica: s('mu') || null, musicaIg: mus ? {...mus} : null, link: f.link || null, capa: tipo === 'REELS' && f.igCapa || null, imagens: imgs.length ? imgs : null, criadoEm: o.criadoEm || Date.now()};
+  const doc = {...o, id: f.id, restaurante: x.nome, tipo, objetivo: f.obj || null, dataPublicacao: s('d'), horario: s('h') || null, pratoDestaque: f.prato || null, gancho: f.gancho || '', script: f.script || null, legenda: s('lg'), notasInternas: f.notas || null, musica: s('mu') || null, musicaIg: mus ? {...mus} : null, link: f.link || null, capa: tipo === 'REELS' && f.igCapa || null, capaMs: tipo === 'REELS' && !f.igCapa && f.igCapaMs > 0 ? f.igCapaMs : null, imagens: imgs.length ? imgs : null, criadoEm: o.criadoEm || Date.now()};
   if (igOn) doc.ig = igDe(doc.dataPublicacao); else if (o.ig && !igFim) doc.ig = firebase.firestore.FieldValue.delete();
   const rep = f.modo === 'edita' ? '' : s('rep'), passo = {semanal: 7, quinzenal: 14, mensal: 30}[rep], lote = [doc];
   if (passo) {
