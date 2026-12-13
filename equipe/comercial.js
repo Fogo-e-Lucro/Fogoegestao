@@ -69,6 +69,15 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cmj-css">
 .cmj-b{grid-template-columns:minmax(0,1fr);padding:16px 18px 20px}.cmj-res{position:static}.cmj-f{padding:12px 18px max(12px,env(safe-area-inset-bottom))}.cmj-f .bt{flex:1;min-width:0}
 .fm .cmj-rp label{width:100%}.cmj-rp .bt{flex:1}
 .cmj-dir{display:contents}.cmj-dir>section{order:-1}}
+/* quadro: coluna mais larga e da altura da tela, cartão de 2 linhas (cabe o dobro de lead) */
+[data-view="comercial"] .kc{flex:1 0 320px;height:calc(100dvh - 140px);min-height:420px}
+[data-view="comercial"] .ld{gap:4px;padding:10px 12px}
+[data-view="comercial"] .ld .r1 .wa{margin:-6px -8px -6px 0}
+[data-view="comercial"] .ld .r2{display:flex;align-items:center;gap:8px;min-width:0;font-size:13.5px}
+.ld .r2 .cmk-o{flex:1;min-width:0;display:flex;gap:6px;color:var(--g1)}.ld .r2 .cmk-o>*{min-width:0}
+.ld .r2 .cmk-o .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ld .r2 .cmk-o .cmk-c{flex:none;max-width:55%}
+.cm-fl{order:9;flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.cm-fl:empty{display:none}.cm-fl .slc{max-width:240px}
+@media (max-width:760px){[data-view="comercial"] .kc{flex-basis:86vw;height:calc(100dvh - 120px)}.cm-fl .slc{flex:1 1 140px;max-width:none}}
 @media (prefers-reduced-motion:reduce){.gav.cmmod,.gav.cmmod.sai{animation:none}.cmj-etp button,.cmj-sec>summary::after,.fm .cmj-op label{transition:none}}
 </style>`);
 /* cores iguais às da Tarefas: abertas na ordem do COR_ORD (tarefas.js), ganho e perdido como os grupos fechados */
@@ -86,7 +95,7 @@ const CM_F = {dm: CM_DT({day: '2-digit', month: '2-digit'}), hm: CM_DT({hour: '2
   d: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric'}), dh: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})};
 const CM_R0 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0}), CM_R2 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
 /* st: ini (ainda não abriu) | carr | erro | ok. k: o estado que já está pintado. em: o motivo quando o login não tem acesso. g: muda no logout, pra uma carga atrasada não repovoar a tela. */
-const CM = {st: 'ini', area: 'leads', leads: [], seg: cmSegSalvo(), met: '', etp: '', q: '', cv: 'kanban', fech: false, sb: null, k: '', em: '', pre: null, ab: null, nt: null, ld: false, g: 0};
+const CM = {st: 'ini', area: 'leads', leads: [], seg: cmSegSalvo(), met: '', etp: '', q: '', fuf: '', fcid: '', ff: [], cv: 'kanban', fech: false, sb: null, k: '', em: '', pre: null, ab: null, nt: null, ld: false, g: 0};
 
 /* datas, dinheiro e texto */
 const cmD = (f, v) => { const d = new Date(typeof v === 'string' && v.length <= 10 ? v + 'T12:00:00' : v); return v && !isNaN(d) ? CM_F[f].format(d).replace(/[,.]/g, '') : ''; };
@@ -162,8 +171,22 @@ const cmFechOk = l => CM.fech || CM.met === 'fechados' || (CM.cv === 'lista' && 
 function cmVis(tudo, seg) {
   const q = norm(CM.q.trim());
   return cmBase(seg).filter(l => (!CM.met || CM_MP[CM.met](l)) && (CM.cv !== 'lista' || !CM.etp || cmEtapa(l) === CM.etp)
-    && (tudo || cmFechOk(l))
+    && (tudo || cmFechOk(l)) && cmFiltroOk(l)
     && (!q || norm([l.name, cmHandle(l.instagram_url), l.whatsapp, cmCidade(l), l.socio_nome].join(' ')).includes(q)));
+}
+
+/* filtros da barra: estado, cidade e os de sim ou não (com WhatsApp, com dono, 2 ou mais casas) */
+const CM_FF = [['wa', 'Com WhatsApp', l => !!cmWa(l.whatsapp)], ['dono', 'Com dono', l => !!String(l.socio_nome || '').trim()], ['casas', '2 ou mais casas', l => (Number(l.unidades_count) || 0) >= 2]];
+const cmUf = l => String(l.endereco_uf || '').trim().toUpperCase();
+const cmFiltroOk = l => (!CM.fuf || cmUf(l) === CM.fuf) && (!CM.fcid || cmCidade(l) === CM.fcid) && CM_FF.every(([k, , f]) => !CM.ff.includes(k) || f(l));
+function cmFiltros() {
+  const b = cmBase(), conta = f => { const m = new Map(); b.forEach(l => { const k = f(l); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'pt-BR')); };
+  const ufs = conta(cmUf), cids = conta(l => !CM.fuf || cmUf(l) === CM.fuf ? cmCidade(l) : '');
+  const sel = (ch, rot, v, ls) => `<select class="slc" data-ch="${ch}" aria-label="${rot}"><option value="">${rot === 'Estado' ? 'Todos os estados' : 'Todas as cidades'}</option>${ls.map(([k, n]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(k)} (${n})</option>`).join('')}</select>`;
+  const algum = CM.fuf || CM.fcid || CM.ff.length;
+  return (ufs.length > 1 || CM.fuf ? sel('cmuf', 'Estado', CM.fuf, ufs) : '') + (cids.length > 1 || CM.fcid ? sel('cmcid', 'Cidade', CM.fcid, cids) : '')
+    + CM_FF.map(([k, n]) => `<button class="chip${CM.ff.includes(k) ? ' on' : ''}" data-a="cmff" data-v="${k}" aria-pressed="${CM.ff.includes(k)}">${n}</button>`).join('')
+    + (algum ? `<button class="chip" data-a="cmlimpa">${ic('x')}Limpar filtros</button>` : '');
 }
 
 /* peças da tela */
@@ -188,11 +211,13 @@ function cmStats() {
 }
 function cmCard(l) {
   const h = cmHandle(l.instagram_url), r = cmRet(l), pd = cmParou(l), cid = cmCidade(l), fx = l.faturamento ? cmFaixa(l.faturamento) : '', id = esc(l.id);
-  const ig = h ? `<a class="ell" data-a="cmlink" href="${esc(cmIgUrl(l.instagram_url))}" target="_blank" rel="noopener" draggable="false">@${esc(h)}</a>` : `<span class="ell">${esc(cid || 'sem Instagram')}</span>`;
-  const l3 = cmQuente(l) ? `<i class="dot" style="--e:${l.qualificado ? '#15803d' : '#d97706'}"></i>${esc(pd ? 'Site · ' + pd.charAt(0).toLowerCase() + pd.slice(1) : 'Site' + (fx ? ' · ' + fx : ''))}`
-    : `<i class="dot" style="--e:#c7c7cc"></i>${esc([l.origem && l.origem !== 'prospeccao_ativa' ? cmOrig(l.origem) : '', h && cid ? cid : ''].filter(Boolean).join(' · ') || cmOrig(l.origem))}`;
+  const ig = h ? `<a class="ell" data-a="cmlink" href="${esc(cmIgUrl(l.instagram_url))}" target="_blank" rel="noopener" draggable="false">@${esc(h)}</a>` : '';
+  const lugar = cid ? cid + (cmUf(l) ? '/' + cmUf(l) : '') : '', orig = l.origem && !['prospeccao_ativa', 'lead_formulario'].includes(l.origem) ? cmOrig(l.origem) : '';
+  const o = [ig, lugar ? `<span class="ell cmk-c">${esc(lugar)}</span>` : '', orig ? `<span class="ell">${esc(orig)}</span>` : ''].filter(Boolean).join('<span aria-hidden="true">·</span>') || '<span class="ell">sem Instagram</span>';
+  const l3 = cmQuente(l) ? `<div class="r3"><i class="dot" style="--e:${l.qualificado ? '#15803d' : '#d97706'}"></i>${esc(pd ? 'Site · ' + pd.charAt(0).toLowerCase() + pd.slice(1) : 'Site' + (fx ? ' · ' + fx : ''))}</div>` : '';
+  const l4 = l.valor_proposta_cents != null || l.responsavel ? `<div class="r4"><span>${cmProp(l)}</span>${cmAv(l.responsavel)}</div>` : '';
   return `<div class="ld" draggable="true" role="button" tabindex="0" data-a="cmlead" data-v="${id}" data-lead="${id}"><div class="r1"><b>${esc(l.name || 'Sem nome')}</b>${cmLinkWa(l)}</div>
-<div class="r2">${ig}<span class="qd ${r ? r[1] : ''}">${r ? r[0] : cmIdade(l.created_at)}</span></div><div class="r3">${l3}</div><div class="r4"><span>${cmProp(l)}</span>${cmAv(l.responsavel)}</div></div>`;
+<div class="r2"><span class="cmk-o">${o}</span><span class="qd ${r ? r[1] : ''}">${r ? r[0] : cmIdade(l.created_at)}</span></div>${l3}${l4}</div>`;
 }
 function cmKanban(vl) {
   const cols = CM_ETP.filter(([k]) => CM.fech || CM.met === 'fechados' || !CM_FECH.includes(k)).map(([k, n, cor, i]) => [k, n, cor, i, vl.filter(l => cmEtapa(l) === k)]).filter(c => !CM.met || c[4].length);
@@ -225,13 +250,14 @@ function cmPreenche() {
   $('#cm-sg').innerHTML = `<div class="segs">${CM_SEGS.map(([k, n]) => `<button class="chip${CM.seg === k ? ' on' : ''}" data-a="cmseg" data-v="${k}" aria-pressed="${CM.seg === k}">${n}<span class="q">${cnt(k)}</span></button>`).join('')}</div>
 <div class="segc" role="tablist">${[['kanban', 'kanban', 'Kanban'], ['lista', 'list', 'Lista'], ['follow', 'phone', 'Follow-up']].map(([k, i, n]) => `<button class="${CM.cv === k ? 'on' : ''}" role="tab" aria-selected="${CM.cv === k}" data-a="cmcv" data-v="${k}">${ic(i)}${n}</button>`).join('')}</div>`;
   $('#cm-st').innerHTML = cmStats();
+  const fl = $('#cm-fl'); if (fl) fl.innerHTML = cmFiltros();
   const tt = $('#cm-tt'); if (tt) tt.innerHTML = {site: 'Leads do <em>site</em>', prosp: 'Prospecção <em>ativa</em>', outros: 'Indicação e <em>outros</em>'}[CM.seg] || 'Comercial';
   let corpo, n = vl.length === tot ? nn(tot, 'lead', 'leads') : `${vl.length} de ${nn(tot, 'lead', 'leads')}`;
   if (!tot) corpo = CM.seg === 'site' ? cmVazio('Nenhum lead do site ainda', 'Quem preencher o formulário do site aparece aqui sozinho.') : cmVazio('Nenhum lead aqui ainda', 'Cadastre o primeiro no botão Novo lead.');
   else if (!vl.length) { /* a busca não achou neste grupo: aponta os outros grupos onde ela acha, com botão pra trocar */
     const fora = CM.q.trim() ? CM_SEGS.filter(([k]) => k !== CM.seg).map(([k, nome]) => [k, nome, cmVis(false, k).length]).filter(x => x[2]) : [];
     corpo = fora.length ? cmVazio('Nada encontrado neste grupo', `A busca achou em outro grupo:<span class="cm-fora">${fora.map(([k, nome, q]) => `<button class="chip" data-a="cmseg" data-v="${k}">Ver em ${nome}<span class="q">${q}</span></button>`).join('')}</span>`)
-      : cmVazio('Nada encontrado', 'Ajuste a busca ou limpe os filtros para ver todos.'); }
+      : cmVazio('Nada encontrado', CM.fuf || CM.fcid || CM.ff.length ? `Nenhum lead com esses filtros.<span class="cm-fora"><button class="chip" data-a="cmlimpa">${ic('x')}Limpar filtros</button></span>` : 'Ajuste a busca para ver todos.'); }
   else if (CM.cv === 'kanban') corpo = cmKanban(vl);
   else if (CM.cv === 'lista') corpo = cmLista(vl);
   else [corpo, n] = cmFollow(vl);
@@ -256,7 +282,7 @@ ${[['leads', 'briefcase', 'Leads'], ['parceiros', 'handshake', 'Parceiros']].map
     s.innerHTML = `${topo}${areas}<div class="vw" id="cm-sg"></div><div class="kpis" id="cm-st"></div>
 <div class="tool"><label class="busca">${ic('magnifying-glass')}<input type="search" data-in="cmq" value="${esc(CM.q)}" placeholder="Buscar nome, @ ou cidade" aria-label="Buscar lead"></label>
 ${CM.cv === 'lista' ? `<select class="slc" id="cm-etp" data-ch="cmetp" aria-label="Etapa"><option value="">Todas as etapas</option>${opts(CM_ETP.map(e => [e[0], e[1]]), CM.etp)}</select>` : ''}
-<button class="chip${CM.fech ? ' on' : ''}" data-a="cmfech" aria-pressed="${CM.fech}">Fechados e perdidos</button>
+<span class="cm-fl" id="cm-fl"></span><button class="chip${CM.fech ? ' on' : ''}" data-a="cmfech" aria-pressed="${CM.fech}">Fechados e perdidos</button>
 <button class="ib" id="cm-rf" data-a="cmatual" aria-label="Atualizar a lista"${CM.ld ? ' disabled' : ''}>${ic('arrows-clockwise')}</button><button class="bt sec" data-a="cmcsv">${ic('export')}Exportar</button></div><div id="cm-c"></div>`;
     cmPreenche();
   } else if (CM.st === 'erro') {
@@ -310,7 +336,7 @@ async function cmCarrega(ref) {
 /* saiu do app: some com os leads da memória e encerra a sessão do banco que o login do app abriu */
 function cmSair() {
   const sb = CM.sb;
-  Object.assign(CM, {st: 'ini', area: 'leads', k: '', em: '', sb: null, leads: [], seg: cmSegSalvo(), met: '', etp: '', q: '', cv: 'kanban', fech: false, pre: null, nt: null, ld: false, g: CM.g + 1});
+  Object.assign(CM, {st: 'ini', area: 'leads', k: '', em: '', sb: null, leads: [], seg: cmSegSalvo(), met: '', etp: '', q: '', fuf: '', fcid: '', ff: [], cv: 'kanban', fech: false, pre: null, nt: null, ld: false, g: CM.g + 1});
   cmParceirosSair();
   sb?.auth.signOut({scope: 'local'}).catch(() => {});
   const s = sec('comercial'); if (s) s.innerHTML = '';
@@ -558,4 +584,8 @@ A.cmatual = async () => {
   if (CM.st === 'ok') { cmAtu(); if (ok) toast('Lista atualizada.'); } else pjScheduleRender();
 };
 CH.cmetp = v => { CM.etp = v; if (v) CM.met = ''; cmAtu(); };
+CH.cmuf = v => { CM.fuf = v; CM.fcid = ''; cmAtu(); };
+CH.cmcid = v => { CM.fcid = v; cmAtu(); };
+A.cmff = v => { CM.ff = CM.ff.includes(v) ? CM.ff.filter(x => x !== v) : [...CM.ff, v]; cmAtu(); };
+A.cmlimpa = () => { Object.assign(CM, {fuf: '', fcid: '', ff: []}); cmAtu(); };
 IN.cmq = v => { CM.q = v; cmAtu(); };
