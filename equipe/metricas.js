@@ -13,11 +13,11 @@
    Atalho de 7, 30 ou 90 dias = os N dias completos antes de hoje, como o "últimos 30 dias" do Gerenciador de Anúncios. */
 
 document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
-[data-view="metricas"]{--mt-a:#f5330b;--mt-a1:#ff8a3d;--mt-k:#2c2c30;--mt-n:#c9c9cf;--mt-cmp:#e4e4e8;--mt-pl:#fff;--mt-p1:#f5330b;--mt-p2:#2c2c30;--mt-p3:#78787f;--mt-p4:#adadb4;--mt-p5:#d8d8dd}
-:root[data-tema="escuro"] [data-view="metricas"]{--mt-k:#e4e4e7;--mt-n:#55555c;--mt-cmp:#34343a;--mt-pl:#48484e;--mt-p2:#e4e4e7;--mt-p3:#a1a1a8;--mt-p4:#6e6e76;--mt-p5:#48484e}
+[data-view="metricas"]{--mt-ct:#56565b;--mt-a:#f5330b;--mt-a1:#ff8a3d;--mt-k:#2c2c30;--mt-n:#c9c9cf;--mt-cmp:#e4e4e8;--mt-pl:#fff;--mt-p1:#f5330b;--mt-p2:#2c2c30;--mt-p3:#78787f;--mt-p4:#adadb4;--mt-p5:#d8d8dd}
+:root[data-tema="escuro"] [data-view="metricas"]{--mt-ct:var(--g1);--mt-k:#e4e4e7;--mt-n:#55555c;--mt-cmp:#34343a;--mt-pl:#48484e;--mt-p2:#e4e4e7;--mt-p3:#a1a1a8;--mt-p4:#6e6e76;--mt-p5:#48484e}
 .mt-topo .mbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
 .mt-seg{position:relative;display:flex;background:var(--s2,#e8e8ed);border-radius:999px;padding:3px;isolation:isolate;max-width:100%;overflow-x:auto;scrollbar-width:none}
-.mt-seg button{position:relative;z-index:1;height:34px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;color:var(--g1);white-space:nowrap;transition:color .25s}
+.mt-seg button{position:relative;z-index:1;height:34px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;color:var(--mt-ct);white-space:nowrap;transition:color .25s}
 .mt-seg button:hover,.mt-seg button.on{color:var(--ink)}
 .mt-seg button.on{font-weight:600}
 .mt-ind{position:absolute;z-index:0;left:0;top:3px;bottom:3px;width:0;opacity:0;border-radius:999px;background:var(--mt-pl);box-shadow:0 1px 2px rgba(0,0,0,.1),0 6px 14px -8px rgba(0,0,0,.35);pointer-events:none}
@@ -50,23 +50,24 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mtk.on .mt-ic{color:#fff;background:linear-gradient(135deg,var(--mt-a1),var(--mt-a))}
 .mtk b{display:block;font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.1;margin-top:16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mtk-f{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin-top:auto;padding-top:10px;min-height:32px}
-.mtk-d{display:inline-flex;align-items:center;gap:3px;padding:2px 8px 2px 6px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--s2,#ececf0);color:var(--g1)}
+.mtk-d{display:inline-flex;align-items:center;gap:3px;padding:2px 8px 2px 6px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--s2,#ececf0);color:var(--mt-ct)}
 .mtk-d i{font-size:12px}
 .mtk-d.bom{background:rgba(21,128,61,.12);color:var(--ok)}
 .mtk-d.ruim{background:rgba(220,38,38,.1);color:var(--ri)}
-.mtk-n{font-size:12.5px;color:var(--g2);font-variant-numeric:tabular-nums}
+:root[data-tema="escuro"] [data-view="metricas"] .mtk-d.ruim{color:#f87171}
+.mtk-n{font-size:12.5px;color:var(--g1);font-variant-numeric:tabular-nums}
 .mtc{position:relative;background:var(--card);border-radius:22px;padding:20px 22px 18px;min-width:0}
 .mtc-h{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
 .mtc-h h3{font-size:18px;font-weight:600;letter-spacing:-.015em}
 .mtc-h>small{margin-left:auto;font-size:13.5px;color:var(--g1)}
 .mtc-h a.u{margin-left:auto;font-size:13.5px}
 .mt-chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
-.mt-chips button{height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--g1);background:var(--s2,#ececf0);transition:color .2s,background .2s,transform .2s}
+.mt-chips button{height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--mt-ct);background:var(--s2,#ececf0);transition:color .2s,background .2s,transform .2s}
 .mt-chips button:hover{color:var(--ink);transform:translateY(-1px)}
 .mt-chips button.on{color:var(--inv,#fff);background:var(--ink)}
 .mtg{position:relative;margin-top:12px;touch-action:pan-y}
 .mtg svg{display:block;width:100%;height:auto;overflow:visible}
-.mtg text{font-size:11.5px;fill:var(--g2);font-variant-numeric:tabular-nums}
+.mtg text{font-size:11.5px;fill:var(--g1);font-variant-numeric:tabular-nums}
 .mtg .gl{stroke:var(--ln2,#ededf0)}
 .mtg .z{stroke:var(--ln,#e3e3e6)}
 .mtg .br{transform-box:fill-box;transition:opacity .2s}
@@ -97,14 +98,14 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-ro .seg:hover{stroke-width:23}
 .mt-ro .seg.fora{opacity:.22}
 .mt-ro text.v{font-size:21px;font-weight:700;fill:var(--ink);font-variant-numeric:tabular-nums}
-.mt-ro text.s{font-size:11.5px;fill:var(--g2)}
+.mt-ro text.s{font-size:11.5px;fill:var(--g1)}
 .mt-leg{flex:1;min-width:180px;display:grid;gap:10px}
 .mt-leg div{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13.5px;transition:opacity .25s}
 .mt-leg div.fora{opacity:.45}
 .mt-leg i{width:10px;height:10px;border-radius:3px;background:var(--c)}
 .mt-leg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mt-leg b{font-weight:650;font-variant-numeric:tabular-nums}
-.mt-leg small{color:var(--g2);font-weight:500;margin-left:6px}
+.mt-leg small{color:var(--g1);font-weight:500;margin-left:6px}
 .mt-hb{height:10px;border-radius:99px;background:var(--s1,#f2f2f5);overflow:hidden}
 .mt-hb>span{display:block;height:100%;border-radius:inherit;background:var(--mt-n);transform-origin:left center}
 .mt-hb.ac>span{background:linear-gradient(90deg,var(--mt-a1),var(--mt-a))}
@@ -120,7 +121,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-sem .br{display:block;width:100%;max-width:46px;border-radius:9px 9px 5px 5px;background:var(--mt-n)}
 .mt-sem .top .br{background:linear-gradient(180deg,var(--mt-a1),var(--mt-a))}
 .mt-sem .top small,.mt-sem .top span{color:var(--ink)}
-.mt-sem span{font-size:12.5px;color:var(--g2)}
+.mt-sem span{font-size:12.5px;color:var(--g1)}
 .mt-sem .top span{font-weight:600}
 .mt-ins{margin-top:14px;padding-top:12px;border-top:1px solid var(--ln2);font-size:14px;color:var(--g1)}
 .mt-ins b{color:var(--ink);font-weight:600}
@@ -144,7 +145,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-sb>span{display:block;height:100%;border-radius:99px;min-width:4px}
 .mt-sb>span:first-child{background:linear-gradient(90deg,var(--mt-a1),var(--mt-a))}
 .mt-sb>span:last-child{background:var(--mt-k)}
-.mt-sn{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--g2);font-variant-numeric:tabular-nums}
+.mt-sn{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--g1);font-variant-numeric:tabular-nums}
 .mt-rk{background:var(--card);border-radius:20px;overflow:hidden}
 .mt-rr{display:grid;grid-template-columns:28px 44px minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr) 18px;gap:16px;align-items:center;padding:14px 20px;border-top:1px solid var(--ln2);color:inherit;text-decoration:none;transition:background .2s}
 .mt-rr:first-child{border-top:0}
@@ -239,7 +240,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-mh button:disabled{opacity:.25;cursor:default}
 .mt-mh .so{display:none}
 .mt-ds{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:3px}
-.mt-ds>span{text-align:center;font-size:11.5px;font-weight:600;color:var(--g2);padding:4px 0 6px}
+.mt-ds>span{text-align:center;font-size:11.5px;font-weight:600;color:var(--g1);padding:4px 0 6px}
 .mt-ds button{position:relative;display:grid;place-items:center;padding:0;height:36px;font-size:13.5px;font-variant-numeric:tabular-nums;border-radius:10px;transition:background .15s,color .15s}
 .mt-ds button:hover:not(:disabled):not(.ini):not(.fim){background:var(--s1,#f2f2f5)}
 .mt-ds button:disabled{color:var(--g2);opacity:.35;cursor:default}
@@ -257,7 +258,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-rr{grid-template-columns:24px 40px minmax(0,1fr) auto;gap:12px;padding:12px 14px}.mt-rr .mt-cv{display:none}
 .mt-cp{grid-template-columns:22px minmax(0,1fr) auto}.mt-cp .mt-ic,.mt-cp .c4{display:none}
 .mt-veu{background:rgba(0,0,0,.35)}
-.mt-pop,.mt-pop.cal,.mt-pop.camp,.mt-pop.cmp{left:0!important;right:0;top:auto!important;bottom:0;width:100%;max-height:86vh;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));transform-origin:bottom center}
+.mt-pop,.mt-pop.cal,.mt-pop.camp,.mt-pop.cmp,.mt-pop.kp{left:0!important;right:0;top:auto!important;bottom:0;width:100%;max-height:86vh;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));transform-origin:bottom center}
 .mt-cal{grid-template-columns:1fr}.mt-pre{display:flex;overflow-x:auto;scrollbar-width:none;border:0;padding:0 0 4px;gap:6px}.mt-pre button{background:var(--s2,#ececf0)}
 .mt-ms{grid-template-columns:1fr}.mt-pop.kp .mt-kl{grid-template-columns:1fr}.mt-ms>div:first-child{display:none}.mt-mh .so{display:grid}.mt-mh i.vz2{display:none}
 }
@@ -285,7 +286,8 @@ const MT_KP = {
 const MT_GR = {ads: [['inv', 'Investido'], ['con', 'Conversas'], ['cli', 'Cliques'], ['alc', 'Alcance'], ['imp', 'Impressões']],
   google: [['views', 'Visualizações'], ['callClicks', 'Ligações'], ['directionRequests', 'Rotas'], ['websiteClicks', 'Site']]};
 const MT_FMT = {Feed: 'image', Carrossel: 'images', Reels: 'film-reel', Story: 'device-mobile'};
-/* tipos de ação da Meta: os mesmos que o app de hoje soma (conversas) ou procura em ordem (seguidores) */
+/* tipos de ação da Meta, procurados em ordem: vale o primeiro que vier. As duas de conversa contam a mesma conversa (iniciadas e
+   contatos); o app antigo somava as duas e o número saía quase em dobro (conferido na Meta de verdade em 13/12: 180 iniciadas, 171 contatos) */
 const MT_CONV = ['onsite_conversion.messaging_conversation_started_7d', 'onsite_conversion.total_messaging_connection'];
 const MT_SEGUE = ['onsite_conversion.follow', 'follow', 'omni_follow', 'onsite_conversion.flow_complete', 'page_like', 'like'];
 const MT_ZA = {inv: 0, alc: 0, imp: 0, cli: 0, con: 0, seg: 0, vis: 0};
@@ -321,6 +323,7 @@ const mtDias = (a, b) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a 
 const mtTokOk = () => { try { const e = +localStorage.getItem('metaTokenExpiry') || 0; return !!getSpToken() && (!e || e > Date.now()); } catch (_) { return false; } };
 const mtErro = e => { const m = String(e?.message || e || '');
   return /failed to fetch|networkerror|load failed/i.test(m) ? 'Sem conexão com a Meta. Confira a internet e tente de novo.'
+    : /available for the last 2 years/i.test(m) ? 'O Instagram só guarda os números dos últimos 2 anos. Escolha datas mais novas pra comparar.'
     : /token|session|oauth|expired|permission/i.test(m) ? 'A Meta recusou o acesso: ' + m + ' Se continuar, conecte de novo.' : 'A Meta respondeu: ' + m; };
 /* formato de cada número dos anúncios */
 const MT_FA = {inv: mtBrl, alc: mtFmt, imp: mtFmt, cli: mtFmt, con: mtFmt, seg: mtFmt, vis: mtFmt, cpc: v => v ? mtRs(v) : '-', cpv: v => v ? mtRs(v) : '-',
@@ -467,7 +470,7 @@ function mtCols(v0, dias0, o = {}) {
     return `<rect class="br ${cls}" data-i="${i}" x="${(x - w / 2).toFixed(1)}" y="${ya.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(5, w / 2).toFixed(1)}"/>`; };
   let cols = '';
   for (let i = 0; i < n; i++) {
-    if (cv && cv[i] != null) cols += col(cx(i), 0, cv[i], gw, 'cz' + (cv[i] < 0 ? ' dn' : ''), i);
+    if (cv && cv[i]) cols += col(cx(i), 0, cv[i], gw, 'cz' + (cv[i] < 0 ? ' dn' : ''), i);
     cols += col(cx(i), 0, v[i], mw, 'b1' + (v[i] < 0 ? ' dn' : ''), i);
     if (v2 && v2[i]) cols += col(cx(i), v[i], v[i] + v2[i], mw, 'b2', i);
   }
@@ -481,7 +484,7 @@ function mtCols(v0, dias0, o = {}) {
 }
 /* média por dia da semana, de segunda a domingo; o dia de maior média no laranja e uma frase com ele */
 function mtSemana(v, dias, fmt, un) {
-  if (dias.length < 7) return '<p class="vz">Escolha 7 dias ou mais pra ver o melhor dia da semana.</p>';
+  if (dias.length < 7) return '<p class="vz">Precisa de 7 dias com número pra mostrar o melhor dia da semana.</p>'; // nos 7 dias do Instagram, ontem pode não ter fechado
   const s = Array(7).fill(0), c = Array(7).fill(0);
   dias.forEach((d, i) => { const w = (new Date(d + 'T12:00:00').getDay() + 6) % 7; s[w] += v[i] || 0; c[w]++; });
   const m = s.map((x, i) => c[i] ? x / c[i] : 0), mx = Math.max(...m), top = m.indexOf(mx);
@@ -547,8 +550,13 @@ function mtSerie(fc) {
   return fc?.source === 'history' ? vs.slice(1).map((x, i) => [dia(x), x.value - vs[i].value]) : vs.map(x => [dia(x), x.value || 0]);
 }
 const mtForma = p => p.media_product_type === 'REELS' ? 'Reels' : p.media_product_type === 'STORY' ? 'Story' : p.media_type === 'CAROUSEL_ALBUM' ? 'Carrossel' : 'Feed';
-/* o Instagram não conta o último dia (until fica de fora): pede até o dia seguinte, sem passar de hoje */
-const mtAte = r => [gmbMaisDias(r.until, 1), mtHoje()].sort()[0];
+/* o Instagram deixa o until de fora: pede até o dia seguinte. Quando o período acaba hoje, pede até amanhã (o Instagram aceita e
+   devolve o parcial de hoje; conferido na Meta de verdade em 13/12) */
+const mtAte = r => gmbMaisDias(r.until, 1);
+/* o Instagram aceita até 30 dias por pedido. A divisão em pedaços que veio do app antigo (metricas_dados.js, gerado por script)
+   tratava o until como incluído e pulava um dia em cada pedaço: nos 30 dias sumia o de ontem. Aqui os pedaços emendam e são
+   contados do fim pro começo, pra os últimos 30 dias caírem num pedaço só (o ganho de seguidores só vem nos últimos 30 dias) */
+_mtrSplitIgRange = (since, until) => { const out = []; for (let u = until; u > since; u = out[0].since) out.unshift({since: [gmbMaisDias(u, -30), since].sort().pop(), until: u}); return out.length ? out : [{since, until}]; };
 function mtIgK(e, r) {
   const ate = mtAte(r), k = `ig|${e.conta.igId}|${r.since}|${ate}`;
   mtLe(k, () => mtrFetchIg(e.conta.igId, getSpToken(), r.since, ate));
@@ -566,14 +574,24 @@ function mtVIg(ents, sel, P) {
   /* ganho por dia na grade de dias; a comparação pega o dia na mesma posição do outro período */
   const soma = xs => { const m = {}; xs.filter(mtOk).forEach(x => mtSerie(x.follower_count).forEach(([d, q]) => { m[d] = (m[d] || 0) + q; })); return m; };
   const mp = soma(X), mc = soma(Y), dk = Object.keys(mp).sort(), dias = dk.length ? mtDiasDe(dk[0], dk[dk.length - 1]) : [], ganhos = dias.map(d => mp[d] || 0);
+  /* o Instagram leva horas pra fechar o ganho do dia e manda hoje e ontem zerados enquanto isso (conferido na Meta de verdade em 13/12):
+     no fim do período, numa conta que ganha seguidor todo dia, eles saem do gráfico e da comparação */
+  let k = 0; const ont = gmbMaisDias(mtHoje(), -1);
+  if (!X.some(x => x?.follower_count?.source === 'history')) while (dias.length - k > 2 && dias[dias.length - 1 - k] >= ont && !ganhos[ganhos.length - 1 - k]) k++;
+  const fica = ganhos.length - k, aberto = k && ganhos.slice(0, fica).reduce((s, q) => s + q, 0) / fica >= 2 ? dias.splice(fica) : [];
+  ganhos.length = dias.length;
+  /* o Instagram só devolve o ganho de seguidores dos últimos 30 dias: período comparado mais velho vem sem ele */
+  const semGanC = !!C && prontoC && Y.every(mtOk) && !Y.some(y => y?.follower_count?.values?.length);
+  const bGan = cmp && !parcial && !meio(Y) && !semGanC ? tot(Y, 'follower_count') - aberto.reduce((s, d) => s + (mc[gmbMaisDias(C.since, mtDias(P.since, d) - 1)] || 0), 0) : undefined;
   const cd = C ? dias.map(d => gmbMaisDias(C.since, mtDias(P.since, d) - 1)) : null, cv = C && Object.keys(mc).length ? cd.map(d => d in mc ? mc[d] : null) : null;
   const card = k => k === 'seg' ? mtKpi('ig', k, vi('followers_count'), {pill: temGan && pg !== null && gan ? [pg, gan > 0 ? 'bom' : 'ruim'] : null})
-    : k === 'gan' ? mtKpi('ig', k, algum ? (gan > 0 ? '+' : '') + mtFmt(gan) : vi('x'), {a: gan, b: cmp && !parcial && !meio(Y) && Y.some(y => y.follower_count?.values?.length) ? tot(Y, 'follower_count') : undefined,
-      nota: algum && !temGan ? 'sem número no Instagram' : parcial ? 'só parte do período' : ''})
+    : k === 'gan' ? mtKpi('ig', k, algum ? (gan > 0 ? '+' : '') + mtFmt(gan) : vi('x'), {a: gan, b: bGan,
+      nota: algum && !temGan ? 'sem número no Instagram' : parcial ? 'só parte do período' : semGanC && temGan ? 'sem comparação: o Instagram guarda só 30 dias' : ''})
     : mtKpi('ig', k, vi(k), {a: tot(X, k), b: cmp ? tot(Y, k) : undefined});
   const tg = `Ganho de seguidores ${mtPor(dias.length)}`, fs = v => (v > 0 ? '+' : '') + mtMed(v), semGan = '<p class="vz">O Instagram não devolveu o ganho por dia. Contas com menos de 100 seguidores não têm esse número.</p>';
   const graf = !prontoC ? mtSk : dias.length > 1 ? mtCols(ganhos, dias, {cv, cd, fr: .6, titulo: tg, rot: P.rot, crot: mtCmpTxt(P), fmed: fs, fmt: v => (v > 0 ? '+' : '') + mtFmt(v) + (Math.abs(Math.round(v)) === 1 ? ' seguidor' : ' seguidores')})
-    : algum ? semGan : '<p class="vz">Os números não vieram.</p>';
+      + (aberto.length ? `<p class="fnota">O Instagram ainda não fechou o ganho de seguidores de ${aberto.length > 1 ? 'ontem e de hoje. Eles entram aqui quando chegarem' : (aberto[0] === mtHoje() ? 'hoje' : 'ontem') + '. Ele entra aqui quando chegar'}.</p>` : '')
+    : P.n < 2 && algum ? '<p class="vz">Escolha 2 dias ou mais pra ver o ganho dia a dia.</p>' : algum ? semGan : '<p class="vz">Os números não vieram.</p>';
   const inter = [['likes', 'Curtidas'], ['comments', 'Comentários'], ['shares', 'Compartilhamentos'], ['saves', 'Salvamentos']].map(([k, n]) => ({n, v: tot(X, k), t: mtFmt(tot(X, k))})).sort((a, b) => b.v - a.v);
   const fun = mtFunil([['Alcance', tot(X, 'reach')], ['Visitas ao perfil', tot(X, 'profile_views'), 'foram ao perfil'], ['Cliques no link', tot(X, 'website_clicks'), 'clicaram no link']], 'ig');
   let corpo = mtFiltros(P) + mtKpis('ig', card) + `<div class="mt-du"><div class="mtc" data-an="gig|${MT.fk}|${prontoC}" data-an-t="graf"><div class="mtc-h"><h3>${tg}</h3></div>${graf}</div>
@@ -581,7 +599,7 @@ function mtVIg(ents, sel, P) {
 <div class="mt-du par"><div class="mtc" data-an="fig|${MT.fk}|${pronto}" data-an-t="graf"><div class="mtc-h"><h3>Do alcance ao clique</h3><small>${esc(P.rot)}</small></div>${!pronto ? mtSk : algum ? fun : '<p class="vz">Os números não vieram.</p>'}</div>
 <div class="mtc" data-an="sig|${MT.fk}|${pronto}" data-an-t="graf"><div class="mtc-h"><h3>Seguidores ganhos por dia da semana</h3></div>${!pronto ? mtSk : dias.length ? mtSemana(ganhos, dias, fs, 'seguidores') : semGan}</div></div>`;
   if (sel) {
-    const ate = mtAte(P), kpo = `po|${sel.conta.igId}|${P.since}|${ate}`, po = mtLe(kpo, () => mtrFetchPostsAndStories(sel.conta.igId, getSpToken(), P.since, ate));
+    const kpo = `po|${sel.conta.igId}|${P.since}|${P.until}`, po = mtLe(kpo, () => mtrFetchPostsAndStories(sel.conta.igId, getSpToken(), P.since, P.until));
     const itens = mtOk(po) ? [...po.posts, ...po.stories].filter(p => p.insights?.reach != null) : [];
     const med = Object.keys(MT_FMT).map(f => { const l = itens.filter(p => mtForma(p) === f); return {n: f, ico: MT_FMT[f], v: l.length ? l.reduce((s, p) => s + p.insights.reach, 0) / l.length : -1}; })
       .filter(x => x.v >= 0).sort((a, b) => b.v - a.v).map(x => ({...x, t: mtFmt(x.v)}));
@@ -601,7 +619,7 @@ function mtVIg(ents, sel, P) {
 
 /* ---------- Anúncios ---------- */
 const mtAc = (r, ts) => ts.reduce((s, t) => s + (parseFloat((r.actions || []).find(a => a.action_type === t)?.value) || 0), 0);
-const mtAdN = r => ({inv: +r.spend || 0, alc: +r.reach || 0, imp: +r.impressions || 0, cli: +r.inline_link_clicks || 0, con: mtAc(r, MT_CONV), seg: MT_SEGUE.map(t => mtAc(r, [t])).find(v => v) || 0, vis: +r.instagram_profile_visits || 0});
+const mtAdN = r => ({inv: +r.spend || 0, alc: +r.reach || 0, imp: +r.impressions || 0, cli: +r.inline_link_clicks || 0, con: MT_CONV.map(t => mtAc(r, [t])).find(v => v) || 0, seg: MT_SEGUE.map(t => mtAc(r, [t])).find(v => v) || 0, vis: +r.instagram_profile_visits || 0});
 const mtDer = o => ({...o, cpc: mtRz(o.inv, o.cli), cpv: mtRz(o.inv, o.con), ctr: mtRz(o.cli, o.imp) * 100, cpm: mtRz(o.inv, o.imp) * 1000, freq: mtRz(o.imp, o.alc)});
 const mtSoma = xs => { const o = {...MT_ZA}; xs.filter(mtOk).forEach(r => { const n = mtAdN(r); for (const k in o) o[k] += n[k]; }); return mtDer(o); };
 function mtPorDia(D, dias) {
@@ -862,8 +880,12 @@ R.metricas = () => {
   s.innerHTML = `<div class="topo mt-topo"><div><h2>Métricas</h2><p>${esc(sel ? sel.nome : 'Todos os clientes')} · ${esc(P.rot)}</p></div>${pronto ? `<div class="mbar"><select class="slc" data-ch="mc" aria-label="Cliente"><option value="">Todos os clientes</option>${opts(ents.map(e => [e.id, e.nome]), sel?.id)}</select><div class="mt-seg" data-ind="per" role="tablist" aria-label="Período">${per}<i class="mt-ind" aria-hidden="true"></i></div><button class="bt sec" data-a="mtpop" data-v="kp" data-pop="kp" aria-haspopup="dialog" aria-expanded="${MT.pop === 'kp'}">${ic('sliders-horizontal')}Escolher métricas</button><button class="bt sec" data-a="mtatu">${ic('arrows-clockwise')}Atualizar</button></div>` : ''}</div>
 <div class="abas-w"><div class="abas mt-abas" data-ind="aba" role="tablist">${MT_ABAS.map(([k, n, i]) => `<button class="${MT.aba === k ? 'on' : ''}" role="tab" aria-selected="${MT.aba === k}" data-a="mab" data-v="${k}">${ic(i)}${n}</button>`).join('')}<i class="mt-ind" aria-hidden="true"></i></div></div>
 <div class="mt-c">${corpo}</div>${pronto ? mtPop(P) : ''}<svg class="mt-defs" aria-hidden="true" focusable="false"><defs><linearGradient id="mtq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#f5330b"/></linearGradient></defs></svg>`;
-  mtPos(s); mtAnima(s);
+  mtPos(s); mtAnima(s); mtHist();
 };
+/* seta de voltar fecha a janelinha, como fecha a janela do app: aberta ganha um passo no histórico e, fechada por botão, o passo sai */
+let _mtVolta = false;
+function mtHist() { try { if (MT.pop && !history.state?.mtp) history.pushState({mtp: 1}, ''); else if (!MT.pop && history.state?.mtp) { _mtVolta = true; history.back(); } } catch (_) {} }
+addEventListener('popstate', e => { if (_mtVolta) { _mtVolta = false; return; } if (MT.pop && !e.state?.mtp) { MT.pop = ''; pjScheduleRender(); } });
 
 A.mp = v => { MT.per = +v; MT.ini = MT.fim = ''; MT.pop = ''; pjScheduleRender(); };
 A.mab = v => { MT.aba = v; MT.pop = ''; pjScheduleRender(); };
