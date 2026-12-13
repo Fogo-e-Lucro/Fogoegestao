@@ -58,6 +58,68 @@ const pgAv = (x, s = 34) => x.c ? avC(x.c, s) : `<span class="pa" style="--pc:${
 const pgPill = ([c, t], x = '') => `<span class="pill${x ? ' ' + x : ''}"><i class="dot ${c}"></i><span class="tx">${esc(t)}</span></span>`;
 const pgIcf = p => p.tipo !== 'FOTO' ? `<span class="icf">${ic(pgT(p).i)}</span>` : '';
 
+/* busca de cliente com a logo: lista própria no lugar da do navegador (no Chrome ela sai escura e sem logo).
+   data-cli="filtro" troca o cliente do Planejamento; "campo" só escreve o nome no formulário. A lista fica no body, por cima de tudo,
+   pra não ser cortada pela faixa de clientes nem pela janela */
+let _pgCli = null; // {inp, at, l}
+function pgCliPinta() {
+  const c = _pgCli; if (!c) return;
+  if (!c.inp.isConnected) return pgCliFecha();
+  const filtro = c.inp.dataset.cli === 'filtro', t = norm(c.inp.value.trim()), ix = pgIdx(), mes = /^\d{4}-\d{2}$/.test(pgM) ? pgM : hojeStr().slice(0, 7), nM = new Map();
+  posts.forEach(p => { if (pgData(p).slice(0, 7) === mes) { const x = ix.porN.get(norm(p.restaurante)); if (x) nM.set(x.k, (nM.get(x.k) || 0) + 1); } });
+  const base = filtro ? ix.l.filter(x => x.c || nM.has(x.k) || x.k === pgC) : ix.l;
+  c.l = t ? base.filter(x => norm(x.nome).includes(t)).sort((a, b) => norm(b.nome).startsWith(t) - norm(a.nome).startsWith(t)) : base;
+  c.at = Math.min(c.at, c.l.length - 1);
+  const sub = x => { if (filtro) return nn(nM.get(x.k) || 0, 'post', 'posts') + ' no mês'; const a = _pgIgLs && pgIgDoCli(_pgIgLs, x.nome); return a ? '@' + a.igUsername : ''; };
+  let b = $('#pg-clsug'); if (!b) { b = document.createElement('div'); b.id = 'pg-clsug'; b.className = 'clsug'; b.setAttribute('role', 'listbox'); b.setAttribute('aria-label', 'Clientes'); document.body.append(b); }
+  b.innerHTML = c.l.length ? c.l.map((x, i) => { const s = sub(x); return `<button type="button" class="clsi${i === c.at ? ' at' : ''}" role="option" id="pg-clsug-${i}" aria-selected="${i === c.at}" tabindex="-1" data-i="${i}">${pgAv(x, 36)}<span><b>${esc(x.nome)}</b>${s ? `<small>${esc(s)}</small>` : ''}</span>${filtro && x.k === pgC ? ic('check') : ''}</button>`; }).join('')
+    : '<p class="vz">Nenhum cliente com esse nome.</p>';
+  c.inp.setAttribute('aria-expanded', 'true'); c.inp.setAttribute('aria-controls', 'pg-clsug');
+  if (c.at >= 0) { c.inp.setAttribute('aria-activedescendant', 'pg-clsug-' + c.at); b.children[c.at]?.scrollIntoView({block: 'nearest'}); } else c.inp.removeAttribute('aria-activedescendant');
+  pgCliLugar();
+}
+/* embaixo do campo; sem espaço embaixo, em cima */
+function pgCliLugar() {
+  const b = $('#pg-clsug'), c = _pgCli; if (!b || !c) return;
+  const r = c.inp.closest('label')?.getBoundingClientRect() || c.inp.getBoundingClientRect(), w = Math.min(Math.max(r.width, 300), innerWidth - 16);
+  const em = innerHeight - r.bottom - 14, ac = r.top - 14, cima = em < 220 && ac > em;
+  b.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px'; b.style.width = w + 'px';
+  b.style.maxHeight = Math.min(360, cima ? ac : em) + 'px';
+  b.style.top = cima ? '' : r.bottom + 6 + 'px'; b.style.bottom = cima ? innerHeight - r.top + 6 + 'px' : '';
+}
+function pgCliFecha() {
+  const c = _pgCli; _pgCli = null; $('#pg-clsug')?.remove();
+  if (c) { c.inp.setAttribute('aria-expanded', 'false'); c.inp.removeAttribute('aria-activedescendant'); }
+}
+function pgCliEscolhe(i) {
+  const c = _pgCli, x = c?.l[i]; if (!x) return;
+  pgCliFecha();
+  if (c.inp.dataset.cli === 'filtro') { c.inp.blur(); A.pgCliF(x.k); return; }
+  c.inp.value = x.nome; c.inp.dispatchEvent(new Event('input', {bubbles: true})); c.inp.dispatchEvent(new Event('change', {bubbles: true}));
+}
+document.addEventListener('focusin', e => {
+  const t = e.target;
+  if (t.matches?.('input[data-cli]')) { if (_pgCli?.inp !== t) { pgCliFecha(); _pgCli = {inp: t, at: -1, l: []}; } pgCliPinta(); }
+  else if (_pgCli && !t.closest?.('#pg-clsug')) pgCliFecha();
+});
+document.addEventListener('input', e => { if (_pgCli && e.target === _pgCli.inp) { _pgCli.at = -1; pgCliPinta(); } });
+document.addEventListener('keydown', e => {
+  const c = _pgCli; if (!c || e.target !== c.inp) return;
+  const n = c.l.length;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (n) { c.at = e.key === 'ArrowDown' ? (c.at + 1) % n : c.at <= 0 ? n - 1 : c.at - 1; pgCliPinta(); } }
+  else if (e.key === 'Enter' && n && !e.isComposing) { e.preventDefault(); e.stopImmediatePropagation(); pgCliEscolhe(c.at >= 0 ? c.at : 0); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); pgCliFecha(); }
+  else if (e.key === 'Tab') pgCliFecha();
+}, true);
+/* o toque na lista não tira o foco do campo; fora dela, fecha */
+document.addEventListener('mousedown', e => { if (e.target.closest?.('#pg-clsug')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  const o = e.target.closest?.('#pg-clsug .clsi'); if (o) { pgCliEscolhe(+o.dataset.i); return; }
+  if (_pgCli && !e.target.closest?.('#pg-clsug') && e.target !== _pgCli.inp && !_pgCli.inp.closest('label')?.contains(e.target)) pgCliFecha();
+});
+addEventListener('scroll', e => { if (_pgCli && !e.target.closest?.('#pg-clsug')) pgCliLugar(); }, {capture: true, passive: true});
+addEventListener('resize', () => pgCliLugar());
+
 /* clientes: os cadastrados mais os nomes que já aparecem em algum post, como no app de hoje */
 function pgIdx() {
   const m = new Map();
@@ -69,14 +131,17 @@ function pgIdx() {
 }
 
 /* estado de cada post no calendário: o que o Instagram já disse vem primeiro; antes disso, o que falta.
-   Só ideia = sem arte e sem legenda. Post completo de dia que já passou, sem o robô, fica sem selo (pode ter saído pelo celular) */
-const PG_EST = {ideia: ['ide', 'lightbulb', 'Só ideia'], arte: ['sa', 'image', 'Falta arte'], leg: ['sa', 'text-align-left', 'Falta legenda'], pronto: ['', 'check', 'Pronto'],
-  ag: ['ag', 'clock', 'Sai sozinho'], av: ['ag', 'bell-simple', 'Aviso no celular'], saindo: ['ag', 'paper-plane-tilt', 'Saindo agora'], saiu: ['ok', 'check-circle', 'Saiu'], falhou: ['ri', 'warning', 'Não saiu']};
-const PG_LEG = [['ide', 'Só ideia', ['ideia']], ['sa', 'Falta arte ou legenda', ['arte', 'leg']], ['', 'Pronto', ['pronto']], ['ag', 'Agendado', ['ag', 'av', 'saindo']], ['ok', 'Saiu', ['saiu']], ['ri', 'Não saiu', ['falhou']]];
+   Só ideia = sem arte e sem legenda. Post completo de dia que já passou, sem o robô, fica sem selo (pode ter saído pelo celular).
+   Atrasado: 5 minutos depois do horário sem sair, igual ao aviso no grupo; pelo celular, até o robô achar no perfil ou alguém tocar em Já postei */
+const PG_EST = {ideia: ['ide', 'lightbulb', 'Só ideia'], arte: ['sa', 'image', 'Falta arte'], leg: ['sa', 'note-pencil', 'Falta legenda'], pronto: ['', 'check', 'Pronto'],
+  ag: ['ag', 'clock', 'Sai sozinho'], av: ['ag', 'bell-simple', 'Aviso no celular'], saindo: ['ag', 'paper-plane-tilt', 'Saindo agora'], saiu: ['ok', 'check-circle', 'Saiu'], atrasado: ['ri', 'hourglass-medium', 'Atrasado'], falhou: ['ri', 'warning', 'Não saiu']};
+const PG_LEG = [['ide', 'Só ideia', ['ideia']], ['sa', 'Falta arte ou legenda', ['arte', 'leg']], ['', 'Pronto', ['pronto']], ['ag', 'Agendado', ['ag', 'av', 'saindo']], ['ok', 'Saiu', ['saiu']], ['ri', 'Atrasado ou não saiu', ['atrasado', 'falhou']]];
 function pgEst(p) {
   const e = p.ig?.estado, a = pgMid(p).length > 0, l = !!String(p.legenda || '').trim();
   if (e === 'falhou') return 'falhou';
-  if (e === 'publicado' || e === 'avisado') return 'saiu';
+  if (e === 'publicado') return 'saiu';
+  if (pgAtras(p.ig)) return 'atrasado';
+  if (e === 'avisado') return 'av';
   if (pgIgVivo(p.ig)) return 'saindo';
   if (!a && !l) return 'ideia';
   if (!a) return 'arte';
@@ -103,7 +168,7 @@ function pgPlan() {
   const doMes = p => pgData(p).slice(0, 7) === pgM, todosMes = posts.filter(doMes), mes = cx ? cx.ps.filter(doMes) : todosMes, nMes = new Map();
   todosMes.forEach(p => { const x = ix.porN.get(norm(p.restaurante)); if (x) nMes.set(x.k, (nMes.get(x.k) || 0) + 1); });
   const cl = ix.l.filter(x => x.c || nMes.has(x.k) || x.k === pgC);
-  const fil = cl.length ? `<div class="cats-w pgcw" data-sc><div class="cats" role="group" aria-label="Ver o planejamento de"><button type="button" class="cat${pgC ? '' : ' on'}" aria-pressed="${!pgC}" data-a="pgCliF" data-v="">${ic('squares-four')}<span>Geral <em>${todosMes.length}</em></span></button>${(cl.length > 12 ? cl.filter(x => x.k === pgC) : cl).map(x => `<button type="button" class="cat${pgC === x.k ? ' on' : ''}${nMes.get(x.k) ? '' : ' zero'}" aria-pressed="${pgC === x.k}" data-a="pgCliF" data-v="${esc(x.k)}">${pgAv(x, 24)}<span>${esc(x.nome)} <em>${nMes.get(x.k) || 0}</em></span></button>`).join('')}${cl.length > 12 ? `<label class="busca plq">${ic('magnifying-glass')}<input type="search" list="pg-clq" data-in="pgCliQ" value="${esc(pgCq)}" placeholder="Buscar cliente" aria-label="Buscar cliente" autocomplete="off"></label><datalist id="pg-clq">${cl.map(x => `<option value="${esc(x.nome)}" label="${nn(nMes.get(x.k) || 0, 'post', 'posts')} no mês">`).join('')}</datalist>` : ''}</div></div>` : '';
+  const fil = cl.length ? `<div class="cats-w pgcw" data-sc><div class="cats" role="group" aria-label="Ver o planejamento de"><button type="button" class="cat${pgC ? '' : ' on'}" aria-pressed="${!pgC}" data-a="pgCliF" data-v="">${ic('squares-four')}<span>Geral <em>${todosMes.length}</em></span></button>${(cl.length > 12 ? cl.filter(x => x.k === pgC) : cl).map(x => `<button type="button" class="cat${pgC === x.k ? ' on' : ''}${nMes.get(x.k) ? '' : ' zero'}" aria-pressed="${pgC === x.k}" data-a="pgCliF" data-v="${esc(x.k)}">${pgAv(x, 24)}<span>${esc(x.nome)} <em>${nMes.get(x.k) || 0}</em></span></button>`).join('')}${cl.length > 12 ? `<label class="busca plq">${ic('magnifying-glass')}<input type="search" id="pg-clq" data-in="pgCliQ" data-cli="filtro" value="${esc(pgCq)}" placeholder="Buscar cliente" aria-label="Buscar cliente" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off"></label>` : ''}</div></div>` : '';
   const nav = `<div class="plh"><h3>${esc(cap(d1.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'})))}</h3>${cx ? `<a class="bt sec pg-mini" href="${pgH(cx.k)}" data-a="cli" data-v="${esc(cx.k)}">${ic('squares-four')}Ver a grade</a>` : ''}<button type="button" class="ib" data-a="pgMes" data-v="-1" aria-label="Mês anterior">${ic('caret-left')}</button><button type="button" class="ib" data-a="pgMes" data-v="1" aria-label="Próximo mês">${ic('caret-right')}</button><button type="button" class="bt sec pg-mini" data-a="pgMes" data-v="hoje">Hoje</button></div>`;
   const kc = new Map(); mes.forEach(p => { const k = pgEst(p); kc.set(k, (kc.get(k) || 0) + 1); });
   const leg = PG_LEG.map(([c, t, ks]) => [c, t, ks.reduce((n, k) => n + (kc.get(k) || 0), 0)]).filter(x => x[2]);
@@ -125,7 +190,7 @@ function pgPlan() {
   const tot = mes.length, semObj = mes.filter(p => !PG_OBJ[p.objetivo]).length;
   const bar = (n, c) => `<div class="mx"><span>${esc(n)}</span><em>${c}</em><div class="barra"><span style="width:${tot ? Math.round(c / tot * 100) : 0}%"></span></div></div>`;
   const mix = tot ? `<div class="card"><div class="ch"><h3>Mix do mês</h3></div><div class="plmx"><div><p class="acg">Formato</p>${Object.values(PG_T).map(v => bar(v.n, mes.filter(p => pgT(p) === v).length)).join('')}</div><div><p class="acg">Objetivo</p>${Object.keys(PG_OBJ).map(k => bar(k, mes.filter(p => p.objetivo === k).length)).join('')}${semObj ? bar('Sem objetivo', semObj) : ''}</div></div></div>` : '';
-  return {txt: nn(mes.length, 'post', 'posts') + ' em ' + mesNome + (cx ? ', ' + cx.nome : ''), html: `${fil}<div class="pl">${cal}${pan}${gap || mix ? `<div class="ple">${gap}${mix}</div>` : ''}</div>`};
+  return {txt: nn(mes.length, 'post', 'posts') + ' em ' + mesNome + (cx ? ', ' + cx.nome : ''), html: `${pgFalhas(base)}${fil}<div class="pl">${cal}${pan}${gap || mix ? `<div class="ple">${gap}${mix}</div>` : ''}</div>`};
 }
 
 /* Operacional: os próximos 7 dias em lista, com o que falta em cada post */
@@ -133,14 +198,19 @@ const pgFalta = p => [!pgMid(p).length && 'arte', p.tipo !== 'STORY' && !String(
 /* o que falta vira botão que já abre a edição no campo certo */
 const pgPillB = ([c, t], a, v) => `<button type="button" class="pill pgpb" data-a="${a}" data-v="${esc(v)}"><i class="dot ${c}"></i><span class="tx">${esc(t)}</span>${ic('pencil-simple')}</button>`;
 function pgOpLin(p, hj, i) {
-  const f = pgFalta(p), c = hj ? 's-risco' : 's-atencao', mu = p.musica ? ', música: ' + p.musica : '', ig = PG_IG_PILL[p.ig?.estado];
-  return `<div class="op" style="--i:${Math.min(i, 12)}"><button type="button" class="opb" data-a="post" data-v="${esc(p.id)}"><span class="th">${pgThumb(p)}</span><span class="tt"><b><em>${esc(p.horario || 'sem hora')}</em>${esc(pgTit(p))}</b><span>${esc((p.restaurante || 'Sem cliente') + ', ' + pgT(p).n + mu)}</span></span></button><div class="acoes">${ig ? pgPill(p.ig.estado === 'agendado' && (p.ig.linkStory || p.ig.aviso) ? ['s-ok', 'Aviso no celular'] : p.ig.estado === 'agendado' && p.ig.tentando ? ['s-atencao', 'Tentando de novo'] : ig, pgIgVivo(p.ig) ? 'vivo' : '') : ''}${f.length ? f.map(k => k === 'arte' ? pgPillB([c, 'Falta arte'], 'pgFaltaArte', p.id) : pgPillB([c, 'Falta legenda'], 'pgFaltaLeg', p.id)).join('') : pgPill(['s-ok', 'Pronto pra sair'])}${String(p.legenda || '').trim() ? `<button type="button" class="bt sec pg-mini" data-a="pgCopiaL" data-v="${esc(p.id)}">${ic('copy')}Copiar legenda</button>` : ''}</div></div>`;
+  const f = pgFalta(p), c = hj ? 's-risco' : 's-atencao', mu = p.musica ? ', música: ' + p.musica : '', ig = pgIgPill(p.ig);
+  return `<div class="op" style="--i:${Math.min(i, 12)}"><button type="button" class="opb" data-a="post" data-v="${esc(p.id)}"><span class="th">${pgThumb(p)}</span><span class="tt"><b><em>${esc(p.horario || 'sem hora')}</em>${esc(pgTit(p))}</b><span>${esc((p.restaurante || 'Sem cliente') + ', ' + pgT(p).n + mu)}</span></span></button><div class="acoes">${ig ? pgPill(ig, pgIgVivo(p.ig) && !pgAtras(p.ig) ? 'vivo' : '') : ''}${f.length ? f.map(k => k === 'arte' ? pgPillB([c, 'Falta arte'], 'pgFaltaArte', p.id) : pgPillB([c, 'Falta legenda'], 'pgFaltaLeg', p.id)).join('') : pgPill(['s-ok', 'Pronto pra sair'])}${String(p.legenda || '').trim() ? `<button type="button" class="bt sec pg-mini" data-a="pgCopiaL" data-v="${esc(p.id)}">${ic('copy')}Copiar legenda</button>` : ''}</div></div>`;
 }
-/* posts que o Instagram recusou nos últimos 30 dias: ficam no topo até alguém resolver */
-function pgFalhas() {
-  const de = pgMais(hojeStr(), -30), l = posts.filter(p => p.ig?.estado === 'falhou' && pgData(p) >= de).sort(pgOrd);
+/* posts que não saíram ou estão atrasados nos últimos 30 dias: ficam no topo até sair ou alguém resolver */
+function pgFalhas(base = posts) {
+  const de = pgMais(hojeStr(), -30), l = base.filter(p => (p.ig?.estado === 'falhou' || pgAtras(p.ig)) && pgData(p) >= de).sort(pgOrd);
   if (!l.length) return '';
-  return `<div class="card opf"><div class="ch"><h3>${ic('warning-circle')}${l.length === 1 ? '1 post não saiu no Instagram' : l.length + ' posts não saíram no Instagram'}</h3></div>${l.slice(0, 8).map(p => `<div class="op"><button type="button" class="opb" data-a="post" data-v="${esc(p.id)}"><span class="th">${pgThumb(p)}</span><span class="tt"><b><em>${esc(cap(pgQuando(p)))}</em>${esc(pgTit(p))}</b><span>${esc((p.restaurante || 'Sem cliente') + ': ' + (p.ig.erro || 'o Instagram recusou.'))}</span></span></button><div class="acoes"><button type="button" class="bt sec pg-mini" data-a="pgEdit" data-v="${esc(p.id)}">${ic('pencil-simple')}Corrigir</button><button type="button" class="bt sec pg-mini" data-a="pgIgDeNovo" data-v="${esc(p.id)}">${ic('arrow-clockwise')}Tentar de novo</button></div></div>`).join('')}${l.length > 8 ? `<p class="vz">E mais ${l.length - 8}.</p>` : ''}</div>`;
+  const nf = l.filter(p => p.ig.estado === 'falhou').length, n = l.length;
+  const tit = nf === n ? (n === 1 ? '1 post não saiu no Instagram' : n + ' posts não saíram no Instagram') : !nf ? (n === 1 ? '1 post atrasado no Instagram' : n + ' posts atrasados no Instagram') : n + ' posts com problema no Instagram';
+  const bt = p => { const id = esc(p.id);
+    return p.ig.estado === 'falhou' ? `<button type="button" class="bt sec pg-mini" data-a="pgEdit" data-v="${id}">${ic('pencil-simple')}Corrigir</button><button type="button" class="bt sec pg-mini" data-a="pgIgDeNovo" data-v="${id}">${ic('arrow-clockwise')}Tentar de novo</button>`
+      : p.ig.estado === 'avisado' ? `<button type="button" class="bt sec pg-mini" data-a="pgIgPostei" data-v="${id}">${ic('check')}Já postei</button>` : ''; };
+  return `<div class="card opf"><div class="ch"><h3>${ic(nf ? 'warning-circle' : 'hourglass-medium')}${tit}</h3></div>${l.slice(0, 8).map(p => `<div class="op"><button type="button" class="opb" data-a="post" data-v="${esc(p.id)}"><span class="th">${pgThumb(p)}</span><span class="tt"><b><em>${esc(cap(pgQuando(p)))}</em>${esc(pgTit(p))}</b><span>${esc((p.restaurante || 'Sem cliente') + ': ' + (p.ig.estado === 'falhou' ? p.ig.erro || 'o Instagram recusou.' : 'atrasado, ' + pgIgAtraso(p.ig)))}</span></span></button><div class="acoes">${bt(p)}</div></div>`).join('')}${n > 8 ? `<p class="vz">E mais ${n - 8}.</p>` : ''}</div>`;
 }
 function pgOper() {
   const h = hojeStr(), fim = pgMais(h, 6), l = posts.filter(p => pgData(p) >= h && pgData(p) <= fim).sort(pgOrd);
@@ -166,10 +236,10 @@ function pgRaiz() {
 /* página do cliente */
 /* selo do Instagram no canto do quadradinho */
 const pgIgSelo = p => { const ig = p.ig || {}, e = ig.estado, av = ig.aviso || ig.linkStory;
-  const s = e === 'publicado' ? ['ok', 'instagram-logo', 'Saiu no Instagram'] : e === 'avisado' ? ['ok', 'bell-ringing', 'Aviso enviado'] : e === 'falhou' ? ['ruim', 'warning', 'Não saiu no Instagram'] : e === 'agendado' || e === 'publicando' ? [pgIgVivo(ig) ? 'vivo' : '', av ? 'bell-simple' : 'clock', av ? 'Aviso no celular' : 'Sai sozinho no Instagram'] : null;
+  const s = e === 'publicado' ? ['ok', 'instagram-logo', ig.peloCelular ? 'Saiu pelo celular' : 'Saiu no Instagram'] : e === 'falhou' ? ['ruim', 'warning', 'Não saiu no Instagram'] : pgAtras(ig) ? ['ruim', 'hourglass-medium', 'Atrasado'] : e === 'avisado' ? ['', 'bell-ringing', 'Aviso enviado, esperando aparecer no perfil'] : e === 'agendado' || e === 'publicando' ? [pgIgVivo(ig) ? 'vivo' : '', av ? 'bell-simple' : 'clock', av ? 'Aviso no celular' : 'Sai sozinho no Instagram'] : null;
   return s ? `<span class="tig${s[0] ? ' ' + s[0] : ''}" title="${s[2]}">${ic(s[1])}</span>` : ''; };
 const pgTile = (p, st) => {
-  const m = pgMid(p)[0], on = p.id === S.sel ? ' sel' : '', c = st ? ' st' : '', t = pgT(p), ig = PG_IG_PILL[p.ig?.estado], a = `${t.n}, ${pgQuando(p)}: ${pgTit(p)}${ig ? ', ' + ig[1].toLowerCase() : ''}`;
+  const m = pgMid(p)[0], on = p.id === S.sel ? ' sel' : '', c = st ? ' st' : '', t = pgT(p), ig = pgIgPill(p.ig), a = `${t.n}, ${pgQuando(p)}: ${pgTit(p)}${ig ? ', ' + ig[1].toLowerCase() : ''}`;
   return m ? `<button type="button" class="tl${on}${c}" data-a="post" data-v="${esc(p.id)}" aria-label="${esc(a)}">${pgMed(m)}${pgIcf(p)}${pgIgSelo(p)}<span class="dt">${esc(cap(pgDiaTxt(pgData(p))))}</span></button>`
     : `<button type="button" class="tl pz${on}${c}" data-a="post" data-v="${esc(p.id)}" aria-label="${esc(a + ', sem arte')}">${pgIgSelo(p)}${pgPill(['s-atencao', 'Sem arte'])}<small>${esc(cap(pgDiaTxt(pgData(p))))}</small><b>${esc(pgTit(p))}</b><span class="pp">${esc(p.pratoDestaque || t.n)}</span></button>`;
 };
@@ -268,7 +338,7 @@ A.pgDia = ds => { if (ds.slice(0, 7) !== pgM) return pgIrMes(ds.slice(0, 7), ds)
   if (matchMedia('(max-width:980px)').matches) setTimeout(() => { const e = $('.pld'); if (e && e.getBoundingClientRect().top > innerHeight - 140) e.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 80); };
 let pgCq = ''; /* texto da busca de cliente, guardado pra não sumir se a tela redesenhar no meio da digitação */
 A.pgCliF = k => { pgC = k || ''; pgCq = ''; pjScheduleRender(); };
-IN.pgCliQ = v => { pgCq = v; const t = norm(String(v || '').trim()), x = t && pgIdx().l.find(y => norm(y.nome) === t); if (x && x.k !== pgC) A.pgCliF(x.k); };
+IN.pgCliQ = v => { pgCq = v; }; // escolher é na lista com a logo (pgCli*)
 A.pgOf = v => { pgO = v; pgAnim = 'o'; pjScheduleRender(); };
 A.pgCopiaL = id => pgCopiar(posts.find(x => x.id === id)?.legenda, 'Legenda copiada', 'A legenda está em branco');
 
@@ -299,14 +369,24 @@ A.pgDesfaz = () => {
 const PG_IG_FIM = {publicando: 1, publicado: 1, avisado: 1}; // saiu ou está saindo: o formulário não mexe mais
 const pgIgVivo = ig => ig?.estado === 'publicando' || (ig?.estado === 'agendado' && !!ig.tentando); // saindo agora: o sinal pulsa
 const PG_IG_PILL = {agendado: ['s-ok', 'Sai sozinho'], publicando: ['s-ok', 'Saindo agora'], publicado: ['s-ok', 'Saiu no Instagram'], avisado: ['s-ok', 'Aviso enviado'], falhou: ['s-risco', 'Não saiu no Instagram']};
+const PG_ATR_EST = new Set(['agendado', 'publicando', 'avisado']); // esperando sair: passou 5 minutos do horário, está atrasado
+const pgAtras = ig => !!ig && PG_ATR_EST.has(ig.estado) && Date.now() - Number(ig.quando) >= 5 * 60e3;
+const pgIgPill = ig => !ig || !PG_IG_PILL[ig.estado] ? null : pgAtras(ig) ? ['s-risco', 'Atrasado'] : ig.estado === 'publicado' && ig.peloCelular ? ['s-ok', 'Saiu pelo celular']
+  : ig.estado === 'agendado' && (ig.linkStory || ig.aviso) ? ['s-ok', 'Aviso no celular'] : ig.estado === 'agendado' && ig.tentando ? ['s-atencao', 'Tentando de novo'] : PG_IG_PILL[ig.estado];
+/* por que está atrasado: o mesmo motivo do aviso no grupo */
+const pgIgAtraso = ig => ig.estado === 'avisado' ? `era pra postar pelo celular ${pgIgHora(ig.quando)} e ainda não apareceu no perfil${ig.conta ? ' ' + ig.conta : ''}. Se já postou, toque em Já postei.`
+  : ig.estado === 'publicando' ? 'ainda está subindo pro Instagram. Vídeo às vezes demora alguns minutos.'
+  : ig.tentando ? `o Instagram não está aceitando agora. O robô tenta a cada minuto até as ${new Date(+ig.tentando.desde + 3600e3).toTimeString().slice(0, 5)}.`
+  : posts.some(p => p.ig?.estado === 'publicando') ? 'está na fila, atrás de outro post que está subindo pro Instagram.'
+  : `era pra sair ${pgIgHora(ig.quando)} e não saiu. O robô do Instagram pode estar parado. Se tiver pressa, poste pelo celular.`;
 const pgIgMs = (d, h) => new Date(`${d}T${h || '00:00'}:00`).getTime();
 const pgIgHora = ms => { const d = new Date(ms); return pgDiaTxt(pjDateStr(d)) + ' às ' + d.toTimeString().slice(0, 5); };
-const pgIgTxt = ig => ({
+const pgIgTxt = ig => pgAtras(ig) ? 'Atrasado: ' + pgIgAtraso(ig) : ({
   agendado: ig.linkStory || ig.aviso ? `Aviso no celular de ${primeiro(ig.por)} ${pgIgHora(ig.quando)}, com a arte e ${ig.linkStory ? 'o link' : 'a legenda'}, pra postar em ${ig.conta}`
     : ig.tentando ? `Tentando de novo em ${ig.conta}: o Instagram não aceitou no horário. O robô tenta a cada minuto até as ${new Date(+ig.tentando.desde + 3600e3).toTimeString().slice(0, 5)}.` : `Sai sozinho ${pgIgHora(ig.quando)} em ${ig.conta}`,
   publicando: `Saindo agora em ${ig.conta}`,
-  publicado: `Saiu ${ig.publicadoEm ? pgIgHora(tsMs(ig.publicadoEm)) + ' ' : ''}em ${ig.conta}${ig.comoReels ? ', como Reels com a música' : ''}`,
-  avisado: `Aviso enviado. Poste pelo aplicativo do Instagram${ig.linkStory ? ' com o adesivo de link' : ''}.`,
+  publicado: `Saiu ${ig.publicadoEm ? pgIgHora(tsMs(ig.publicadoEm)) + ' ' : ''}em ${ig.conta}${ig.peloCelular ? (ig.manual ? ', pelo celular (marcado aqui)' : ', pelo celular') : ''}${ig.comoReels ? ', como Reels com a música' : ''}`,
+  avisado: `Aviso enviado. Poste pelo aplicativo do Instagram${ig.linkStory ? ' com o adesivo de link' : ''}. Assim que aparecer no perfil, fica marcado como saiu.`,
   falhou: 'Não saiu: ' + (ig.erro || 'o Instagram recusou.')
 })[ig.estado] || '';
 /* o que acontece no horário, conforme o formato, o link, a música e a escolha de Como sai */
@@ -443,7 +523,16 @@ async function pgJpg(file, feed) {
 
 /* no painel do post */
 const pgIgBloco = p => { const ig = p.ig, id = esc(p.id); if (!ig || !PG_IG_PILL[ig.estado]) return '';
-  return `<div class="leg pg-igp"><b>Instagram${pgIgVivo(ig) ? `<i class="dot ${ig.tentando ? 's-atencao' : 's-ok'} vivo"></i>` : ''}</b>${esc(pgIgTxt(ig))}<span class="pg-iga">${/^https:\/\//.test(ig.permalink || '') ? `<a class="pg-lnk" href="${esc(ig.permalink)}" target="_blank" rel="noopener">Ver no Instagram</a>` : ''}${ig.linkStory ? `<button type="button" class="u" data-a="pgIgCopia" data-v="${id}">Copiar link do story</button>` : ''}${ig.estado === 'falhou' ? `<button type="button" class="u" data-a="pgIgDeNovo" data-v="${id}">Tentar de novo</button>` : ''}</span></div>`; };
+  return `<div class="leg pg-igp${pgAtras(ig) ? ' atr' : ''}"><b>Instagram${pgIgVivo(ig) && !pgAtras(ig) ? `<i class="dot ${ig.tentando ? 's-atencao' : 's-ok'} vivo"></i>` : ''}</b>${esc(pgIgTxt(ig))}<span class="pg-iga">${/^https:\/\//.test(ig.permalink || '') ? `<a class="pg-lnk" href="${esc(ig.permalink)}" target="_blank" rel="noopener">Ver no Instagram</a>` : ''}${ig.linkStory ? `<button type="button" class="u" data-a="pgIgCopia" data-v="${id}">Copiar link do story</button>` : ''}${ig.estado === 'falhou' ? `<button type="button" class="u" data-a="pgIgDeNovo" data-v="${id}">Tentar de novo</button>` : ''}${ig.estado === 'avisado' ? `<button type="button" class="u" data-a="pgIgPostei" data-v="${id}">Já postei</button>` : ''}</span></div>`; };
+/* post pelo celular que o robô não achou no perfil: quem postou marca. Só se ainda está esperando (o robô pode ter achado antes) */
+A.pgIgPostei = id => { const r = pjC('posts').doc(id), FV = firebase.firestore.FieldValue;
+  _db.runTransaction(async t => { const ig = (await t.get(r)).data()?.ig || {}; if (ig.estado !== 'avisado') throw new Error('fim');
+    t.update(r, {'ig.estado': 'publicado', 'ig.peloCelular': true, 'ig.manual': true, 'ig.publicadoEm': FV.serverTimestamp()}); })
+    .then(() => toast('Marcado como postado.'), e => e?.message === 'fim' ? toast('Esse post já estava marcado como saiu.') : toast('Não deu pra marcar. Confira a internet e tente outra vez.', 5000, 'error'));
+};
+/* o atraso conta pelo relógio: no minuto em que um post passa dos 5 minutos sem sair, redesenha sem esperar o banco mudar */
+setInterval(() => { if (document.body.dataset.v !== 'postagens' || document.hidden) return; const t = Date.now() - 5 * 60e3;
+  if (posts.some(p => PG_ATR_EST.has(p.ig?.estado) && t - Number(p.ig.quando) >= 0 && t - Number(p.ig.quando) < 60e3)) pjScheduleRender(); }, 60e3);
 A.pgIgCopia = id => pgCopiar(posts.find(x => x.id === id)?.ig?.linkStory, 'Link copiado', 'O story está sem link');
 /* marca pra sair agora lendo o post na hora: se o robô já pegou (saindo ou saiu), não volta pra fila.
    O que já saiu de um story pela metade (ig.midias) fica: o robô continua dali */
@@ -518,7 +607,7 @@ const _pgMeus = new Set(), _pgAvVisto = new Set();
 function pgIgVigia() {
   const eu = meuUid();
   for (const p of posts) {
-    const ig = p.ig, ok = ig?.estado === 'publicado'; if (!ig || !(ok || ig.estado === 'falhou') || !(ig.por === eu || _pgMeus.has(p.id))) continue;
+    const ig = p.ig, ok = ig?.estado === 'publicado'; if (!ig || ig.manual || !(ok || ig.estado === 'falhou') || !(ig.por === eu || _pgMeus.has(p.id))) continue;
     const t = tsMs(ok ? ig.publicadoEm : ig.falhouEm), k = p.id + ig.estado + t; if (!t || Date.now() - t > 6e5 || _pgAvVisto.has(k)) continue;
     _pgAvVisto.add(k); pgIgAviso(p, ok);
   }
@@ -565,10 +654,10 @@ function pgPlanHtml(f) {
 }
 /* só o que vai no post: cliente, formato, arte, legenda, música, quando e Instagram */
 function pgFormHtml(f) {
-  const tp = PG_T[f.tipo] ? f.tipo : 'REELS', nomes = pgIdx().l.map(x => x.nome), ed = f.modo === 'edita', um = ed || f.modo === 'monta';
+  const tp = PG_T[f.tipo] ? f.tipo : 'REELS', ed = f.modo === 'edita', um = ed || f.modo === 'monta';
   return `<form class="fm pg-fm pgm-fm" data-f="pgPost" autocomplete="off" novalidate><div class="pgm-cps">
 ${pgPlanHtml(f)}
-<label><span class="pgm-lb">Cliente<em class="pgm-ig" id="pg-cliig"></em></span><input name="c" list="pg-cli" data-in="pgcel" value="${esc(f.cli)}" placeholder="Busque pelo nome do cliente" required></label><datalist id="pg-cli">${nomes.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+<label><span class="pgm-lb">Cliente<em class="pgm-ig" id="pg-cliig"></em></span><input name="c" data-in="pgcel" data-cli="campo" value="${esc(f.cli)}" placeholder="Busque pelo nome do cliente" required role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off"></label>
 <fieldset class="pg-fs"><legend>Formato</legend><div class="pgm-fmts">${Object.entries(PG_T).map(([k, v]) => `<label class="pgm-fmt"><input type="radio" name="tp" value="${k}" data-ch="pgTipo"${k === tp ? ' checked' : ''}><span>${ic(v.i)}${v.n}</span></label>`).join('')}</div></fieldset>
 <div class="pg-mb"><span class="pg-lb">Arte <em class="pg-h" id="pg-arteh">${esc(PG_T[tp].a)}</em></span><ul class="pg-ml" id="pg-mid">${pgMidHtml(f)}</ul>
 <label class="pg-up" data-pgdrop="arq">${ic('upload-simple')}<b>Envie a arte</b><span>Arraste, cole ou toque pra escolher o arquivo</span><input type="file" id="pg-arq" class="pg-file" accept="image/*,video/*" data-ch="pgArq"${tp === 'CARROSSEL' || tp === 'STORY' ? ' multiple' : ''}></label>
@@ -660,9 +749,8 @@ IN.pgVol = (v, el) => { if (!pgF?.mus) return; pgF.mus[el.dataset.k] = +v; el.st
 /* a prévia da música para quando a janela fecha */
 { const g = document.getElementById('gav'); if (g) new MutationObserver(() => { if (g.hidden) pgSomPara(); }).observe(g, {attributes: true, attributeFilter: ['hidden']}); }
 
-/* Prévia: o post como aparece no Instagram, o perfil com ele no meio dos planejados e dos que já saíram, e a capa do Reels
+/* Prévia (moldura simples, sem barra de cima nem a do aplicativo, que pareciam celular de mentira): o post como aparece no Instagram, o perfil com ele no meio dos planejados e dos que já saíram, e a capa do Reels
    com o pedaço que a grade do perfil mostra (3:4 no meio). Aproximada: o aplicativo muda a cara de vez em quando */
-const PG_TEL_ST = '<div class="tel-st"><b>9:41</b><span><svg viewBox="0 0 18 12" aria-hidden="true"><rect y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12" aria-hidden="true"><path d="M8 2.3c2.3 0 4.4.9 6 2.4l1.3-1.4A10.6 10.6 0 0 0 8 .4 10.6 10.6 0 0 0 .7 3.3L2 4.7a8.7 8.7 0 0 1 6-2.4Zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.3-1.4A6.8 6.8 0 0 0 8 4a6.8 6.8 0 0 0-4.7 1.8l1.3 1.4A5 5 0 0 1 8 5.9Zm0 3.6c-.6 0-1.1.2-1.5.6L8 11.7l1.5-1.6c-.4-.4-.9-.6-1.5-.6Z"/></svg><svg viewBox="0 0 27 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="2"/><path d="M24 4v4c.8-.3 1.4-1.1 1.4-2S24.8 4.3 24 4Z" opacity=".45"/></svg></span></div><i class="tel-ilha"></i>';
 /* foto, nome e números do perfil, lidos uma vez por conta; {} quando a Meta não respondeu */
 const _pgPerfil = new Map();
 function pgPerfil(a) {
@@ -684,13 +772,12 @@ function pgTelHtml(tp) {
   const fm = $('#gav .pg-fm'), v = n => (fm?.elements[n]?.value || '').trim(), ms = pgF.imgs.filter(u => typeof u === 'string');
   const nome = v('c'), c = nome ? clientes().find(k => norm(nomeCli(k)) === norm(nome)) : null, nm = c ? nomeCli(c) : nome || 'Cliente';
   const a = pgCelConta(), pf = pgPerfil(a), us = a ? a.igUsername : nm, lg = v('lg'), mu = v('mu'), u = ms[0];
-  const av = s => pf?.foto ? `<img class="av" src="${esc(pf.foto)}" alt="" style="width:${s}px;height:${s}px">` : c ? avC(c, s) : `<span class="pa" style="--pc:${PAL[0]};--s:${s}px">${esc(nm.charAt(0).toUpperCase())}</span>`;
+  const av = s => pf?.foto ? `<img class="av" src="${esc(pf.foto)}" alt="" style="width:${s}px;height:${s}px">` : c ? avC(c, s) : `<span class="pa" style="--pc:#48484a;--s:${s}px">${esc(nm.charAt(0).toUpperCase())}</span>`;
   const med = (x, toca) => pgVideo(x) ? `<video src="${esc(x)}#t=0.1" muted playsinline loop preload="metadata"${toca && !calmo() ? ' autoplay' : ''}></video>` : `<img src="${esc(x)}" alt="">`;
   const md = (x = u, toca = 1) => x ? `<div class="tel-md">${med(x, toca)}</div>` : `<div class="tel-md tel-vz">${ic(PG_T[tp].i)}<b>A arte aparece aqui</b><small>${esc(PG_T[tp].a)}</small></div>`;
-  const nav = `<nav class="tel-nav">${ic('house')}${ic('film-reel')}${ic('paper-plane-tilt')}${ic('magnifying-glass')}${av(24)}</nav>`;
   if (pgPv === 'capa') {
     const cp = pgF.igCapa || u;
-    return `<div class="tel tel-cp">${PG_TEL_ST}<div class="tel-cpv">${cp ? md(cp, 0) : `<div class="tel-md tel-vz">${ic('image')}<b>Sem capa e sem vídeo</b><small>Escolha a capa aqui embaixo</small></div>`}<span class="tel-cpj"><em>No perfil aparece só este pedaço</em></span></div></div>`;
+    return `<div class="tel tel-cp"><div class="tel-cpv">${cp ? md(cp, 0) : `<div class="tel-md tel-vz">${ic('image')}<b>Sem capa e sem vídeo</b><small>Escolha a capa aqui embaixo</small></div>`}<span class="tel-cpj"><em>No perfil aparece só este pedaço</em></span></div></div>`;
   }
   if (pgPv === 'perfil') {
     const d = v('d'), eu = (d || '9999-12-31') + (v('h') || '99:99'), k = p => pgData(p) + (p.horario || '99:99'), hj = hojeStr(), x = pgIdx().porN.get(norm(nome));
@@ -701,12 +788,12 @@ function pgTelHtml(tp) {
     let re = []; if (a) { const r = _pgReal.get(a.igId); if (!r || (!r.busy && Date.now() - r.t > 6e5)) pgRealBusca(a.igId); re = r?.l || []; }
     const tRe = m => { const z = m.media_type === 'VIDEO' ? m.thumbnail_url : m.media_url || m.thumbnail_url; return /^https:\/\//.test(z || '') ? `<span class="tel-t"><img src="${esc(z)}" alt="" loading="lazy">${m.media_product_type === 'REELS' ? `<i class="tel-tb">${ic('film-reel')}</i>` : m.media_type === 'CAROUSEL_ALBUM' ? `<i class="tel-tb">${ic('images')}</i>` : ''}</span>` : ''; };
     const gr = [...pl.filter(p => k(p) > eu).map(tPl), tEu, ...pl.filter(p => k(p) <= eu).map(tPl), ...re.map(tRe)].filter(Boolean).slice(0, 15).join('');
-    return `<div class="tel cl">${PG_TEL_ST}<p class="tel-pfh">${ic('caret-left')}<b>${esc(us)}</b>${ic('dots-three')}</p><div class="tel-pfc"><div class="tel-pfi">${av(72)}<p class="tel-pfn">${pf && typeof pf.seg === 'number' ? `<span><b>${pgNum(pf.qt)}</b>posts</span><span><b>${pgNum(pf.seg)}</b>seguidores</span><span><b>${pgNum(pf.seguindo)}</b>seguindo</span>` : ''}</p></div><p class="tel-pfnm">${esc(pf?.nome || a?.pageName || nm)}</p><p class="tel-pfb"><span class="az">Seguir</span><span>Mensagem</span></p><p class="tel-pft"><span class="on">${ic('squares-four')}</span><span>${ic('film-reel')}</span><span>${ic('user')}</span></p><div class="tel-gr">${gr}</div></div>${nav}</div>`;
+    return `<div class="tel cl"><p class="tel-pfh"><b>${esc(us)}</b>${ic('dots-three')}</p><div class="tel-pfc"><div class="tel-pfi">${av(72)}<p class="tel-pfn">${pf && typeof pf.seg === 'number' ? `<span><b>${pgNum(pf.qt)}</b>posts</span><span><b>${pgNum(pf.seg)}</b>seguidores</span><span><b>${pgNum(pf.seguindo)}</b>seguindo</span>` : ''}</p></div><p class="tel-pfnm">${esc(pf?.nome || a?.pageName || nm)}</p><p class="tel-pfb"><span class="az">Seguir</span><span>Mensagem</span></p><p class="tel-pft"><span class="on">${ic('squares-four')}</span><span>${ic('film-reel')}</span><span>${ic('user')}</span></p><div class="tel-gr">${gr}</div></div></div>`;
   }
-  if (tp === 'REELS') return `<div class="tel rl">${md()}${PG_TEL_ST}<p class="tel-rt">Reels${ic('caret-down')}</p><div class="tel-rl">${ic('heart')}${ic('chat-circle')}${ic('paper-plane-tilt')}${ic('dots-three')}<span class="tel-disco">${av(22)}</span></div><div class="tel-rp"><p class="tel-quem">${av(30)}<b>${esc(us)}</b><span class="tel-seg">Seguir</span></p><p class="tel-leg">${esc(lg || 'A legenda aparece aqui')}</p><p class="tel-som">${ic('music-notes')}<span>${esc(mu || us + ' · Áudio original')}</span></p></div>${nav}</div>`;
-  if (tp === 'STORY') return `<div class="tel">${md()}${PG_TEL_ST}<div class="tel-sb">${'<span></span>'.repeat(Math.min(Math.max(ms.length, 1), 10))}</div><p class="tel-sq">${av(30)}<b>${esc(us)}</b><small>agora</small>${ic('dots-three')}${ic('x')}</p>${lg ? `<p class="tel-ch">${esc(lg)}</p>` : ''}<p class="tel-sm"><span>Enviar mensagem</span>${ic('heart')}${ic('paper-plane-tilt')}</p></div>`;
+  if (tp === 'REELS') return `<div class="tel rl">${md()}<div class="tel-rl">${ic('heart')}${ic('chat-circle')}${ic('paper-plane-tilt')}${ic('dots-three')}<span class="tel-disco">${av(22)}</span></div><div class="tel-rp"><p class="tel-quem">${av(30)}<b>${esc(us)}</b><span class="tel-seg">Seguir</span></p><p class="tel-leg">${esc(lg || 'A legenda aparece aqui')}</p><p class="tel-som">${ic('music-notes')}<span>${esc(mu || us + ' · Áudio original')}</span></p></div></div>`;
+  if (tp === 'STORY') return `<div class="tel">${md()}<div class="tel-sb">${'<span></span>'.repeat(Math.min(Math.max(ms.length, 1), 10))}</div><p class="tel-sq">${av(30)}<b>${esc(us)}</b><small>agora</small>${ic('dots-three')}${ic('x')}</p>${lg ? `<p class="tel-ch">${esc(lg)}</p>` : ''}<p class="tel-sm"><span>Enviar mensagem</span>${ic('heart')}${ic('paper-plane-tilt')}</p></div>`;
   const car = tp === 'CARROSSEL';
-  return `<div class="tel cl">${PG_TEL_ST}<p class="tel-fh">${ic('caret-left')}<span><small>${esc(us)}</small><b>Publicações</b></span></p><div class="tel-fc"><p class="tel-ph">${av(32)}<span><b>${esc(us)}</b>${mu ? `<small>${ic('music-notes')}${esc(mu)}</small>` : ''}</span>${ic('dots-three')}</p><div class="tel-fm">${md()}${car && ms.length > 1 ? `<span class="tel-n">1/${ms.length}</span>` : ''}</div><p class="tel-ac">${ic('heart')}${ic('chat-circle')}${ic('paper-plane-tilt')}<span class="tel-pt">${car ? '<i></i>'.repeat(Math.min(Math.max(ms.length, 2), 10)) : ''}</span>${ic('bookmark-simple')}</p><p class="tel-cap"><b>${esc(us)}</b> ${esc(lg || 'A legenda aparece aqui')}</p></div>${nav}</div>`;
+  return `<div class="tel cl"><div class="tel-fc"><p class="tel-ph">${av(32)}<span><b>${esc(us)}</b>${mu ? `<small>${ic('music-notes')}${esc(mu)}</small>` : ''}</span>${ic('dots-three')}</p><div class="tel-fm">${md()}${car && ms.length > 1 ? `<span class="tel-n">1/${ms.length}</span>` : ''}</div><p class="tel-ac">${ic('heart')}${ic('chat-circle')}${ic('paper-plane-tilt')}<span class="tel-pt">${car ? '<i></i>'.repeat(Math.min(Math.max(ms.length, 2), 10)) : ''}</span>${ic('bookmark-simple')}</p><p class="tel-cap"><b>${esc(us)}</b> ${esc(lg || 'A legenda aparece aqui')}</p></div></div>`;
 }
 /* troca o conteúdo sem reiniciar o vídeo que já está tocando; na aba Capa, imagem solta em cima do celular vira a capa */
 const pgCelRef = () => {
@@ -777,7 +864,7 @@ function plAbre(f) {
   abre(`<div class="pgm pgm-pl" data-t="${tp}"><section class="pgm-palco" aria-label="O que costuma entrar no objetivo"><div class="pgui" id="pl-guia" aria-live="polite">${plGuiaHtml(f.obj, tp)}</div></section>
 <div class="pgm-dir"><header class="pgm-h"><div><h3>${f.orig ? 'Editar planejamento' : 'Planejar post'}</h3></div><button type="button" class="ib" data-a="fecha" aria-label="Fechar">${ic('x')}</button></header>
 <form class="fm pg-fm pgm-fm" data-f="plPost" autocomplete="off" novalidate><div class="pgm-cps">
-<div class="two"><label>Cliente<input name="c" list="pg-cli" value="${esc(f.cli)}" placeholder="Busque pelo nome do cliente" required${dis}></label><label>Dia<input type="date" name="d" value="${esc(f.data)}" required${dis}></label></div><datalist id="pg-cli">${pgIdx().l.map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>
+<div class="two"><label>Cliente<input name="c" data-cli="campo" value="${esc(f.cli)}" placeholder="Busque pelo nome do cliente" required{dis} role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off"></label><label>Dia<input type="date" name="d" value="${esc(f.data)}" required${dis}></label></div>
 <fieldset class="pg-fs"${dis}><legend>Formato</legend><div class="pgm-fmts">${Object.entries(PG_T).map(([k, v]) => `<label class="pgm-fmt"><input type="radio" name="tp" value="${k}" data-ch="plTipo"${k === tp ? ' checked' : ''}><span>${ic(v.i)}${v.n}</span></label>`).join('')}</div></fieldset>
 ${tr ? '<p class="pg-h">Esse post já está no Instagram: cliente, dia e formato mudam na postagem.</p>' : ''}
 <fieldset class="pg-fs"><legend>Objetivo</legend><div class="pgm-fmts plobs">${Object.entries(PG_OBJ).map(([k, v]) => `<label class="pgm-fmt"><input type="radio" name="ob" value="${k}" data-ch="plObj"${k === f.obj ? ' checked' : ''}><span><b>${k}</b><small>${esc(v.f)}</small></span></label>`).join('')}</div><p class="pg-h plobh" id="pl-obh">${esc(PG_OBJ[f.obj]?.h || '')}</p></fieldset>
