@@ -75,8 +75,11 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cmj-css">
 [data-view="comercial"] .ld{gap:4px;padding:10px 12px}
 [data-view="comercial"] .ld .r1 .cmk-ic{flex:none;display:flex;margin:-6px -8px -6px 0}[data-view="comercial"] .ld .r1 .cmk-ic .wa{margin:0}
 [data-view="comercial"] .ld .cmk-ig{color:var(--ink)}[data-view="comercial"] .ld .cmk-ig:hover{background:var(--s2,#ebebef)}
-[data-view="comercial"] .ld .r2{display:flex;align-items:center;gap:8px;min-width:0;font-size:13.5px}
-.ld .r2 .cmk-o{flex:1;min-width:0;display:flex;gap:6px;color:var(--g1)}.ld .r2 .cmk-o>*{min-width:0}
+/* a data desce pra linha de baixo quando não cabe junto da cidade, pra cidade aparecer inteira; o vermelho do atrasado clareia no escuro */
+[data-view="comercial"] .ld .r2{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0;font-size:13.5px}
+.ld .r2 .cmk-o{flex:1 1 auto;min-width:0;display:flex;gap:6px;color:var(--g1)}
+.ld .r2 .cmk-o>*{min-width:0}
+:root[data-tema="escuro"] [data-view="comercial"] .qd.ruim{color:#ff6b6b}
 .ld .r2 .cmk-o .ell{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ld .r2 .cmk-o>[aria-hidden]{flex:none}
 .cm-fl{order:9;flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.cm-fl:empty{display:none}.cm-fl .slc{max-width:240px}
 @media (max-width:760px){[data-view="comercial"] .kc{flex:0 0 86vw;height:calc(100dvh - 120px)}.cm-fl .slc{flex:1 1 140px;max-width:none}}
@@ -501,7 +504,8 @@ function cmJAtu(cs = []) {
   const a = document.activeElement, box = a?.closest?.('#cmj-etp, #cmj-ret'), v = box ? a.dataset.v : '';
   $('#cmj-etp').innerHTML = cmJEtp(l); $('#cmj-ret').innerHTML = cmJRet(l);
   const mp = $('#cm-mp'); if (mp) mp.hidden = cmEtapa(l) !== 'perdido';
-  const f = $('#cm-fm'); if (f) cs.forEach(c => { const i = f.elements[c], k = CM_KC[c]; if (i && k && k !== 'b') i.value = CM_K[k][0](l[c]); });
+  /* o setCustomValidity('') faz o Safari reavaliar o campo: data e hora esvaziada por código ficava "inválida" e o Salvar parava calado */
+  const f = $('#cm-fm'); if (f) cs.forEach(c => { const i = f.elements[c], k = CM_KC[c]; if (i && k && k !== 'b') { i.value = CM_K[k][0](l[c]); i.setCustomValidity(''); } });
   if (box && v) box.querySelector(`[data-v="${v}"]`)?.focus({preventScroll: true});
 }
 function cmFicha(l) {
@@ -546,7 +550,7 @@ SUB.cmnovo = async fd => {
     qualificado: false, tem_ifood: false, tem_delivery_proprio: false, tem_fidelidade: false, ja_tem_crm: false}, null);
   const {data, error} = await cmRes(CM.sb.from('crm_deals').insert(p).select().single());
   if (error || !data) return toast('Não deu para salvar. Confira os campos e tente de novo.', 3500, 'error');
-  CM.leads.unshift(data); cmSegVai(cmSeg(data)); Object.assign(CM, {met: '', etp: '', q: '', k: ''});
+  CM.leads.unshift(data); cmSegVai(cmSeg(data)); Object.assign(CM, {met: '', etp: '', q: '', fuf: '', fcid: '', ff: [], k: ''}); /* filtro ligado esconderia o lead novo (ele nasce sem estado) */
   fecha(); pjScheduleRender(); toast('Lead criado.');
 };
 /* a partir do Pré-análise: abre o Comercial com o lead novo preenchido. Não grava nada. */

@@ -350,7 +350,7 @@ document.addEventListener('click', e => {
   if (el.closest('.pop') && !el.closest('.tm-pop') && el.dataset.a !== 'pop') fechaPops(); // a lista de responsáveis fica aberta pra marcar vários
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if ($('#conf').open || $('#luz').open) return; if ([...document.querySelectorAll('.pop')].some(p => !p.hidden)) { fechaPops(); return; } if (!$('#gav').hidden) fechaMao(); return; }
+  if (e.key === 'Escape') { if ($('#conf').open || $('#luz').open) return; if ([...document.querySelectorAll('.pop')].some(p => !p.hidden)) { fechaPops(); return; } if (!$('#gav').hidden) { e.preventDefault(); fechaMao(); } return; } // sem o preventDefault, o mesmo Esc fecha na hora o "Fechar sem salvar?" que o fechaMao abre
   if (e.key === 'Enter' && e.target.matches?.('[data-in="busca"]')) { $('#br .pi')?.click(); return; }
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.id === 'pjCommentInput') { e.preventDefault(); A.tcom(); return; }
   const el = e.target.closest?.('[data-a][tabindex]');
