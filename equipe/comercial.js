@@ -41,7 +41,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cmj-css">
 .cmj-sec .ckx{height:42px;padding:0 14px;border:1px solid var(--ln);border-radius:12px;cursor:pointer;transition:border-color .15s}
 .cmj-sec .ckx:has(input:checked){border-color:var(--ink)}
 .cmj-sec textarea[name="ultima_visita_impressao"]{min-height:120px}
-.cmj-f{flex:none;display:flex;justify-content:flex-end;gap:8px;padding:14px 28px;border-top:1px solid var(--ln2);background:var(--card)}.cmj-f .bt{height:44px;min-width:130px}
+.cmj-f{flex:none;display:flex;justify-content:flex-end;gap:8px;padding:14px 28px;border-top:1px solid var(--ln2);background:var(--card)}.cmj-f .bt{height:44px;min-width:130px}.cmj-f .cmj-x{margin-right:auto;min-width:0;color:var(--ri)}
 .cmj-dir{display:grid;gap:12px;min-width:0}
 .cm-fora{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .fm.cmj-rf{margin-top:0;gap:14px}
@@ -66,7 +66,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cmj-css">
 .cmj-hl b{font-size:14px;font-weight:600}.cmj-hl time{font-size:12.5px;color:var(--g1);white-space:nowrap}
 .cmj-hl p{grid-column:2/4;margin:0;font-size:13.5px;line-height:1.45;color:var(--g1);white-space:pre-wrap;overflow-wrap:anywhere}
 @media (max-width:760px){.gav.cmmod{top:0;bottom:0;width:100vw;border-radius:0}.cmj-h{padding:max(14px,env(safe-area-inset-top)) 18px 0}.gav .cmj-t h3{font-size:24px}
-.cmj-b{grid-template-columns:minmax(0,1fr);padding:16px 18px 20px}.cmj-res{position:static}.cmj-f{padding:12px 18px max(12px,env(safe-area-inset-bottom))}.cmj-f .bt{flex:1;min-width:0}
+.cmj-b{grid-template-columns:minmax(0,1fr);padding:16px 18px 20px}.cmj-res{position:static}.cmj-f{padding:12px 18px max(12px,env(safe-area-inset-bottom))}.cmj-f .bt{flex:1;min-width:0}.cmj-f .cmj-x{flex:none;width:44px;padding:0}.cmj-x span{display:none}
 .fm .cmj-rp label{width:100%}.cmj-rp .bt{flex:1}
 .cmj-dir{display:contents}.cmj-dir>section{order:-1}}
 /* quadro: as 5 etapas abertas dividem a largura da tela (Follow-up à vista), coluna da altura da tela, cartão de 2 linhas */
@@ -330,14 +330,19 @@ async function cmIni() {
 }
 /* lê todos os leads. Devolve true se deu certo. Na atualização, falhar não derruba a tela, só avisa. */
 async function cmCarrega(ref) {
-  const g = CM.g, {data, error} = await cmRes(CM.sb.from('crm_deals').select('*').order('created_at', {ascending: false}));
-  if (g !== CM.g) return false;
-  if (error) {
-    if (!ref || error.code === 'PGRST301' || /jwt/i.test(error.message || '')) CM.st = 'erro';
-    else toast('Não deu para atualizar. Tente de novo.', 3500, 'error');
-    return false;
+  const g = CM.g, todos = [];
+  for (;;) { // o banco entrega no máximo 1.000 por pedido: pede em páginas até vir vazia (o id desempata os criados no mesmo envio)
+    const {data, error} = await cmRes(CM.sb.from('crm_deals').select('*').order('created_at', {ascending: false}).order('id').range(todos.length, todos.length + 999));
+    if (g !== CM.g) return false;
+    if (error) {
+      if (!ref || error.code === 'PGRST301' || /jwt/i.test(error.message || '')) CM.st = 'erro';
+      else toast('Não deu para atualizar. Tente de novo.', 3500, 'error');
+      return false;
+    }
+    if (!data?.length) break;
+    todos.push(...data);
   }
-  CM.leads = data || []; CM.st = 'ok'; return true;
+  CM.leads = todos; CM.st = 'ok'; return true;
 }
 /* saiu do app: some com os leads da memória e encerra a sessão do banco que o login do app abriu */
 function cmSair() {
@@ -520,7 +525,7 @@ function cmFicha(l) {
 <div class="cmj-b"><aside class="cmj-res" aria-label="Resumo do lead"><div class="cmj-c">${cmJDono(l)}</div><div class="cmj-c" id="cmj-ret">${cmJRet(l)}</div><div class="cmj-c">${cmJCont(l)}</div><div class="cmj-c">${cmJNeg(l)}</div><div class="cmj-c">${cmJOnde(l)}</div></aside>
 <div class="cmj-dir"><section class="cmj-sec" aria-labelledby="cmj-rt"><div class="stl" id="cmj-rt">Registrar contato</div>${cmJReg()}<div class="cmj-hist" id="cmj-hist">${cmJHl()}</div></section>
 <form class="fm cmj-fm" id="cm-fm" data-f="cmficha">${secs}</form></div></div>
-<div class="cmj-f"><button class="bt sec" data-a="fecha">Fechar</button><button class="bt pri" type="submit" form="cm-fm">Salvar</button></div>`, true, 'cmmod');
+<div class="cmj-f"><button type="button" class="bt sec cmj-x" data-a="cmExclui" aria-label="Excluir lead">${ic('trash')}<span>Excluir</span></button><button class="bt sec" data-a="fecha">Fechar</button><button class="bt pri" type="submit" form="cm-fm">Salvar</button></div>`, true, 'cmmod');
   $('#gav').sujo = () => { const f = $('#cm-fm'), x = cmLead(CM.ab); return !!(f && x && Object.keys(cmDif(new FormData(f), x)).length) || !!$('#cmj-reg')?.elements.nota.value.trim(); };
   cmJSug(); cmJHist(l.id);
 }
@@ -534,6 +539,16 @@ SUB.cmficha = async fd => {
   if (error || !data) return toast('Não deu para salvar. Confira os campos e tente de novo.', 3500, 'error');
   CM.leads = CM.leads.map(x => String(x.id) === String(data.id) ? data : x);
   CM.ab = null; fecha(); cmAtu(); toast('Lead salvo.');
+};
+/* excluir: some do CRM de vez, com o histórico (o banco apaga as anotações junto). O select confere que apagou mesmo:
+   sem permissão o banco não dá erro, só não apaga */
+A.cmExclui = async () => {
+  const l = cmLead(CM.ab); if (!l) return;
+  if (!await pjConfirmDanger({title: 'Excluir lead?', message: `${l.name || 'Esse lead'} sai do CRM de vez, junto com o histórico de contatos. Não dá para desfazer.`, cancelLabel: 'Cancelar', confirmLabel: 'Excluir'})) return;
+  const {data, error} = await cmRes(CM.sb.from('crm_deals').delete().eq('id', l.id).select('id'));
+  if (error || !data?.length) return toast('Não deu para excluir. Tente de novo.', 3500, 'error');
+  CM.leads = CM.leads.filter(x => String(x.id) !== String(l.id));
+  CM.ab = null; fecha(); cmAtu(); toast('Lead excluído.');
 };
 /* lead novo: entra em Novo lead. pre vem do Pré-análise do Google (nome e cidade). */
 function cmNovo(pre) {

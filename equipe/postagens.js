@@ -111,6 +111,11 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); pgCliFecha(); }
   else if (e.key === 'Tab') pgCliFecha();
 }, true);
+/* Esc com a lista de músicas aberta fecha só ela, como a de clientes (sem isso o Esc da janela perguntava se fecha tudo) */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !$('#pg-mp') || $('#conf').open || $('#luz').open) return;
+  e.preventDefault(); e.stopImmediatePropagation(); A.pgMusAbre(); $('#gav [data-a="pgMusAbre"]')?.focus();
+}, true);
 /* o toque na lista não tira o foco do campo; fora dela, fecha */
 document.addEventListener('mousedown', e => { if (e.target.closest?.('#pg-clsug')) e.preventDefault(); });
 document.addEventListener('click', e => {
