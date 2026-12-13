@@ -43,6 +43,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cmj-css">
 .cmj-sec textarea[name="ultima_visita_impressao"]{min-height:120px}
 .cmj-f{flex:none;display:flex;justify-content:flex-end;gap:8px;padding:14px 28px;border-top:1px solid var(--ln2);background:var(--card)}.cmj-f .bt{height:44px;min-width:130px}
 .cmj-dir{display:grid;gap:12px;min-width:0}
+.cm-fora{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .fm.cmj-rf{margin-top:0;gap:14px}
 .cmj-g{border:0;margin:0;padding:0;min-width:0}.cmj-g legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
 .cmj-op{display:flex;flex-wrap:wrap;gap:6px}
@@ -156,11 +157,11 @@ const cmTempos = (p, ant) => { const agora = new Date().toISOString();
   p.ganho_em = p.stage === 'fechado_win' ? ant?.ganho_em || agora : null; p.perdido_em = p.stage === 'perdido' ? ant?.perdido_em || agora : null; return p; };
 
 /* o que aparece: segmento, depois métrica, etapa (só na lista), busca. Fechados e perdidos ficam de fora, menos se pedidos. */
-const cmBase = () => CM.leads.filter(l => cmSeg(l) === CM.seg);
+const cmBase = (seg = CM.seg) => CM.leads.filter(l => cmSeg(l) === seg);
 const cmFechOk = l => CM.fech || CM.met === 'fechados' || (CM.cv === 'lista' && CM.etp) || cmAberto(l);
-function cmVis(tudo) {
+function cmVis(tudo, seg) {
   const q = norm(CM.q.trim());
-  return cmBase().filter(l => (!CM.met || CM_MP[CM.met](l)) && (CM.cv !== 'lista' || !CM.etp || cmEtapa(l) === CM.etp)
+  return cmBase(seg).filter(l => (!CM.met || CM_MP[CM.met](l)) && (CM.cv !== 'lista' || !CM.etp || cmEtapa(l) === CM.etp)
     && (tudo || cmFechOk(l))
     && (!q || norm([l.name, cmHandle(l.instagram_url), l.whatsapp, cmCidade(l), l.socio_nome].join(' ')).includes(q)));
 }
@@ -227,7 +228,10 @@ function cmPreenche() {
   const tt = $('#cm-tt'); if (tt) tt.innerHTML = {site: 'Leads do <em>site</em>', prosp: 'Prospecção <em>ativa</em>', outros: 'Indicação e <em>outros</em>'}[CM.seg] || 'Comercial';
   let corpo, n = vl.length === tot ? nn(tot, 'lead', 'leads') : `${vl.length} de ${nn(tot, 'lead', 'leads')}`;
   if (!tot) corpo = CM.seg === 'site' ? cmVazio('Nenhum lead do site ainda', 'Quem preencher o formulário do site aparece aqui sozinho.') : cmVazio('Nenhum lead aqui ainda', 'Cadastre o primeiro no botão Novo lead.');
-  else if (!vl.length) corpo = cmVazio('Nada encontrado', 'Ajuste a busca ou limpe os filtros para ver todos.');
+  else if (!vl.length) { /* a busca não achou neste grupo: aponta os outros grupos onde ela acha, com botão pra trocar */
+    const fora = CM.q.trim() ? CM_SEGS.filter(([k]) => k !== CM.seg).map(([k, nome]) => [k, nome, cmVis(false, k).length]).filter(x => x[2]) : [];
+    corpo = fora.length ? cmVazio('Nada encontrado neste grupo', `A busca achou em outro grupo:<span class="cm-fora">${fora.map(([k, nome, q]) => `<button class="chip" data-a="cmseg" data-v="${k}">Ver em ${nome}<span class="q">${q}</span></button>`).join('')}</span>`)
+      : cmVazio('Nada encontrado', 'Ajuste a busca ou limpe os filtros para ver todos.'); }
   else if (CM.cv === 'kanban') corpo = cmKanban(vl);
   else if (CM.cv === 'lista') corpo = cmLista(vl);
   else [corpo, n] = cmFollow(vl);
@@ -504,7 +508,7 @@ function cmNovo(pre) {
   abre(`${gh(ic('briefcase'), 'Comercial')}<h3>Novo lead</h3><p class="meta">Entra em Novo lead. Lead do site chega sozinho.</p>
 <form class="fm" data-f="cmnovo"><label>Nome do restaurante<input name="n" required maxlength="200" autocomplete="off" value="${esc(pre.n || '')}"></label>
 <div class="two"><label>Instagram<input name="ig" placeholder="@ ou link" autocomplete="off"></label><label>Cidade<input name="cid" value="${esc(pre.cid || 'Fortaleza')}"></label></div>
-<div class="two"><label>Origem<select name="o">${opts(CM_ORIG.filter(o => o[0] !== 'lead_formulario'), 'prospeccao_ativa')}</select></label><label>Quem cuida<select name="r">${opts(CM_RESP, 'david')}</select></label></div>
+<div class="two"><label>Origem<select name="o">${opts(CM_ORIG.filter(o => o[0] !== 'lead_formulario'), CM.seg === 'outros' ? 'indicacao' : 'prospeccao_ativa')}</select></label><label>Quem cuida<select name="r">${opts(CM_RESP, 'david')}</select></label></div>
 <button class="bt pri w" type="submit">Criar lead</button></form>`);
 }
 SUB.cmnovo = async fd => {
@@ -528,7 +532,7 @@ A.cmcsv = () => {
       cmMoney(l.valor_proposta_cents), l.probabilidade != null ? l.probabilidade + '%' : '', cmD('d', l.previsao_fechamento), cmD('dh', l.proximo_followup_at), l.qualificado ? 'Sim' : 'Não', l.faturamento || '', cmD('dh', l.created_at)]; }));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + linhas.map(r => r.map(cmCel).join(',')).join('\r\n')], {type: 'text/csv;charset=utf-8'}));
-  a.download = `fogoelucro-comercial-${new Date().toLocaleDateString('en-CA', CM_TZ)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  a.download = `fogoelucro-comercial-${{site: 'site', prosp: 'prospeccao-ativa', outros: 'indicacao-e-outros'}[CM.seg]}-${new Date().toLocaleDateString('en-CA', CM_TZ)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   toast(nn(ls.length, 'lead exportado', 'leads exportados') + '.');
 };
 
