@@ -42,9 +42,33 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cmj-css">
 .cmj-sec .ckx:has(input:checked){border-color:var(--ink)}
 .cmj-sec textarea[name="ultima_visita_impressao"]{min-height:120px}
 .cmj-f{flex:none;display:flex;justify-content:flex-end;gap:8px;padding:14px 28px;border-top:1px solid var(--ln2);background:var(--card)}.cmj-f .bt{height:44px;min-width:130px}
+.cmj-dir{display:grid;gap:12px;min-width:0}
+.fm.cmj-rf{margin-top:0;gap:14px}
+.cmj-g{border:0;margin:0;padding:0;min-width:0}.cmj-g legend{padding:0;margin-bottom:8px;font-size:13px;font-weight:600}
+.cmj-op{display:flex;flex-wrap:wrap;gap:6px}
+.fm .cmj-op label{position:relative;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border:1px solid var(--ln);border-radius:999px;background:var(--card);font-size:13.5px;font-weight:600;color:var(--g1);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.fm .cmj-op label:hover{border-color:var(--ink);color:var(--ink)}
+.fm .cmj-op input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.fm .cmj-op label:has(:checked){background:var(--ink);border-color:var(--ink);color:var(--inv,#fff)}
+.fm .cmj-op label:has(:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.cmj-op .d{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.fm .cmj-op.cor label:has(:checked){background:var(--c);border-color:var(--c);color:#fff}.cmj-op.cor label:has(:checked) .d{background:#fff}
+.fm.cmj-rf textarea{min-height:72px}
+.cmj-rp{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px 16px}.fm .cmj-rp label{width:230px}
+.cmj-dica{flex:1;min-width:180px;margin:0 0 11px;font-size:13.5px;line-height:1.4;color:var(--g1)}
+.cmj-rp .bt{height:42px}
+.cmj-hist{margin-top:18px;padding-top:14px;border-top:1px solid var(--ln2)}
+.cmj-hist h4{display:flex;align-items:center;gap:6px;margin:0 0 4px;font-size:13px;font-weight:600;color:var(--g1)}.cmj-hist h4 i{font-size:15px}
+.cmj-hl{list-style:none;margin:0;padding:0}
+.cmj-hl li{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--ln2)}.cmj-hl li:last-child{border-bottom:0;padding-bottom:0}
+.cmj-hl .d{width:8px;height:8px;border-radius:50%;background:var(--c,var(--g1))}
+.cmj-hl b{font-size:14px;font-weight:600}.cmj-hl time{font-size:12.5px;color:var(--g1);white-space:nowrap}
+.cmj-hl p{grid-column:2/4;margin:0;font-size:13.5px;line-height:1.45;color:var(--g1);white-space:pre-wrap;overflow-wrap:anywhere}
 @media (max-width:760px){.gav.cmmod{top:0;bottom:0;width:100vw;border-radius:0}.cmj-h{padding:max(14px,env(safe-area-inset-top)) 18px 0}.gav .cmj-t h3{font-size:24px}
-.cmj-b{grid-template-columns:minmax(0,1fr);padding:16px 18px 20px}.cmj-res{position:static}.cmj-f{padding:12px 18px max(12px,env(safe-area-inset-bottom))}.cmj-f .bt{flex:1;min-width:0}}
-@media (prefers-reduced-motion:reduce){.gav.cmmod,.gav.cmmod.sai{animation:none}.cmj-etp button,.cmj-sec>summary::after{transition:none}}
+.cmj-b{grid-template-columns:minmax(0,1fr);padding:16px 18px 20px}.cmj-res{position:static}.cmj-f{padding:12px 18px max(12px,env(safe-area-inset-bottom))}.cmj-f .bt{flex:1;min-width:0}
+.fm .cmj-rp label{width:100%}.cmj-rp .bt{flex:1}
+.cmj-dir{display:contents}.cmj-dir>section{order:-1}}
+@media (prefers-reduced-motion:reduce){.gav.cmmod,.gav.cmmod.sai{animation:none}.cmj-etp button,.cmj-sec>summary::after,.fm .cmj-op label{transition:none}}
 </style>`);
 /* cores iguais às da Tarefas: abertas na ordem do COR_ORD (tarefas.js), ganho e perdido como os grupos fechados */
 const CM_ETP = [['novo_lead', 'Novo lead', '#374151', 'user-plus'], ['contato_feito', 'Contato feito', '#2F62EE', 'chat-circle-text'], ['reuniao_marcada', 'Reunião marcada', '#0E7490', 'calendar-check'], ['negociacao', 'Negociação', '#A0660A', 'handshake'], ['follow_up', 'Follow-up', '#C8401F', 'arrows-clockwise'], ['fechado_win', 'Fechado', '#15803d', 'trophy'], ['perdido', 'Perdido', '#C9353A', 'x-circle']];
@@ -58,7 +82,7 @@ const CM_F = {dm: CM_DT({day: '2-digit', month: '2-digit'}), hm: CM_DT({hour: '2
   d: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric'}), dh: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})};
 const CM_R0 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0}), CM_R2 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
 /* st: ini (ainda não abriu) | carr | erro | ok. k: o estado que já está pintado. em: o motivo quando o login não tem acesso. g: muda no logout, pra uma carga atrasada não repovoar a tela. */
-const CM = {st: 'ini', area: 'leads', leads: [], seg: 'todos', met: '', etp: '', resp: '', q: '', cv: 'kanban', fech: false, sb: null, k: '', em: '', pre: null, ab: null, ld: false, g: 0};
+const CM = {st: 'ini', area: 'leads', leads: [], seg: 'todos', met: '', etp: '', q: '', cv: 'kanban', fech: false, sb: null, k: '', em: '', pre: null, ab: null, nt: null, ld: false, g: 0};
 
 /* datas, dinheiro e texto */
 const cmD = (f, v) => { const d = new Date(typeof v === 'string' && v.length <= 10 ? v + 'T12:00:00' : v); return v && !isNaN(d) ? CM_F[f].format(d).replace(/[,.]/g, '') : ''; };
@@ -96,6 +120,13 @@ const CM_CAMPOS = [
   ['Visitas', [['ultima_visita_em', 'Última visita', 'd'], ['proxima_visita_em', 'Próxima visita', 'd']]]];
 /* seções que já abrem expandidas na janela; as outras ficam fechadas com o título à mostra */
 const CM_ABERTAS = ['Anotações', 'Contato', 'Negociação'];
+/* coluna da ficha -> tipo do campo: a janela acerta o formulário quando o lead muda sem passar pelo Salvar */
+const CM_KC = Object.fromEntries(CM_CAMPOS.flatMap(([, fs]) => fs.map(f => [f[0], f[2]])));
+/* registrar contato: cada registro vira uma nota em crm_deal_notes (a mesma das notas do lead no Bússola), "canal · resultado" na 1ª linha e a anotação embaixo.
+   Régua do sem resposta: volta em 2, 3, 4 e 7 dias (tentativas nos dias 1, 3, 6, 10 e 17); na 5ª seguida o lead descansa 90 dias em Follow-up. */
+const CM_CAN = [['Direct', 'instagram-logo'], ['WhatsApp', 'whatsapp-logo'], ['Ligação', 'phone'], ['Visita', 'storefront'], ['E-mail', 'envelope-simple'], ['Correio', 'paper-plane-tilt']];
+const CM_RES = [['Sem resposta', 'novo_lead'], ['Respondeu', 'contato_feito'], ['Marcou reunião', 'reuniao_marcada'], ['Pediu pra falar depois', 'follow_up'], ['Sem interesse', 'perdido']];
+const CM_REGUA = [2, 3, 4, 7, 90];
 
 /* regras do funil, as mesmas do painel */
 const cmLead = id => CM.leads.find(l => String(l.id) === String(id));
@@ -121,13 +152,13 @@ const cmQuando = (l, g) => { const t = l.proximo_followup_at, hm = cmD('hm', t);
 const cmTempos = (p, ant) => { const agora = new Date().toISOString();
   p.ganho_em = p.stage === 'fechado_win' ? ant?.ganho_em || agora : null; p.perdido_em = p.stage === 'perdido' ? ant?.perdido_em || agora : null; return p; };
 
-/* o que aparece: segmento, depois métrica, etapa (só na lista), responsável, busca. Fechados e perdidos ficam de fora, menos se pedidos. */
+/* o que aparece: segmento, depois métrica, etapa (só na lista), busca. Fechados e perdidos ficam de fora, menos se pedidos. */
 const cmBase = () => CM.leads.filter(l => CM.seg === 'todos' || cmSeg(l) === CM.seg);
 const cmFechOk = l => CM.fech || CM.met === 'fechados' || (CM.cv === 'lista' && CM.etp) || cmAberto(l);
 function cmVis(tudo) {
   const q = norm(CM.q.trim());
   return cmBase().filter(l => (!CM.met || CM_MP[CM.met](l)) && (CM.cv !== 'lista' || !CM.etp || cmEtapa(l) === CM.etp)
-    && (!CM.resp || (CM.resp === '__none' ? !l.responsavel : l.responsavel === CM.resp)) && (tudo || cmFechOk(l))
+    && (tudo || cmFechOk(l))
     && (!q || norm([l.name, cmHandle(l.instagram_url), l.whatsapp, cmCidade(l), l.socio_nome].join(' ')).includes(q)));
 }
 
@@ -218,7 +249,6 @@ ${[['leads', 'briefcase', 'Leads'], ['parceiros', 'handshake', 'Parceiros']].map
     s.innerHTML = `${topo}${areas}<div class="vw" id="cm-sg"></div><div class="kpis" id="cm-st"></div>
 <div class="tool"><label class="busca">${ic('magnifying-glass')}<input type="search" data-in="cmq" value="${esc(CM.q)}" placeholder="Buscar nome, @ ou cidade" aria-label="Buscar lead"></label>
 ${CM.cv === 'lista' ? `<select class="slc" id="cm-etp" data-ch="cmetp" aria-label="Etapa"><option value="">Todas as etapas</option>${opts(CM_ETP.map(e => [e[0], e[1]]), CM.etp)}</select>` : ''}
-<select class="slc" data-ch="cmresp" aria-label="Quem cuida">${opts([['', 'David e Eduarda'], ['david', 'Só o David'], ['eduarda', 'Só a Eduarda'], ['__none', 'Sem responsável']], CM.resp)}</select>
 <button class="chip${CM.fech ? ' on' : ''}" data-a="cmfech" aria-pressed="${CM.fech}">Fechados e perdidos</button>
 <button class="ib" id="cm-rf" data-a="cmatual" aria-label="Atualizar a lista"${CM.ld ? ' disabled' : ''}>${ic('arrows-clockwise')}</button><button class="bt sec" data-a="cmcsv">${ic('export')}Exportar</button></div><div id="cm-c"></div>`;
     cmPreenche();
@@ -273,7 +303,7 @@ async function cmCarrega(ref) {
 /* saiu do app: some com os leads da memória e encerra a sessão do banco que o login do app abriu */
 function cmSair() {
   const sb = CM.sb;
-  Object.assign(CM, {st: 'ini', area: 'leads', k: '', em: '', sb: null, leads: [], seg: 'todos', met: '', etp: '', resp: '', q: '', cv: 'kanban', fech: false, pre: null, ld: false, g: CM.g + 1});
+  Object.assign(CM, {st: 'ini', area: 'leads', k: '', em: '', sb: null, leads: [], seg: 'todos', met: '', etp: '', q: '', cv: 'kanban', fech: false, pre: null, nt: null, ld: false, g: CM.g + 1});
   cmParceirosSair();
   sb?.auth.signOut({scope: 'local'}).catch(() => {});
   const s = sec('comercial'); if (s) s.innerHTML = '';
@@ -306,7 +336,7 @@ const cmSolta = (id, st) => { setTimeout(() => cmMove(id, st), 0); };
 CH.cmret = (v, el) => { el.blur(); if (v) cmRemarca(el.dataset.v, v); };
 /* etapa e retorno pela janela: mexem na hora (o mover e o remarcar já voltam sozinhos se o banco recusar) e a janela acompanha */
 A.cmpasso = async st => { const p = cmMove(CM.ab, st); cmJAtu(); await p; cmJAtu(); };
-A.cmjret = async op => { const p = cmRemarca(CM.ab, op); cmJAtu(true); await p; cmJAtu(true); };
+A.cmjret = async op => { const p = cmRemarca(CM.ab, op); cmJAtu(['proximo_followup_at']); await p; cmJAtu(['proximo_followup_at']); };
 
 /* ficha do lead: o formulário só manda o que mudou */
 function cmCampo([c, n, k, x = '', w], l, e) {
@@ -359,17 +389,87 @@ function cmJOnde(l) {
   const mapa = cmUrl(l.gmb_url) || (lugar || l.name ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([l.name, lugar].filter(Boolean).join(' ')) : '');
   return `<small>${ic('map-pin')}Onde fica</small><p class="cmj-p">${esc(lugar || 'Sem endereço anotado')}</p>${cmLk(mapa, `${ic('arrow-square-out')}Abrir no Maps`, 'cmj-mp')}`;
 }
-/* depois de mover ou remarcar pela janela: repinta as etapas e o retorno, devolve o foco ao botão e, no remarcar, acerta o campo de data do formulário */
-function cmJAtu(ret) {
+/* registrar contato: o que a régua sugere pra cada resultado (etapa, dias até o retorno, nome da data e a explicação) */
+const cmNotaRes = b => { const [c, r] = String(b || '').split('\n')[0].split(' · '); return CM_CAN.some(x => x[0] === c) && CM_RES.some(x => x[0] === r) ? r : ''; };
+const cmTent = () => { let n = 0; for (const x of CM.nt || []) { const r = cmNotaRes(x.body); if (r === 'Sem resposta') n++; else if (r) break; } return n; };
+/* retorno às 14h; sábado e domingo passam pra segunda */
+const cmDiaUtil = d => { const t = cmDia0(d), w = t.getDay(); if (!w || w === 6) t.setDate(t.getDate() + (w ? 2 : 1)); t.setHours(14, 0, 0, 0); return t; };
+function cmSug(l, r) {
+  const e = cmEtapa(l); let s;
+  if (r === 'Sem resposta') { const n = cmTent() + 1, fim = n >= CM_REGUA.length, d = CM_REGUA[Math.min(n, CM_REGUA.length) - 1];
+    s = {st: fim ? 'follow_up' : e === 'novo_lead' ? 'contato_feito' : e, d, a: `${n}ª tentativa sem resposta.`, b: fim ? 'Volta daqui a 90 dias.' : `Próxima tentativa em ${d} dias.`}; }
+  else if (r === 'Respondeu') s = {st: ['novo_lead', 'follow_up', 'perdido'].includes(e) ? 'contato_feito' : e, d: 1, b: 'Retorno amanhã pra seguir a conversa.'};
+  else if (r === 'Marcou reunião') s = {st: e === 'negociacao' ? e : 'reuniao_marcada', d: 1, rot: 'Dia da reunião', b: 'Ponha o dia e a hora da reunião.'};
+  else if (r === 'Pediu pra falar depois') s = {st: 'follow_up', d: 30, rot: 'Falar de novo em', b: 'Escolha quando falar de novo.'};
+  else s = {st: 'perdido', d: 0, b: 'A anotação vira o motivo da perda.'};
+  s.dica = [s.a, s.st !== e ? `Vai pra ${CM_ETN[s.st]}.` : '', s.b].filter(Boolean).join(' ');
+  return s;
+}
+const cmJReg = () => `<form class="fm cmj-rf" id="cmj-reg" data-f="cmreg">
+<fieldset class="cmj-g"><legend>Por onde</legend><div class="cmj-op">${CM_CAN.map(([c, i], k) => `<label><input type="radio" name="canal" value="${c}"${k ? '' : ' checked'}>${ic(i)}${c}</label>`).join('')}</div></fieldset>
+<fieldset class="cmj-g"><legend>O que aconteceu</legend><div class="cmj-op cor">${CM_RES.map(([r, st], k) => `<label style="--c:${CM_ETC[st]}"><input type="radio" name="res" value="${r}" data-ch="cmjres"${k ? '' : ' checked'}><span class="d"></span>${r}</label>`).join('')}</div></fieldset>
+<label>Anotação<textarea name="nota" rows="2" placeholder="Opcional. O que ele disse, o gancho, o próximo passo"></textarea></label>
+<div class="cmj-rp"><label id="cmj-ql"><span id="cmj-qt">Próximo retorno</span><input type="datetime-local" name="quando"></label><p class="cmj-dica" id="cmj-dica" aria-live="polite"></p><button class="bt pri" type="submit">${ic('check')}Registrar contato</button></div></form>`;
+/* histórico da janela. CM.nt: as notas do lead aberto, da mais nova pra mais velha (null enquanto carrega ou se não deu pra ler) */
+function cmJHl(erro) {
+  const ls = CM.nt, t = `<h4>${ic('clock')}Histórico${ls?.length ? ` (${ls.length})` : ''}</h4>`;
+  if (erro || !ls) return t + `<p class="cmj-0">${erro ? 'Não deu para ler o histórico agora.' : 'Carregando o histórico.'}</p>`;
+  if (!ls.length) return t + '<p class="cmj-0">Nenhum contato registrado ainda.</p>';
+  return t + `<ol class="cmj-hl">${ls.map(x => { const r = cmNotaRes(x.body), [l1, ...rs] = String(x.body).split('\n'), tx = (r ? rs.join('\n') : String(x.body)).trim(), st = r && CM_RES.find(o => o[0] === r)[1];
+    return `<li><span class="d"${st ? ` style="--c:${CM_ETC[st]}"` : ''}></span><b>${esc(r ? l1 : 'Anotação')}</b><time datetime="${esc(x.created_at)}">${cmD('dm', x.created_at)} às ${cmD('hm', x.created_at)}</time>${tx ? `<p>${esc(tx)}</p>` : ''}</li>`; }).join('')}</ol>`;
+}
+async function cmJHist(id) {
+  const {data, error} = await cmRes(CM.sb.from('crm_deal_notes').select('id, body, created_at').eq('deal_id', id).order('created_at', {ascending: false}).limit(200));
+  if (CM.ab !== id) return;
+  CM.nt = error ? null : data || [];
+  const h = $('#cmj-hist'); if (h) h.innerHTML = cmJHl(error);
+  cmJSug();
+}
+/* resultado escolhido: data sugerida pela régua (dá pra mudar), nome da data e a explicação do que vai acontecer */
+function cmJSug() {
+  const f = $('#cmj-reg'), l = cmLead(CM.ab); if (!f || !l) return;
+  const s = cmSug(l, f.elements.res.value);
+  $('#cmj-ql').hidden = !s.d; $('#cmj-qt').textContent = s.rot || 'Próximo retorno';
+  if (s.d) f.elements.quando.value = cmLocal(cmDiaUtil(s.d).toISOString());
+  $('#cmj-dica').textContent = s.dica;
+}
+CH.cmjres = cmJSug;
+/* a nota entra primeiro: se ela falhar, o lead fica como estava. Autor = quem está logado; conta sem perfil no Bússola grava sem autor. */
+SUB.cmreg = async fd => {
+  const l = cmLead(CM.ab), bt = $('#cmj-reg [type="submit"]'); if (!l || !bt || bt.disabled) return;
+  const c = fd.get('canal'), r = fd.get('res'), nota = cmTxt(fd.get('nota')), e = cmEtapa(l), s = cmSug(l, r), q = s.d ? cmDeLocal(fd.get('quando')) : null;
+  if (s.d && !q) return toast('Escolha a data do próximo retorno.', 3000, 'error');
+  const p = cmTempos({stage: s.st, proximo_followup_at: q, updated_at: new Date().toISOString()}, l);
+  if (r === 'Sem interesse') p.motivo_perda = nota || l.motivo_perda || 'Sem interesse';
+  if (c === 'Visita') p.ultima_visita_em = new Date().toLocaleDateString('en-CA', CM_TZ);
+  bt.disabled = true;
+  const n = {deal_id: l.id, body: `${c} · ${r}` + (nota ? '\n' + nota : ''), author_user_id: (await cmRes(CM.sb.auth.getSession())).data?.session?.user?.id || null};
+  let {data: nt, error} = await cmRes(CM.sb.from('crm_deal_notes').insert(n).select('id, body, created_at').single());
+  if (error?.code === '23503') ({data: nt, error} = await cmRes(CM.sb.from('crm_deal_notes').insert({...n, author_user_id: null}).select('id, body, created_at').single()));
+  if (error || !nt) { bt.disabled = false; return toast('Não deu para registrar. Tente de novo.', 3500, 'error'); }
+  const {data, error: e2} = await cmRes(CM.sb.from('crm_deals').update(p).eq('id', l.id).select().single());
+  bt.disabled = false;
+  if (!e2 && data) { CM.leads = CM.leads.map(x => String(x.id) === String(data.id) ? data : x); cmAtu(); }
+  if (CM.ab === l.id) {
+    if (CM.nt) { CM.nt.unshift(nt); const h = $('#cmj-hist'); if (h) h.innerHTML = cmJHl(); }
+    const f = $('#cmj-reg'); if (f) f.elements.nota.value = '';
+    cmJAtu(Object.keys(p)); cmJSug();
+  }
+  if (e2 || !data) return toast('O contato entrou no histórico, mas a etapa e a data não mudaram. Mude pela janela.', 4500, 'error');
+  toast('Contato registrado.' + (s.st !== e ? ` Foi pra ${CM_ETN[s.st]}.` : '') + (q ? ` Retorno ${cmD('dm', q)} às ${cmD('hm', q)}.` : ''));
+};
+/* depois de mexer no lead pela janela (mover, remarcar, registrar contato): repinta as etapas e o retorno, devolve o foco ao botão
+   e acerta no formulário os campos que mudaram (cs), pra o Salvar não desfazer */
+function cmJAtu(cs = []) {
   const g = $('#gav'), l = cmLead(CM.ab); if (!l || g.hidden || !g.classList.contains('cmmod')) return;
   const a = document.activeElement, box = a?.closest?.('#cmj-etp, #cmj-ret'), v = box ? a.dataset.v : '';
   $('#cmj-etp').innerHTML = cmJEtp(l); $('#cmj-ret').innerHTML = cmJRet(l);
   const mp = $('#cm-mp'); if (mp) mp.hidden = cmEtapa(l) !== 'perdido';
-  if (ret) { const i = $('#cm-fm')?.elements.proximo_followup_at; if (i) i.value = cmLocal(l.proximo_followup_at); }
+  const f = $('#cm-fm'); if (f) cs.forEach(c => { const i = f.elements[c], k = CM_KC[c]; if (i && k && k !== 'b') i.value = CM_K[k][0](l[c]); });
   if (box && v) box.querySelector(`[data-v="${v}"]`)?.focus({preventScroll: true});
 }
 function cmFicha(l) {
-  CM.ab = l.id; const e = cmEtapa(l), h = cmHandle(l.instagram_url), w = cmWa(l.whatsapp);
+  CM.ab = l.id; CM.nt = null; const e = cmEtapa(l), h = cmHandle(l.instagram_url), w = cmWa(l.whatsapp);
   const acoes = (w ? `<a class="bt tm-wa" data-a="wa" href="https://api.whatsapp.com/send?phone=${w}" target="_blank" rel="noopener">${ic('whatsapp-logo')}WhatsApp</a>` : '')
     + (h ? cmLk(cmIgUrl(l.instagram_url), `${ic('instagram-logo')}Instagram`, 'bt sec') : '');
   const secs = CM_CAMPOS.map(([t, fs]) => { const campos = `<div class="two">${fs.map(f => cmCampo(f, l, e)).join('')}</div>`;
@@ -378,9 +478,11 @@ function cmFicha(l) {
 <div class="cmj-t"><div><h3>${esc(l.name || 'Sem nome')}</h3><p class="meta">${esc([h ? '@' + h : '', cmCidade(l), 'criado ' + cmIdade(l.created_at)].filter(Boolean).join(' · '))}</p></div>${acoes ? `<div class="cmj-ac">${acoes}</div>` : ''}</div>
 <div class="cmj-etp" id="cmj-etp" role="group" aria-label="Etapa do lead">${cmJEtp(l)}</div></div>
 <div class="cmj-b"><aside class="cmj-res" aria-label="Resumo do lead"><div class="cmj-c">${cmJDono(l)}</div><div class="cmj-c" id="cmj-ret">${cmJRet(l)}</div><div class="cmj-c">${cmJCont(l)}</div><div class="cmj-c">${cmJNeg(l)}</div><div class="cmj-c">${cmJOnde(l)}</div></aside>
-<form class="fm cmj-fm" id="cm-fm" data-f="cmficha">${secs}</form></div>
+<div class="cmj-dir"><section class="cmj-sec" aria-labelledby="cmj-rt"><div class="stl" id="cmj-rt">Registrar contato</div>${cmJReg()}<div class="cmj-hist" id="cmj-hist">${cmJHl()}</div></section>
+<form class="fm cmj-fm" id="cm-fm" data-f="cmficha">${secs}</form></div></div>
 <div class="cmj-f"><button class="bt sec" data-a="fecha">Fechar</button><button class="bt pri" type="submit" form="cm-fm">Salvar</button></div>`, true, 'cmmod');
-  $('#gav').sujo = () => { const f = $('#cm-fm'), x = cmLead(CM.ab); return !!(f && x && Object.keys(cmDif(new FormData(f), x)).length); };
+  $('#gav').sujo = () => { const f = $('#cm-fm'), x = cmLead(CM.ab); return !!(f && x && Object.keys(cmDif(new FormData(f), x)).length) || !!$('#cmj-reg')?.elements.nota.value.trim(); };
+  cmJSug(); cmJHist(l.id);
 }
 SUB.cmficha = async fd => {
   const l = cmLead(CM.ab); if (!l) return;
@@ -408,7 +510,7 @@ SUB.cmnovo = async fd => {
     qualificado: false, tem_ifood: false, tem_delivery_proprio: false, tem_fidelidade: false, ja_tem_crm: false}, null);
   const {data, error} = await cmRes(CM.sb.from('crm_deals').insert(p).select().single());
   if (error || !data) return toast('Não deu para salvar. Confira os campos e tente de novo.', 3500, 'error');
-  CM.leads.unshift(data); Object.assign(CM, {seg: 'todos', met: '', etp: '', resp: '', q: '', k: ''});
+  CM.leads.unshift(data); Object.assign(CM, {seg: 'todos', met: '', etp: '', q: '', k: ''});
   fecha(); pjScheduleRender(); toast('Lead criado.');
 };
 /* a partir do Pré-análise: abre o Comercial com o lead novo preenchido. Não grava nada. */
@@ -448,6 +550,5 @@ A.cmatual = async () => {
   const ok = await cmCarrega(true); CM.ld = false; if (b) b.disabled = false;
   if (CM.st === 'ok') { cmAtu(); if (ok) toast('Lista atualizada.'); } else pjScheduleRender();
 };
-CH.cmresp = v => { CM.resp = v; cmAtu(); };
 CH.cmetp = v => { CM.etp = v; if (v) CM.met = ''; cmAtu(); };
 IN.cmq = v => { CM.q = v; cmAtu(); };
