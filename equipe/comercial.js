@@ -75,14 +75,17 @@ const CM_ETP = [['novo_lead', 'Novo lead', '#374151', 'user-plus'], ['contato_fe
 const CM_ETN = Object.fromEntries(CM_ETP.map(e => [e[0], e[1]])), CM_ETC = Object.fromEntries(CM_ETP.map(e => [e[0], e[2]])), CM_FECH = ['fechado_win', 'perdido'];
 const CM_ORIG = [['lead_formulario', 'Formulário do site'], ['indicacao', 'Indicação'], ['abrasel', 'ABRASEL'], ['prospeccao_ativa', 'Prospecção ativa']];
 const CM_RESP = [['david', 'David'], ['eduarda', 'Eduarda']];
-const CM_SEGS = [['todos', 'Todos'], ['site', 'Do site'], ['prosp', 'Prospecção'], ['outros', 'Outros']];
+/* espaços do Comercial, sempre separados (sem "Todos"): quem veio do site, a prospecção ativa e o resto. O último escolhido fica guardado no aparelho. */
+const CM_SEGS = [['site', 'Do site'], ['prosp', 'Prospecção ativa'], ['outros', 'Indicação e outros']];
+const cmSegSalvo = () => { try { const v = localStorage.getItem('fg_cm_seg'); return CM_SEGS.some(s => s[0] === v) ? v : 'site'; } catch (_) { return 'site'; } };
+const cmSegVai = v => { CM.seg = v; try { localStorage.setItem('fg_cm_seg', v); } catch (_) {} };
 const CM_GFU = [['atrasado', 'Atrasados'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['semana', 'Próximos 7 dias'], ['depois', 'Mais pra frente'], ['semdata', 'Sem data marcada']];
 const CM_TZ = {timeZone: 'America/Sao_Paulo'}, CM_DT = o => new Intl.DateTimeFormat('pt-BR', {...CM_TZ, ...o});
 const CM_F = {dm: CM_DT({day: '2-digit', month: '2-digit'}), hm: CM_DT({hour: '2-digit', minute: '2-digit'}), sem: CM_DT({weekday: 'short'}),
   d: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric'}), dh: CM_DT({day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'})};
 const CM_R0 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', maximumFractionDigits: 0}), CM_R2 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
 /* st: ini (ainda não abriu) | carr | erro | ok. k: o estado que já está pintado. em: o motivo quando o login não tem acesso. g: muda no logout, pra uma carga atrasada não repovoar a tela. */
-const CM = {st: 'ini', area: 'leads', leads: [], seg: 'todos', met: '', etp: '', q: '', cv: 'kanban', fech: false, sb: null, k: '', em: '', pre: null, ab: null, nt: null, ld: false, g: 0};
+const CM = {st: 'ini', area: 'leads', leads: [], seg: cmSegSalvo(), met: '', etp: '', q: '', cv: 'kanban', fech: false, sb: null, k: '', em: '', pre: null, ab: null, nt: null, ld: false, g: 0};
 
 /* datas, dinheiro e texto */
 const cmD = (f, v) => { const d = new Date(typeof v === 'string' && v.length <= 10 ? v + 'T12:00:00' : v); return v && !isNaN(d) ? CM_F[f].format(d).replace(/[,.]/g, '') : ''; };
@@ -153,7 +156,7 @@ const cmTempos = (p, ant) => { const agora = new Date().toISOString();
   p.ganho_em = p.stage === 'fechado_win' ? ant?.ganho_em || agora : null; p.perdido_em = p.stage === 'perdido' ? ant?.perdido_em || agora : null; return p; };
 
 /* o que aparece: segmento, depois métrica, etapa (só na lista), busca. Fechados e perdidos ficam de fora, menos se pedidos. */
-const cmBase = () => CM.leads.filter(l => CM.seg === 'todos' || cmSeg(l) === CM.seg);
+const cmBase = () => CM.leads.filter(l => cmSeg(l) === CM.seg);
 const cmFechOk = l => CM.fech || CM.met === 'fechados' || (CM.cv === 'lista' && CM.etp) || cmAberto(l);
 function cmVis(tudo) {
   const q = norm(CM.q.trim());
@@ -217,13 +220,13 @@ function cmFollow(vl) {
 /* pinta só o miolo: chips, números e a lista. A barra de busca e os filtros ficam, pra não perder o que se digita. */
 function cmPreenche() {
   const c = $('#cm-c'); if (!c) return;
-  const tot = CM.leads.length, vl = cmVis(), cnt = k => CM.leads.filter(l => k === 'todos' || cmSeg(l) === k).length;
+  const tot = cmBase().length, vl = cmVis(), cnt = k => CM.leads.filter(l => cmSeg(l) === k).length;
   $('#cm-sg').innerHTML = `<div class="segs">${CM_SEGS.map(([k, n]) => `<button class="chip${CM.seg === k ? ' on' : ''}" data-a="cmseg" data-v="${k}" aria-pressed="${CM.seg === k}">${n}<span class="q">${cnt(k)}</span></button>`).join('')}</div>
 <div class="segc" role="tablist">${[['kanban', 'kanban', 'Kanban'], ['lista', 'list', 'Lista'], ['follow', 'phone', 'Follow-up']].map(([k, i, n]) => `<button class="${CM.cv === k ? 'on' : ''}" role="tab" aria-selected="${CM.cv === k}" data-a="cmcv" data-v="${k}">${ic(i)}${n}</button>`).join('')}</div>`;
   $('#cm-st').innerHTML = cmStats();
-  const tt = $('#cm-tt'); if (tt) tt.innerHTML = {todos: 'Todos os <em>leads</em>', site: 'Leads do <em>site</em>', prosp: 'Leads de <em>prospecção</em>', outros: 'Outros <em>leads</em>'}[CM.seg] || 'Comercial';
+  const tt = $('#cm-tt'); if (tt) tt.innerHTML = {site: 'Leads do <em>site</em>', prosp: 'Prospecção <em>ativa</em>', outros: 'Indicação e <em>outros</em>'}[CM.seg] || 'Comercial';
   let corpo, n = vl.length === tot ? nn(tot, 'lead', 'leads') : `${vl.length} de ${nn(tot, 'lead', 'leads')}`;
-  if (!tot) corpo = cmVazio('Nenhum lead ainda', 'Cadastre o primeiro lead no botão Novo lead.');
+  if (!tot) corpo = CM.seg === 'site' ? cmVazio('Nenhum lead do site ainda', 'Quem preencher o formulário do site aparece aqui sozinho.') : cmVazio('Nenhum lead aqui ainda', 'Cadastre o primeiro no botão Novo lead.');
   else if (!vl.length) corpo = cmVazio('Nada encontrado', 'Ajuste a busca ou limpe os filtros para ver todos.');
   else if (CM.cv === 'kanban') corpo = cmKanban(vl);
   else if (CM.cv === 'lista') corpo = cmLista(vl);
@@ -303,7 +306,7 @@ async function cmCarrega(ref) {
 /* saiu do app: some com os leads da memória e encerra a sessão do banco que o login do app abriu */
 function cmSair() {
   const sb = CM.sb;
-  Object.assign(CM, {st: 'ini', area: 'leads', k: '', em: '', sb: null, leads: [], seg: 'todos', met: '', etp: '', q: '', cv: 'kanban', fech: false, pre: null, nt: null, ld: false, g: CM.g + 1});
+  Object.assign(CM, {st: 'ini', area: 'leads', k: '', em: '', sb: null, leads: [], seg: cmSegSalvo(), met: '', etp: '', q: '', cv: 'kanban', fech: false, pre: null, nt: null, ld: false, g: CM.g + 1});
   cmParceirosSair();
   sb?.auth.signOut({scope: 'local'}).catch(() => {});
   const s = sec('comercial'); if (s) s.innerHTML = '';
@@ -510,7 +513,7 @@ SUB.cmnovo = async fd => {
     qualificado: false, tem_ifood: false, tem_delivery_proprio: false, tem_fidelidade: false, ja_tem_crm: false}, null);
   const {data, error} = await cmRes(CM.sb.from('crm_deals').insert(p).select().single());
   if (error || !data) return toast('Não deu para salvar. Confira os campos e tente de novo.', 3500, 'error');
-  CM.leads.unshift(data); Object.assign(CM, {seg: 'todos', met: '', etp: '', q: '', k: ''});
+  CM.leads.unshift(data); cmSegVai(cmSeg(data)); Object.assign(CM, {met: '', etp: '', q: '', k: ''});
   fecha(); pjScheduleRender(); toast('Lead criado.');
 };
 /* a partir do Pré-análise: abre o Comercial com o lead novo preenchido. Não grava nada. */
@@ -541,7 +544,7 @@ A.cmarea = v => {
 A.wa = A.cmlink;
 A.cmlead = id => { const l = cmLead(id); if (l) cmFicha(l); };
 A.cmnovo = () => cmNovo();
-A.cmseg = v => { CM.seg = v; cmAtu(); };
+A.cmseg = v => { cmSegVai(v); cmAtu(); };
 A.cmcv = v => { CM.cv = v; CM.k = ''; pjScheduleRender(); };
 A.cmfech = (v, el) => { CM.fech = !CM.fech; el.classList.toggle('on', CM.fech); el.setAttribute('aria-pressed', CM.fech); cmAtu(); };
 A.cmmet = v => { CM.met = CM.met === v ? '' : v; if (CM.met) { CM.etp = ''; const s = $('#cm-etp'); if (s) s.value = ''; } cmAtu(); };
