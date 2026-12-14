@@ -93,6 +93,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cmj-css">
 .cme-g .ld{cursor:pointer;align-content:start;border:1px solid var(--ln);border-radius:14px;padding:14px 16px;gap:6px;box-shadow:none}.cme-g .ld:hover{box-shadow:0 4px 12px rgba(0,0,0,.08)}
 .cme-g .r1{align-items:flex-start}.cme-g .r1 b{font-size:16px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
 .cme-g .ld .r1 .cmk-ic{flex:none;display:flex;margin:-6px -8px -6px 0}.cme-g .ld .r1 .cmk-ic .wa{margin:0}.cme-g .ld .cmk-ig{color:var(--ink)}
+.cme-g .ld .cmk-del{color:var(--g1)}.cme-g .ld .cmk-del:hover,.cme-g .ld .cmk-del:focus-visible{color:var(--ri);background:color-mix(in srgb,var(--ri) 10%,transparent)}
 .cme-g .ld .r2{flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:14px}
 :root[data-tema="escuro"] .cme-g .qd.ruim{color:#ff6b6b}
 .cme-g>.vz{grid-column:1/-1;text-align:center;color:var(--g1);padding:32px 12px}
@@ -237,14 +238,16 @@ function cmCard(l, jan) {
   const o = [lugar || (h ? '@' + h : ''), orig].filter(Boolean).map(x => `<span class="ell">${esc(x)}</span>`).join('<span aria-hidden="true">·</span>');
   const l3 = cmQuente(l) ? `<div class="r3"><i class="dot" style="--e:${l.qualificado ? '#15803d' : '#d97706'}"></i>${esc(pd ? 'Site · ' + pd.charAt(0).toLowerCase() + pd.slice(1) : 'Site' + (fx ? ' · ' + fx : ''))}</div>` : '';
   const l4 = l.valor_proposta_cents != null || l.responsavel ? `<div class="r4"><span>${cmProp(l)}</span>${cmAv(l.responsavel)}</div>` : '';
-  return `<div class="ld" ${jan ? '' : 'draggable="true" '}role="button" tabindex="0" data-a="${jan ? 'cmEtLead' : 'cmlead'}" data-v="${id}" data-lead="${id}"><div class="r1"><b>${esc(l.name || 'Sem nome')}</b>${ig || cmWa(l.whatsapp) ? `<span class="cmk-ic">${ig}${cmLinkWa(l)}</span>` : ''}</div>
+  /* na janela da etapa o cartão ganha a lixeira (o botão por dentro do cartão não abre a ficha: o clique e o Enter param nele) */
+  const del = jan ? `<button type="button" class="wa cmk-del" data-a="cmEtExc" data-v="${id}" aria-label="Excluir ${esc(l.name || 'lead')}" title="Excluir">${ic('trash')}</button>` : '';
+  return `<div class="ld" ${jan ? '' : 'draggable="true" '}role="button" tabindex="0" data-a="${jan ? 'cmEtLead' : 'cmlead'}" data-v="${id}" data-lead="${id}"><div class="r1"><b>${esc(l.name || 'Sem nome')}</b>${ig || cmWa(l.whatsapp) || del ? `<span class="cmk-ic">${ig}${cmLinkWa(l)}${del}</span>` : ''}</div>
 <div class="r2"><span class="cmk-o">${o}</span><span class="qd ${r ? r[1] : ''}">${r ? r[0] : cmIdade(l.created_at)}</span></div>${l3}${l4}</div>`;
 }
 function cmKanban(vl) {
   const cols = CM_ETP.filter(([k]) => CM.fech || CM.met === 'fechados' || !CM_FECH.includes(k)).map(([k, n, cor, i]) => [k, n, cor, i, vl.filter(l => cmEtapa(l) === k)]).filter(c => !CM.met || c[4].length);
   return `<div class="kbw" data-sc><div class="kb">${cols.map(([k, n, cor, i, ls], x) => { const sm = ls.reduce((s, l) => s + (Number(l.valor_proposta_cents) || 0), 0);
     const cab = `<span class="ki" style="--e:${cor};--k:${x}">${ic(i)}</span><div><b>${n}</b><small>${nn(ls.length, 'lead', 'leads')}${sm ? ' · ' + cmDinheiro(sm) : ''}</small></div>`;
-    return `<div class="kc" data-drop="${k}">${ls.length ? `<button type="button" class="kh" data-a="cmEt" data-v="${k}" title="Ver ${n} em tela grande">${cab}<span class="kh-x" aria-hidden="true">${ic('squares-four')}</span></button>` : `<div class="kh">${cab}</div>`}<div class="kl" data-sc>${ls.length ? ls.map(cmCard).join('') : '<p class="vz">Nenhum lead aqui</p>'}</div></div>`; }).join('')}</div></div>`;
+    return `<div class="kc" data-drop="${k}">${ls.length ? `<button type="button" class="kh" data-a="cmEt" data-v="${k}" title="Ver ${n} em tela grande">${cab}<span class="kh-x" aria-hidden="true">${ic('squares-four')}</span></button>` : `<div class="kh">${cab}</div>`}<div class="kl" data-sc>${ls.length ? ls.map(l => cmCard(l)).join('') : '<p class="vz">Nenhum lead aqui</p>'}</div></div>`; }).join('')}</div></div>`;
 }
 /* janela da etapa: os mesmos leads da coluna (espaço, busca e filtros do quadro) em cartões maiores. top devolve a rolagem na volta da ficha. */
 function cmEtJan(k, top = 0) {
@@ -572,14 +575,15 @@ SUB.cmficha = async fd => {
 };
 /* excluir: some do CRM de vez, com o histórico (o banco apaga as anotações junto). O select confere que apagou mesmo:
    sem permissão o banco não dá erro, só não apaga */
-A.cmExclui = async () => {
-  const l = cmLead(CM.ab); if (!l) return;
-  if (!await pjConfirmDanger({title: 'Excluir lead?', message: `${l.name || 'Esse lead'} sai do CRM de vez, junto com o histórico de contatos. Não dá para desfazer.`, cancelLabel: 'Cancelar', confirmLabel: 'Excluir'})) return;
+async function cmApaga(l) {
+  if (!await pjConfirmDanger({title: 'Excluir lead?', message: `${l.name || 'Esse lead'} sai do CRM de vez, junto com o histórico de contatos. Não dá para desfazer.`, cancelLabel: 'Cancelar', confirmLabel: 'Excluir'})) return false;
   const {data, error} = await cmRes(CM.sb.from('crm_deals').delete().eq('id', l.id).select('id'));
-  if (error || !data?.length) return toast('Não deu para excluir. Tente de novo.', 3500, 'error');
-  CM.leads = CM.leads.filter(x => String(x.id) !== String(l.id));
-  cmSai(); cmAtu(); toast('Lead excluído.');
-};
+  if (error || !data?.length) { toast('Não deu para excluir. Tente de novo.', 3500, 'error'); return false; }
+  CM.leads = CM.leads.filter(x => String(x.id) !== String(l.id)); toast('Lead excluído.'); return true;
+}
+A.cmExclui = async () => { const l = cmLead(CM.ab); if (l && await cmApaga(l)) { cmSai(); cmAtu(); } };
+/* lixeira do cartão na janela da etapa: apaga e redesenha a janela na mesma altura */
+A.cmEtExc = async id => { const l = cmLead(id); if (!l || !await cmApaga(l)) return; if (CM.etj) cmEtJan(CM.etj.k, $('.cme-g')?.scrollTop || 0); cmAtu(); };
 /* lead novo: entra em Novo lead. pre vem do Pré-análise do Google (nome e cidade). */
 function cmNovo(pre) {
   pre = pre || {}; CM.ab = null;
