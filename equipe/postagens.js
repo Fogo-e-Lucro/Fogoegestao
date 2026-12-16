@@ -6,7 +6,7 @@
 /* a: o que a arte precisa ter, mostrado junto do envio da arte */
 const PG_T = {
   REELS: {n: 'Reels', s: 'Vídeo vertical', i: 'film-reel', l: 'Legenda', a: 'Vídeo vertical 9:16'},
-  FOTO: {n: 'Foto', s: 'Imagem única', i: 'image', l: 'Legenda', a: 'Imagem 4:5 (1080 x 1350)'},
+  FOTO: {n: 'Foto', s: 'Imagem única', i: 'image', l: 'Legenda', a: 'Imagem 3:4 (1080 x 1440)'},
   CARROSSEL: {n: 'Carrossel', s: 'Várias artes', i: 'images', l: 'Legenda', a: '2 a 20 artes, a primeira é a capa'},
   STORY: {n: 'Story', s: '24 horas', i: 'device-mobile', l: 'Chamada do story', a: 'Imagem ou vídeo vertical 9:16'}
 };
@@ -37,7 +37,7 @@ function pgDatasAno(a) {
 const pgDataDe = ds => /^\d{4}-/.test(ds || '') ? pgDatasAno(+ds.slice(0, 4)).get(ds.slice(0, 10)) || '' : '';
 
 /* pgV: aba aberta; pgM, pgD e pgC: mês, dia e cliente do Planejamento; pgO: filtro do Operacional; pgAnim: animação do próximo desenho, só depois de um clique */
-let pgF = null, pgDz = null, pgV = 'plan', pgM = '', pgD = '', pgC = '', pgO = 'tudo', pgAnim = '', pgVAnt = 0, pgPv = 'post'; // pgPv: o que a prévia da Nova postagem mostra (post, perfil ou capa)
+let pgF = null, pgDz = null, pgV = 'plan', pgM = '', pgD = '', pgC = '', pgO = 'tudo', pgAnim = '', pgVAnt = 0, pgPv = 'post', pgSl = 0; // pgPv: o que a prévia da Nova postagem mostra (post, perfil ou capa); pgSl: a arte do carrossel que está na prévia
 const pgMais = (s, n) => { const d = dia(s); d.setDate(d.getDate() + n); return pjDateStr(d); };
 
 /* dados do post */
@@ -520,24 +520,29 @@ async function pgIgMidOk(tipo, ms, lg, mus) {
   if (mus && tipo === 'CARROSSEL' && ms.some(pgVideo)) return 'Com música, o carrossel vira Reels só com as imagens. Tire os vídeos ou escolha Aviso no celular.';
   if (!mus && (tipo === 'FOTO' || tipo === 'CARROSSEL')) for (const [i, u] of ms.entries()) {
     const r = pgVideo(u) ? 0 : await pgIgProp(u);
-    if (r && (r < .79 || r > 1.92)) return `A arte ${i + 1} está ${r < 1 ? 'alta' : 'larga'} demais pro feed. O Instagram aceita de 4:5 (1080 x 1350) a 1.91:1 (1080 x 566).`;
+    if (r && (r < .74 || r > 1.92)) return `A arte ${i + 1} está ${r < 1 ? 'alta' : 'larga'} demais pro feed. O Instagram aceita de 3:4 (1080 x 1440) a 1.91:1 (1080 x 566).`;
   }
   if (tipo === 'STORY') for (const u of ms.filter(pgVideo)) { const t = await pgIgDur(u); if (t > 60.5) return `Story em vídeo vai até 60 segundos. Esse tem ${Math.round(t)}.`; }
   return '';
 }
 
 /* o Instagram só aceita JPG de até 8 MB e até 1440 de largura: a arte já sobe assim.
-   No feed (foto e carrossel), arte mais alta que 4:5 ou mais larga que 1.91:1 é encaixada inteira em 1440 x 1800 ou 1440 x 754,
-   sobre ela mesma desfocada (desenhada bem pequena e esticada, que funciona em todo navegador). fora: se precisou encaixar */
+   No feed (foto e carrossel), o agendado aceita de 3:4 a 1.91:1 (carrossel 3:4 publicado no @fogoelucro em 16/12 saiu inteiro).
+   Fora disso por pouco (até 10% da arte): corta as pontas e sai sem borda.
+   Fora por muito (story 9:16 no feed): encaixa inteira em 1440 x 1920 ou 1440 x 754 sobre ela mesma desfocada.
+   Quando mexe, o nome do arquivo ganha .fg-corte ou .fg-borda: a marca fica na arte pra quem abrir o post depois (pgMexe) */
 async function pgJpg(file, feed) {
   if (!/^image\//.test(file.type) || /svg/.test(file.type)) return {file};
   try {
-    const b = await createImageBitmap(file, {imageOrientation: 'from-image'}), r = b.width / b.height, fora = !!feed && (r < .8 || r > 1.91), k = Math.min(1, 1440 / b.width);
+    const b = await createImageBitmap(file, {imageOrientation: 'from-image'}), r = b.width / b.height, fora = !!feed && (r < .75 || r > 1.91), k = Math.min(1, 1440 / b.width);
     if (!fora && file.type === 'image/jpeg' && k === 1 && file.size <= 8e6) { b.close(); return {file}; }
     const c = document.createElement('canvas'), x = c.getContext('2d');
-    if (fora) { c.width = 1440; c.height = r < .8 ? 1800 : 754; } else { c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); }
+    const alvo = r < .75 ? .75 : 1.91, corta = fora && Math.min(r, alvo) / Math.max(r, alvo) >= .9;
+    if (corta) { c.width = Math.min(1440, Math.round(r < .75 ? b.width : b.height * alvo)); c.height = Math.round(c.width / alvo); }
+    else if (fora) { c.width = 1440; c.height = r < .75 ? 1920 : 754; } else { c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); }
     x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-    if (fora) {
+    if (corta) { const s = Math.max(c.width / b.width, c.height / b.height); x.drawImage(b, (c.width - b.width * s) / 2, (c.height - b.height * s) / 2, b.width * s, b.height * s); }
+    else if (fora) {
       const t = document.createElement('canvas'), tx = t.getContext('2d'); t.width = 18; t.height = Math.round(18 * c.height / c.width);
       const cb = Math.max(t.width / b.width, t.height / b.height); tx.fillStyle = '#fff'; tx.fillRect(0, 0, t.width, t.height);
       tx.drawImage(b, (t.width - b.width * cb) / 2, (t.height - b.height * cb) / 2, b.width * cb, b.height * cb);
@@ -547,9 +552,15 @@ async function pgJpg(file, feed) {
     b.close();
     const jpg = q => new Promise(res => c.toBlob(res, 'image/jpeg', q)); // o máximo que cabe nos 8 MB do Instagram
     let j = await jpg(.95); if (j && j.size > 8e6) j = await jpg(.85);
-    return j ? {file: new File([j], file.name.replace(/\.[^.]*$/, '') + '.jpg', {type: 'image/jpeg'}), fora} : {file};
+    return j ? {file: new File([j], file.name.replace(/\.[^.]*$/, '') + (corta ? '.fg-corte' : fora ? '.fg-borda' : '') + '.jpg', {type: 'image/jpeg'})} : {file};
   } catch (_) { return {file}; }
 }
+const PG_MEXE = {corte: 'Cortada nas pontas', borda: 'Encaixada com fundo desfocado'};
+const pgMexe = u => (/\.fg-(corte|borda)\.jpg(\?|$)/.exec(u) || [])[1] || '';
+/* proporção do post no feed: a da primeira arte (o Instagram corta as outras do carrossel nela), dentro de 3:4 a 1.91:1; enquanto carrega, 3:4 */
+const _pgAr = new Map();
+const pgFeedAr = u => { if (!u || pgVideo(u)) return .75; if (!_pgAr.has(u)) { _pgAr.set(u, 0); pgIgProp(u).then(r => { _pgAr.set(u, r); if (r && pgF) pgCelRef(); }); }
+  const r = _pgAr.get(u); return r ? +Math.min(1.91, Math.max(.75, r)).toFixed(4) : .75; };
 
 /* no painel do post */
 const pgIgBloco = p => { const ig = p.ig, id = esc(p.id); if (!ig || !PG_IG_PILL[ig.estado]) return '';
@@ -667,7 +678,7 @@ function pgAbrePend() { if (!_pgAbre || !posts.some(p => p.id === _pgAbre)) retu
 const pgDeP = p => ({id: p.id, orig: p, cli: p.restaurante || '', tipo: p.tipo, obj: p.objetivo || '', data: pgData(p), hora: p.horario || '', prato: p.pratoDestaque || '', gancho: p.gancho || '', script: p.script || '', legenda: p.legenda || '', link: p.link || '', notas: p.notasInternas || '', musica: p.musica || '', imgs: pgMid(p), rep: '', qtd: 4, ig: p.ig || null, igOn: !!p.ig, igConta: p.ig?.contaId || '', igLink: p.ig?.linkStory || '', igManual: !!p.ig,
   mus: p.musicaIg?.id ? {...p.musicaIg} : null, igModo: p.ig?.aviso && !(p.tipo === 'STORY' && (p.ig.linkStory || p.musicaIg?.id)) ? 'aviso' : '', igColab: (p.ig?.colab || []).map(u => '@' + u).join(', '), igAlt: p.ig?.alt || '', igCapa: p.ig?.capa || p.capa || '', igCapaMs: p.ig?.capaMs || p.capaMs || 0, igFeed: p.ig?.feed !== false, igTeste: p.ig?.teste || ''});
 const pgMidHtml = f => f.imgs.map((u, i, l) => typeof u === 'string'
-  ? `<li class="pg-mi" data-u="${esc(u)}"><span class="pg-mt">${pgMed(u)}</span><span class="pg-mn">${pgVideo(u) ? 'Vídeo' : 'Imagem'} ${i + 1}${i === 0 && l.length > 1 && f.tipo === 'CARROSSEL' ? ', capa' : ''}</span>${l.length > 1 ? `<button type="button" class="ib" data-a="pgMvMid" data-v="${i}:-1" aria-label="Subir a mídia ${i + 1}"${i ? '' : ' disabled'}>${ic('arrow-up')}</button><button type="button" class="ib" data-a="pgMvMid" data-v="${i}:1" aria-label="Descer a mídia ${i + 1}"${i < l.length - 1 ? '' : ' disabled'}>${ic('arrow-down')}</button>` : ''}<button type="button" class="ib" data-a="pgRmMid" data-v="${i}" aria-label="Tirar a mídia ${i + 1}">${ic('x')}</button></li>`
+  ? `<li class="pg-mi" data-u="${esc(u)}"><span class="pg-mt">${pgMed(u)}</span><span class="pg-mn">${pgVideo(u) ? 'Vídeo' : 'Imagem'} ${i + 1}${i === 0 && l.length > 1 && f.tipo === 'CARROSSEL' ? ', capa' : ''}${pgMexe(u) ? `<small class="pg-mx">${ic('warning-circle')}${PG_MEXE[pgMexe(u)]}</small>` : ''}</span>${l.length > 1 ? `<button type="button" class="ib" data-a="pgMvMid" data-v="${i}:-1" aria-label="Subir a mídia ${i + 1}"${i ? '' : ' disabled'}>${ic('arrow-up')}</button><button type="button" class="ib" data-a="pgMvMid" data-v="${i}:1" aria-label="Descer a mídia ${i + 1}"${i < l.length - 1 ? '' : ' disabled'}>${ic('arrow-down')}</button>` : ''}<button type="button" class="ib" data-a="pgRmMid" data-v="${i}" aria-label="Tirar a mídia ${i + 1}">${ic('x')}</button></li>`
   : `<li class="pg-mi" data-u="${esc(u._id)}"><span class="pg-mt sf">${ic(u._isVid ? 'film-reel' : 'image')}</span><span class="pg-mn">Subindo ${esc(u._name)} (${u._sizeMb} MB)</span></li>`).join('');
 const pgRefMid = f => { const m = $('#pg-mid'); if (!m || pgF !== f) return;
   const y = new Map([...m.children].map(li => [li.dataset.u, li.getBoundingClientRect().top]));
@@ -851,7 +862,11 @@ function pgTelHtml(tp) {
   const fmd = () => u ? `<div class="tel-md">${med(u, 1)}</div>` : `<div class="tel-md fone-vz">${ic(PG_T[tp].i)}<span>Sua arte aparece aqui</span></div>`;
   if (tp === 'REELS') return `<div class="fone fone-v">${fmd()}<div class="fone-lado">${ic('heart')}${ic('chat-circle')}${ic('paper-plane-tilt')}${ic('dots-three')}</div><div class="fone-pe">${who}<p class="fone-tx">${esc(lg || 'A legenda aparece aqui')}</p><p class="fone-mu">${ic('music-notes')}<span>${esc(mu || 'Áudio original')}</span></p></div></div>`;
   if (tp === 'STORY') return `<div class="fone fone-v">${fmd()}<div class="fone-bar">${'<span></span>'.repeat(Math.min(Math.max(ms.length, 1), 10))}</div><div class="fone-topo">${who}<small>agora</small></div>${lg ? `<p class="fone-ch">${esc(lg)}</p>` : ''}<div class="fone-msg"><span>Enviar mensagem</span>${ic('heart')}${ic('paper-plane-tilt')}</div></div>`;
-  return `<div class="fone fone-f"><div class="fone-cab">${who}${ic('dots-three')}</div>${mu ? `<p class="fone-mu2">${ic('music-notes')}<span>${esc(mu)}</span></p>` : ''}<div class="fone-fm">${fmd()}${car && ms.length > 1 ? `<span class="fone-n">1/${ms.length}</span>` : ''}</div><div class="fone-ac">${ic('heart')}${ic('chat-circle')}${ic('paper-plane-tilt')}<span class="fone-dots">${car ? '<span></span>'.repeat(Math.min(Math.max(ms.length, 2), 10)) : ''}</span>${ic('bookmark-simple')}</div><p class="fone-cap"><b>${esc(nm)}</b> ${esc(lg || 'A legenda aparece aqui')}</p></div>`;
+  /* feed: o quadro no tamanho que sai (o da primeira arte) e todas as artes do carrossel de lado, como no Instagram */
+  const sl = car ? ms : ms.slice(0, 1), n = sl.length, si = Math.min(pgSl, Math.max(n - 1, 0));
+  const sld = x => `<div class="tel-md">${med(x, 1)}${pgMexe(x) ? `<span class="fone-mx">${ic('warning-circle')}${PG_MEXE[pgMexe(x)]}</span>` : ''}</div>`;
+  const seta = (d, l) => `<button type="button" class="fone-se" data-a="pgSl" data-v="${d}" aria-label="${l}"${(d < 0 ? si : si < n - 1) ? '' : ' hidden'}>${ic(d < 0 ? 'caret-left' : 'caret-right')}</button>`;
+  return `<div class="fone fone-f"><div class="fone-cab">${who}${ic('dots-three')}</div>${mu ? `<p class="fone-mu2">${ic('music-notes')}<span>${esc(mu)}</span></p>` : ''}<div class="fone-fm" style="aspect-ratio:${pgFeedAr(u)}">${n ? `<div class="fone-sl">${sl.map(sld).join('')}</div>` : fmd()}${n > 1 ? `<span class="fone-n">${si + 1}/${n}</span>${seta(-1, 'Arte anterior')}${seta(1, 'Próxima arte')}` : ''}</div><div class="fone-ac">${ic('heart')}${ic('chat-circle')}${ic('paper-plane-tilt')}<span class="fone-dots">${car ? Array.from({length: Math.min(Math.max(n, 2), 10)}, (_, k) => `<span${k === Math.min(si, 9) ? ' class="on"' : ''}></span>`).join('') : ''}</span>${ic('bookmark-simple')}</div><p class="fone-cap"><b>${esc(nm)}</b> ${esc(lg || 'A legenda aparece aqui')}</p></div>`;
 }
 /* troca o conteúdo sem reiniciar o vídeo que já está tocando; na aba Capa, imagem solta em cima do celular vira a capa */
 const pgCelRef = () => {
@@ -862,6 +877,7 @@ const pgCelRef = () => {
   t.innerHTML = pgTelHtml(tp); t.dataset.v = pgPv;
   if (pgPv === 'capa') t.dataset.pgdrop = 'capa'; else delete t.dataset.pgdrop;
   const n = m && t.querySelector('.tel-md > img, .tel-md > video'); if (n && n.tagName === m.tagName && n.getAttribute('src') === m.getAttribute('src')) n.replaceWith(m);
+  const sl = t.querySelector('.fone-sl'); if (sl && pgSl) sl.scrollLeft = pgSl * sl.clientWidth;
   pgResumo(tp);
 };
 /* o dia na frase de quando sai: "hoje", "amanhã", "quarta (16/12)" ou "28/12", com a preposição de cada um */
@@ -890,11 +906,17 @@ function pgResumo(tp = PG_T[pgF?.tipo] ? pgF.tipo : 'REELS') {
   $('#pg-ok').textContent = pgF.modo === 'edita' ? 'Salvar mudanças' : !on ? 'Salvar no calendário' : av ? 'Agendar aviso' : 'Agendar no Instagram';
 }
 A.pgPv = v => { if (!pgF || v === pgPv) return; pgPv = v; pgCelRef(); };
+/* carrossel na prévia: arrasta de lado ou usa as setas; o contador, as setas e as bolinhas seguem a arte que está na tela */
+A.pgSl = v => { const s = $('#pg-tel .fone-sl'); if (s) s.scrollBy({left: v * s.clientWidth, behavior: calmo() ? 'auto' : 'smooth'}); };
+document.addEventListener('scroll', e => { const s = e.target, n = s.children?.length; if (!s.classList?.contains('fone-sl') || n < 2) return;
+  const i = pgSl = Math.min(n - 1, Math.round(s.scrollLeft / (s.clientWidth || 1))), fm = s.parentNode;
+  fm.querySelector('.fone-n').textContent = i + 1 + '/' + n; fm.querySelector('[data-v="-1"]').hidden = !i; fm.querySelector('[data-v="1"]').hidden = i === n - 1;
+  fm.parentNode.querySelectorAll('.fone-dots > span').forEach((d, k) => d.classList.toggle('on', k === Math.min(i, 9))); }, true);
 /* retrato do formulário, pra saber se ficou coisa sem salvar */
 const pgSnap = () => { const fm = $('#gav .pg-fm'); return fm ? JSON.stringify([[...new FormData(fm)].filter(([k, v]) => typeof v === 'string' && k !== 'igConta'), pgF ? [pgF.imgs.map(u => typeof u === 'string' ? u : 1), pgF.mus, pgF.igCapa || '', pgF.igCapaMs || 0] : []]) : ''; };
 /* janela no meio da tela: a prévia na cor do formato à esquerda, o post à direita (no celular a prévia abre por cima) */
 function pgAbre(f) {
-  pgF = f; pgPv = 'post';
+  pgF = f; pgPv = 'post'; pgSl = 0;
   const tp = PG_T[f.tipo] ? f.tipo : 'REELS', aba = (k, n) => `<button type="button" role="tab" data-a="pgPv" data-v="${k}" aria-selected="${k === 'post'}">${n}</button>`;
   abre(`<div class="pgm" data-t="${tp}"><section class="pgm-palco" aria-label="Prévia no Instagram"><div class="pgm-abas" role="tablist" aria-label="O que ver na prévia">${aba('post', 'Post')}${aba('perfil', 'No perfil')}${aba('capa', 'Capa')}</div>
 <div class="pgm-tel" id="pg-tel"></div><div class="pgm-baixo"><p class="pgm-sai" id="pg-sai" aria-live="polite"></p></div>
@@ -997,14 +1019,13 @@ document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e
 CH.pgArq = (v, el) => { const arqs = [...el.files]; el.value = ''; if (pgF) pgSobe(pgF, arqs); };
 async function pgSobe(f, arqs) {
   const pasta = 'task_attachments/posts/' + pgSlug($('#gav input[name="c"]')?.value || ''), feed = f.tipo === 'FOTO' || f.tipo === 'CARROSSEL';
-  let fora = 0;
   await Promise.all(arqs.map(async file => {
     const mb = (file.size / 1048576).toFixed(1);
     if (file.size > 100 * 1048576) return toast('Arquivo maior que 100MB (' + mb + ' MB)');
     const ph = {_loading: true, _id: pgId(), _name: file.name, _isVid: file.type.startsWith('video/'), _sizeMb: mb};
     f.imgs.push(ph); pgRefMid(f);
     try {
-      const j = await pgJpg(file, feed); if (j.fora) fora++;
+      const j = await pgJpg(file, feed);
       const url = await pjUploadToStorage(j.file, pasta), i = f.imgs.indexOf(ph);
       if (i >= 0) f.imgs[i] = url; else return;
     } catch (e) {
@@ -1013,7 +1034,6 @@ async function pgSobe(f, arqs) {
     }
     if (pgAberto(f)) pgRefMid(f);
   }));
-  if (fora && pgAberto(f)) toast((fora === 1 ? 'A arte estava fora da medida do feed e foi encaixada' : fora + ' artes estavam fora da medida do feed e foram encaixadas') + ' inteira com fundo desfocado.', 5000);
 }
 /* com o formulário aberto, arquivo solto em qualquer ponto da tela sobe como arte (e não abre no navegador); em cima da
    capa do Reels, vira a capa. Só arquivo: texto arrastado de um campo pro outro segue normal */

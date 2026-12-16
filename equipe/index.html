@@ -788,7 +788,8 @@ a.wm,a.lk,button.lk,button.u,label.ckx{display:inline-flex;align-items:center;mi
 .pg-ml{list-style:none;margin:0;padding:0;display:grid;gap:6px}.pg-ml:empty{display:none}
 .pg-mi{display:flex;align-items:center;gap:10px;padding:6px;border:1px solid var(--ln);border-radius:12px}
 .pg-mt{width:44px;height:56px;border-radius:8px;overflow:hidden;flex:none;background:var(--s1,#f2f2f2)}.pg-mt img,.pg-mt video{width:100%;height:100%;object-fit:cover;display:block}
-.pg-mn{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pg-mi .ib{width:32px;height:32px;font-size:16px;color:var(--g1)}
+.pg-mn{flex:1;min-width:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-mx{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:12.5px;font-weight:700;color:var(--br)}.pg-mi .ib{width:32px;height:32px;font-size:16px;color:var(--g1)}
 .fm .pg-up{position:relative;display:grid;justify-items:center;gap:2px;padding:18px 12px;border:1.5px dashed var(--lb,#c8c8c8);border-radius:12px;background:var(--card);text-align:center;cursor:pointer;font-weight:400}
 .pg-up>i{font-size:24px;color:var(--g1)}.pg-up b{font-size:14.5px;font-weight:600}.pg-up span{font-size:13px;color:var(--g1)}.pg-up:hover{border-color:var(--ink)}
 .fm .pg-file{position:absolute;opacity:0;width:1px;height:1px;padding:0;border:0;pointer-events:none}.fm .pg-up:has(.pg-file:focus-visible){outline:2px solid var(--br);outline-offset:2px}
@@ -929,9 +930,17 @@ a.mfc{text-decoration:none}
 .fone-ch{position:absolute;left:7.76cqi;right:7.76cqi;bottom:30.17cqi;padding:4.31cqi 5.17cqi;border-radius:4.31cqi;background:#fff;color:#111;font-size:6.03cqi;font-weight:700;text-align:center;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .fone-msg{position:absolute;left:4.31cqi;right:4.31cqi;bottom:5.17cqi;display:flex;align-items:center;gap:5.17cqi;font-size:8.62cqi}.fone-msg span{flex:1;padding:3.45cqi 5.17cqi;border:1px solid rgba(255,255,255,.6);border-radius:999px;font-size:5.17cqi}
 .fone-cab{display:flex;align-items:center;justify-content:space-between;gap:3.45cqi;padding:3.45cqi 4.31cqi;font-size:7.76cqi}
-.fone-fm{position:relative;aspect-ratio:4/5;background:#26262b}
+.fone-fm{position:relative;aspect-ratio:3/4;background:#26262b}
+.fone-sl{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.fone-sl::-webkit-scrollbar{display:none}
+.fone-sl>.tel-md{position:relative;inset:auto;flex:0 0 100%;scroll-snap-align:start}
+.fone-se{position:absolute;top:50%;width:7.76cqi;height:7.76cqi;margin-top:-3.88cqi;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.88);color:#111;display:grid;place-items:center;font-size:4.31cqi;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.fone-se[data-v="-1"]{left:2.59cqi}
+.fone-se[data-v="1"]{right:2.59cqi}
+.fone-se[hidden]{display:none}
+.fone-mx{position:absolute;left:2.59cqi;bottom:2.59cqi;display:flex;align-items:center;gap:1.29cqi;max-width:calc(100% - 5.17cqi);padding:1.29cqi 2.59cqi;border-radius:999px;background:var(--br);color:#fff;font-size:3.88cqi;font-weight:700;white-space:nowrap}
 .fone-n{position:absolute;top:3.45cqi;right:3.45cqi;padding:0.86cqi 3.02cqi;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:4.74cqi}
-.fone-ac{display:flex;align-items:center;gap:5.17cqi;padding:3.45cqi 4.31cqi;font-size:8.62cqi}.fone-dots{flex:1;display:flex;justify-content:center;gap:1.72cqi}.fone-dots span{width:2.59cqi;height:2.59cqi;border-radius:50%;background:#c7c7cc}.fone-dots span:first-child{background:#111}
+.fone-ac{display:flex;align-items:center;gap:5.17cqi;padding:3.45cqi 4.31cqi;font-size:8.62cqi}.fone-dots{flex:1;display:flex;justify-content:center;gap:1.72cqi}.fone-dots span{width:2.59cqi;height:2.59cqi;border-radius:50%;background:#c7c7cc}.fone-dots span.on{background:#111}
 .fone-cap{padding:0 4.31cqi;font-size:5.17cqi;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* aba No perfil: o perfil de verdade da conta (foto, nome, bio, link, números e últimos posts), em cqi como a aba Post */
 .tel-pfh{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:3.6cqi;padding:5.4cqi 4.2cqi 2.4cqi;font-size:7cqi}.tel-pfh b{flex:1;font-size:5.8cqi;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
