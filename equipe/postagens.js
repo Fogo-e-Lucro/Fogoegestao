@@ -102,7 +102,8 @@ document.addEventListener('focusin', e => {
   if (t.matches?.('input[data-cli]')) { if (_pgCli?.inp !== t) { pgCliFecha(); _pgCli = {inp: t, at: -1, l: []}; } pgCliPinta(); }
   else if (_pgCli && !t.closest?.('#pg-clsug')) pgCliFecha();
 });
-document.addEventListener('input', e => { if (_pgCli && e.target === _pgCli.inp) { _pgCli.at = -1; pgCliPinta(); } });
+/* digitar abre a lista mesmo se ela fechou: o clique que abre a Nova postagem põe o foco no campo e, no mesmo clique, fechava a lista */
+document.addEventListener('input', e => { const t = e.target; if (!t.matches?.('input[data-cli]')) return; if (_pgCli?.inp !== t) { pgCliFecha(); _pgCli = {inp: t, at: -1, l: []}; } _pgCli.at = -1; pgCliPinta(); });
 document.addEventListener('keydown', e => {
   const c = _pgCli; if (!c || e.target !== c.inp) return;
   const n = c.l.length;
