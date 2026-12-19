@@ -25,7 +25,7 @@ const CL_TEM = [['estacionamento', 'Estacionamento'], ['petFriendly', 'Aceita pe
 const CL_ATENDE = [['vegano', 'Vegano'], ['vegetariano', 'Vegetariano'], ['semGluten', 'Sem glúten'], ['semLactose', 'Sem lactose'], ['kids', 'Opções kids']];
 const CL_SEC = [
   {t: 'Identificação', i: 'storefront', q: 'var(--hc1)', f: [['nome', 'Nome do restaurante'], ['tipoCozinha', 'Tipo de cozinha', '', 'Pizzaria, churrascaria'], ['razaoSocial', 'Razão social'], ['cnpj', 'CNPJ'], ['cor', 'Cor no app', 'c']]},
-  {t: 'Parte criativa', id: 'criativa', i: 'palette', q: '#db2777', f: [['cores', 'Paleta de cores', 'o'], ['fontes', 'Fontes', 'o'], ['referencias', 'Referências', 'l', 'Um link ou perfil por linha']]},
+  {t: 'Parte criativa', id: 'criativa', i: 'palette', q: '#db2777', f: [['cores', 'Paleta de cores', 'o'], ['fontes', 'Fontes', 'o'], ['arquivosMarca', 'Manual da marca', 'a'], ['referencias', 'Referências', 'l', 'Um link ou perfil por linha']]},
   {t: 'Conteúdo', i: 'megaphone', q: '#2563eb', f: [['tomVoz', 'Tom de voz', 'x'], ['persona', 'Público', 'x'], ['oqueNaoPostar', 'O que não postar', 'x'], ['hashtags', 'Hashtags', 'l', 'Uma por linha'], ['concorrentes', 'Concorrentes', 'l', 'Um por linha']]},
   {t: 'Redes e links', id: 'links', i: 'link', q: '#0f766e', f: [['ig', 'Instagram', '', '@perfil'], ['gmbLink', 'Google Maps', 'u'], ['ifoodUrl', 'iFood', 'u'], ['rappiUrl', 'Rappi', 'u'], ['cardapioDigitalUrl', 'Cardápio digital', 'u'],
     ['driveUrl', 'Pasta no Drive', 'u'], ['gmbCategoria', 'Categoria no Google'], ['gmbHorario', 'Horário de funcionamento'], ['igBio', 'Bio do Instagram', 'x']]},
@@ -98,11 +98,18 @@ function clLn(k, x, i) {
   const quando = k === 'aprendizados' && x.data ? `<small class="cl-dt">Anotado em ${new Date(tsMs(x.data)).toLocaleDateString('pt-BR')}</small>` : '';
   return `<div class="cl-ln cl-ln-${k}" style="--n:${CL_O[k].c.length}">${i != null ? `<input type="hidden" name="${nm('_i')}" value="${i}">` : ''}${CL_O[k].c.map(sub).join('')}${quando}<button type="button" class="ib cl-x" data-a="clTira" aria-label="Tirar">${ic('trash')}</button></div>`;
 }
+/* manual e arquivos da marca: vão pro Storage na hora (clientes/ID/marca/) e a lista {nome, url, tipo, tam, em, por} fica em arquivosMarca, fora do Salvar */
+const CL_ARQ_MAX = 100 * 1048576;
+const clMB = b => b >= 1048576 ? (b / 1048576).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const clArqIc = x => /pdf/i.test(x.tipo || '') || /\.pdf$/i.test(x.nome || '') ? ['file-pdf', '#dc2626'] : /^image\//.test(x.tipo || '') ? ['image', '#2563eb'] : ['file', 'var(--qg)'];
+const clArqA = (x, sub) => cmLk(x.url, clSq(...clArqIc(x)) + `<span><b class="ell">${esc(clTx(x.nome) || 'Arquivo')}</b>${sub ? `<small class="ell">${esc(sub)}</small>` : ''}</span>`, 'cl-arqa');
+const clArqLi = x => `<li class="cl-arq">${clArqA(x, [x.tam ? clMB(x.tam) : '', [clTx(x.por), x.em ? new Date(tsMs(x.em)).toLocaleDateString('pt-BR') : ''].filter(Boolean).join(' em ')].filter(Boolean).join(' · '))}<button type="button" class="ib cl-x" data-a="clArqTira" data-v="${esc(x.url)}" aria-label="Apagar ${esc(clTx(x.nome))}">${ic('trash')}</button></li>`;
 const clLns = (k, l) => `<div class="cl-ls" id="cl-${k}">${l.map((x, i) => x && typeof x === 'object' ? clLn(k, x, i) : '').join('')}</div><button type="button" class="bt sec cl-add" data-a="clMais" data-v="${k}">${ic('plus')}${CL_O[k].add}</button>`;
 
 function clCampo([k, rot, t = '', dica = ''], c) {
   const ph = dica && typeof dica === 'string' ? ` placeholder="${esc(dica)}"` : '', dk = ` data-k="${k || 'g'}"`;
   if (t === 'g') return `<fieldset class="cmj-g cm-full"${dk}><legend>${rot}</legend><div class="cmj-op">${dica.map(([b, n]) => `<label><input type="checkbox" name="${b}"${c[b] ? ' checked' : ''}>${n}</label>`).join('')}</div></fieldset>`;
+  if (t === 'a') return `<div class="cm-full cl-grp"${dk}><b class="cl-gl">${rot}</b><ul class="cl-arqs" id="cl-arqs">${clArr(k, c).filter(x => x?.url).map(clArqLi).join('')}</ul><label class="pg-up cl-up">${ic('upload-simple')}<b>Subir o manual da marca</b><span>PDF, imagem ou outro arquivo, até 100 MB. Arraste aqui ou toque pra escolher.</span><input type="file" class="pg-file" data-ch="clArq" multiple></label></div>`;
   if (t === 'o') return `<div class="cm-full cl-grp"${dk}>${rot ? `<b class="cl-gl">${rot}</b>` : ''}${clLns(k, clArr(k, c))}</div>`;
   if (t === 'x') return `<label class="cm-full"${dk}>${rot}<textarea name="${k}" rows="3"${ph}>${esc(clTx(c[k]))}</textarea></label>`;
   if (t === 'l') return `<label${dk}>${rot}<textarea name="${k}" rows="3"${ph}>${esc(clLs(c[k]).join('\n'))}</textarea></label>`;
@@ -110,7 +117,7 @@ function clCampo([k, rot, t = '', dica = ''], c) {
   if (t === 'f') return `<label${dk}>${rot}<input name="${k}" type="tel" inputmode="tel" value="${esc(clTelBR(c[k]))}"${ph}></label>`;
   return `<label${t === 'w' ? ' class="cm-full"' : ''}${dk}>${rot}<input name="${k}"${t === 'e' ? ' inputmode="email"' : t === 'u' ? ' inputmode="url"' : ''} value="${esc(clTx(c[k]))}"${ph}${k === 'nome' ? ' required maxlength="120"' : ''}></label>`;
 }
-const clCheio = ([k, , t, dica], c) => t === 'g' ? dica.some(([b]) => c[b]) : t === 'o' ? clLeOrig(k, c).length > 0 : t === 'l' ? clLs(c[k]).length > 0 : t !== 'c' && clTx(c[k]) !== '';
+const clCheio = ([k, , t, dica], c) => t === 'a' ? clArr(k, c).some(x => x?.url) : t === 'g' ? dica.some(([b]) => c[b]) : t === 'o' ? clLeOrig(k, c).length > 0 : t === 'l' ? clLs(c[k]).length > 0 : t !== 'c' && clTx(c[k]) !== '';
 
 /* o que a janela mudou em relação ao cliente de quando ela abriu (CL.o): só isso vai pro banco, pra não desfazer o que outra pessoa salvou nesse meio tempo.
    null = telefone que não fecha, código de cor que não é código ou nome vazio (calado: sem aviso, pro "Fechar sem salvar?") */
@@ -162,11 +169,12 @@ const clVaiBt = (id, t) => `<button type="button" class="u cl-vai" data-a="clVai
 const clDue = c => (Array.isArray(c.avisos) ? c.avisos : []).map(a => { const m = String(a?.data || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (!m) return null;
   const d = Math.ceil((new Date(+m[3], m[2] - 1, +m[1]) - new Date().setHours(0, 0, 0, 0)) / 864e5); return d >= 0 && d <= (+a.dias || 0) ? {...a, d} : null; }).filter(Boolean);
 function clCriativa(c) {
-  const cs = clArr('cores', c).filter(x => x?.hex), fs = clArr('fontes', c).filter(f => clTx(f?.nome));
-  if (!cs.length && !fs.length) return `<p class="cl-0">Nenhuma cor nem fonte anotada.</p>${clVaiBt('criativa', 'Preencher a parte criativa')}`;
+  const cs = clArr('cores', c).filter(x => x?.hex), fs = clArr('fontes', c).filter(f => clTx(f?.nome)), as = clArr('arquivosMarca', c).filter(x => x?.url);
+  if (!cs.length && !fs.length && !as.length) return `<p class="cl-0">Nenhuma cor, fonte ou manual da marca ainda.</p>${clVaiBt('criativa', 'Preencher a parte criativa')}`;
   return (cs.length ? `<div class="cl-pal">${cs.map(x => `<button type="button" class="cl-sw" data-a="clHexCp" data-v="${x.hex}" title="Copiar o código" aria-label="Copiar o código ${x.hex}${x.nome ? ', ' + esc(x.nome) : ''}"><i style="background:${x.hex}"></i><b>${x.hex}</b>${x.nome ? `<small>${esc(x.nome)}</small>` : ''}</button>`).join('')}</div>` : '')
     + (fs.length ? `<div class="cl-fos">${fs.map(f => { const [fa, w] = clFam(f.nome), k = fa + ':' + w, ok = clFamOk(fa);
-      return `<div class="cl-fo"><span class="cl-aa${!ok || _clFo.get(k) === 'sem' ? ' sem' : ''}" data-fo="${esc(k)}"${ok ? ` style="font-family:'${fa}',system-ui;font-weight:${w}"` : ''} aria-hidden="true">Aa</span><div><b>${esc(clTx(f.nome))}</b>${clTx(f.uso) ? `<small>${esc(clTx(f.uso))}</small>` : ''}</div></div>`; }).join('')}</div>` : '');
+      return `<div class="cl-fo"><span class="cl-aa${!ok || _clFo.get(k) === 'sem' ? ' sem' : ''}" data-fo="${esc(k)}"${ok ? ` style="font-family:'${fa}',system-ui;font-weight:${w}"` : ''} aria-hidden="true">Aa</span><div><b>${esc(clTx(f.nome))}</b>${clTx(f.uso) ? `<small>${esc(clTx(f.uso))}</small>` : ''}</div></div>`; }).join('')}</div>` : '')
+    + (as.length ? `<div class="cl-arqr">${as.map(x => clArqA(x, x.tam ? clMB(x.tam) : '')).join('')}</div>` : '');
 }
 function clCont(c) {
   const w = clTel(c.whatsapp), t = clTel(c.telefone), m = clTx(c.email), e = [clTx(c.endereco), [clTx(c.cidade), clTx(c.estado)].filter(Boolean).join('/')].filter(Boolean).join(', ');
@@ -191,7 +199,7 @@ function clPortal(c) {
 /* título da seção: "Vazio", "3 de 8" ou, quando a seção é só uma lista, quantos itens ("2 acessos"); muda enquanto a pessoa preenche */
 function clSt(d) {
   const ws = [...d.querySelectorAll('[data-k]')], o = ws.length === 1 && CL_O[ws[0].dataset.k];
-  const cheio = el => [...el.querySelectorAll('input[name]:not([type=hidden]),textarea')].some(i => i.type === 'checkbox' ? i.checked : i.value.trim());
+  const cheio = el => !!el.querySelector('.cl-arq:not(.vem)') || [...el.querySelectorAll('input[name]:not([type=hidden]),textarea')].some(i => i.type === 'checkbox' ? i.checked : i.value.trim());
   const n = o ? [...ws[0].querySelectorAll('.cl-ln')].filter(cheio).length : ws.filter(cheio).length;
   d.querySelector('summary small').textContent = !n ? 'Vazio' : o ? nn(n, ...o.un) : `${n} de ${ws.length}`;
 }
@@ -206,7 +214,7 @@ function clFicha(c) {
     + (cores.length ? `<div class="cl-strip" aria-hidden="true">${cores.map(x => `<i style="background:${x.hex}"></i>`).join('')}</div>` : '') + '</header>';
   const res = (pin ? clCard('bookmark-simple', '#b45309', 'Recado fixo', `<p class="cl-pt">${esc(pin)}</p>`) : '')
     + (due.length ? clCard('bell-simple', '#dc2626', 'Avisos chegando', due.map(a => `<p class="cl-av"><b>${esc(clTx(a.evento))}</b><small>${esc(a.data)} · ${a.d ? a.d === 1 ? 'amanhã' : `em ${a.d} dias` : 'hoje'}</small></p>`).join('')) : '')
-    + clCard('palette', '#db2777', 'Parte criativa', clCriativa(c)) + clCard('phone', '#15803d', 'Contato', clCont(c)) + clCard('link', '#0f766e', 'Links', clLinks(c))
+    + clCard('palette', '#db2777', 'Parte criativa', `<div id="cl-cria">${clCriativa(c)}</div>`) + clCard('phone', '#15803d', 'Contato', clCont(c)) + clCard('link', '#0f766e', 'Links', clLinks(c))
     + clCard('device-mobile', 'var(--qg)', 'Portal do cliente', `<div id="cl-portal">${clPortal(c)}</div>`);
   const secs = clSecs().map((s, i) => `<details class="cl-sec"${s.id ? ` id="cls-${s.id}"` : ''} data-in="clSt"${!i || s.f.some(f => clCheio(f, c)) ? ' open' : ''}><summary>${clSq(s.i, s.q, s.q === 'var(--hc1)' ? 'var(--ht)' : '')}<b>${s.t}</b><small></small></summary><div class="two">${s.f.map(f => clCampo(f, c)).join('')}</div></details>`).join('');
   abre(`<div class="cmj-b cl-b" style="${clTom(c.cor)}">${hero}<aside class="cmj-res" aria-label="Resumo do cliente">${res}</aside>
@@ -265,7 +273,45 @@ A.clIa = () => {
     j('Pratos assinatura', clLs(c.pratosAssinatura).join(', ')), j('Ticket médio', clTx(c.ticketMedio)),
     j('Promoções fixas', clLeOrig('promocoesFixas', c).map(p => p.nome + (p.dia ? ` (${p.dia})` : '') + (p.preco ? ` por ${p.preco}` : '')).join('; ')),
     j('Combos', clLs(c.combos).join(', ')), j('Happy hour', clTx(c.happyHour)), j('Vende por', sim(CL_VENDE)), j('Atende', sim(CL_ATENDE)),
-    j('Cores da marca', clLeOrig('cores', c).filter(x => x.hex).map(x => pr(x.hex, x.nome)).join(', ')), j('Fontes', clLeOrig('fontes', c).map(f => pr(f.nome, f.uso)).join(', ')),
+    j('Cores da marca', clLeOrig('cores', c).filter(x => x.hex).map(x => pr(x.hex, x.nome)).join(', ')), j('Fontes', clLeOrig('fontes', c).map(f => pr(f.nome, f.uso)).join(', ')), j('Manual da marca', clArr('arquivosMarca', c).filter(x => x?.url).map(x => pr(clTx(x.nome), x.url)).join(', ')),
     j('Hashtags', clLs(c.hashtags).map(x => x.startsWith('#') ? x : '#' + x).join(' ')), deu && 'O que funciona com esse cliente:\n' + deu, j('Não postar', clTx(c.oqueNaoPostar))].filter(Boolean).join('\n');
   clCopia(t, 'Resumo copiado. Cole no Claude.');
 };
+
+/* manual da marca: sobe na hora, com o andamento na linha; o banco ganha o item com arrayUnion (não pisa em quem enviou junto) */
+const clArqViva = c => { const r = $('#cl-cria'); if (r) r.innerHTML = clCriativa(c); const d = $('#cls-criativa'); if (d) clSt(d); };
+async function clSobe(fs) {
+  const c = cliPorId(CL.ab), ul = $('#cl-arqs'); if (!c || !ul) return;
+  for (const f of fs) {
+    if (f.size > CL_ARQ_MAX) { toast(`${f.name} passa de 100 MB. Mande um menor ou ponha o link do Drive em Redes e links.`, 4500, 'error'); continue; }
+    const li = document.createElement('li'); li.className = 'cl-arq vem';
+    li.innerHTML = `<span class="cl-arqa">${clSq('upload-simple', 'var(--qg)')}<span><b class="ell">${esc(f.name)}</b><small>Enviando 0%…</small></span></span>`; ul.append(li);
+    const pc = li.querySelector('small'); let url = '';
+    try {
+      await ensureFirebaseStorage();
+      const safe = f.name.replace(/[^\w.\-]/g, '_') || 'arquivo';
+      const t = firebase.storage().ref().child(`clientes/${c.id}/marca/${Date.now()}_${safe}`)
+        .put(f, {contentType: f.type || 'application/octet-stream', contentDisposition: `inline; filename="${safe}"; filename*=UTF-8''${encodeURIComponent(f.name)}`});
+      t.on('state_changed', x => { pc.textContent = `Enviando ${Math.round(x.bytesTransferred / (x.totalBytes || 1) * 100)}%…`; });
+      await t; url = await t.snapshot.ref.getDownloadURL();
+      const x = {nome: f.name, url, tipo: f.type || '', tam: f.size, em: Date.now(), por: pjGetFirstName()};
+      await pjC('clientes_base').doc(c.id).update({arquivosMarca: firebase.firestore.FieldValue.arrayUnion(x), updatedAt: Date.now()});
+      c.arquivosMarca = [...clArr('arquivosMarca', c).filter(y => y?.url !== url), x];
+      li.outerHTML = clArqLi(x); toast(`${f.name} ficou na ficha.`);
+    } catch (e) { li.remove(); if (url) _pjDeleteStorageFile(url); toast(`${f.name} não subiu. Confira a internet e tente de novo.`, 4000, 'error'); }
+  }
+  clArqViva(c);
+}
+CH.clArq = (v, el) => { const fs = [...el.files]; el.value = ''; if (fs.length) clSobe(fs); };
+A.clArqTira = async (u, el) => {
+  const c = cliPorId(CL.ab), x = c && clArr('arquivosMarca', c).find(y => y?.url === u); if (!x) return;
+  if (!await pjConfirmDanger({title: 'Apagar o arquivo?', message: `${clTx(x.nome)} sai da ficha e é apagado. Não dá pra desfazer.`, cancelLabel: 'Manter', confirmLabel: 'Apagar'})) return;
+  try { await pjC('clientes_base').doc(c.id).update({arquivosMarca: firebase.firestore.FieldValue.arrayRemove(x), updatedAt: Date.now()}); }
+  catch (e) { return toast('Não deu para apagar. Confira a internet e tente de novo.', 3500, 'error'); }
+  _pjDeleteStorageFile(u); c.arquivosMarca = clArr('arquivosMarca', c).filter(y => y?.url !== u);
+  el.closest('.cl-arq')?.remove(); clArqViva(c); toast('Arquivo apagado.');
+};
+const clZona = e => e.dataTransfer?.types?.includes('Files') && e.target.closest?.('#gav .cl-up');
+document.addEventListener('dragover', e => { const z = clZona(e); if (z) { e.preventDefault(); z.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const z = clZona(e); if (z && !z.contains(e.relatedTarget)) z.classList.remove('over'); });
+document.addEventListener('drop', e => { const z = clZona(e); if (!z) return; e.preventDefault(); z.classList.remove('over'); if (e.dataTransfer.files.length) clSobe([...e.dataTransfer.files]); });
