@@ -239,6 +239,22 @@ button.idb:hover,a.idb:hover{border-color:var(--ink)}.idb>span>small{display:blo
 .c3 small,.c4 small{display:block;font-size:12.5px;color:var(--g2)}.c3>span,.c4>span{display:block;font-size:14px;font-weight:500;margin-top:2px}
 .barra{height:6px;border-radius:99px;background:var(--s2,#ececf0);margin-top:6px;overflow:hidden}.barra>span{display:block;height:100%;background:var(--ink);border-radius:99px}
 @media (max-width:760px){.clr{grid-template-columns:44px minmax(0,1fr) auto;gap:14px;padding:14px 16px}.clr .c3,.clr .c4{display:none}.clr .lk{font-size:0;gap:0}.clr .lk>i{font-size:16px}}
+/* a linha abre a ficha (o botão do nome cobre a linha toda) e o Postagens fica por cima, levando pro calendário */
+.clr{position:relative;cursor:pointer}.clr-a{display:block;max-width:100%;border-radius:8px}.clr-a::after{content:"";position:absolute;inset:0}
+.clr-a:focus-visible{outline:0}.clr-a:focus-visible::after{outline:2px solid var(--ink);outline-offset:-2px}.clr .lk{position:relative;z-index:1}
+@media (max-width:760px){.clr .lk{width:40px;height:40px;justify-content:center;border:1px solid var(--ln);border-radius:50%}}
+/* ficha do cliente: a janela do lead (cmmod, peças cmj- do comercial.js) com as peças cl- */
+.gav.clmod .cmj-t{padding-bottom:16px}.cl-tt{display:flex;align-items:center;gap:14px;min-width:0}.cl-tt>div{min-width:0}
+.gav.clmod .cmj-res{position:static}.cmj-c.cl-pin{background:color-mix(in srgb,var(--am) 14%,var(--card))}.cmj-c.cl-pin>small,.cmj-c.cl-due>small{color:var(--am)}.cl-pin .cmj-p{white-space:pre-wrap;overflow-wrap:anywhere}
+.cl-url{margin-top:8px;font-size:13.5px;font-weight:600;overflow-wrap:anywhere}.cl-pa{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.cl-pa .bt{height:34px;padding:0 12px;font-size:13.5px}
+.cl-ls{display:grid;gap:10px}.cl-ls:empty{display:none}
+.cl-ln{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr)) 38px;gap:10px;align-items:end;padding:12px;border:1px solid var(--ln2);border-radius:14px}
+.cl-ln .cl-x{height:42px;border-radius:10px;font-size:17px;color:var(--g1)}.cl-ln .cl-x:hover{color:var(--ri)}.cl-dt{grid-column:1/-2;font-size:12.5px;color:var(--g1)}
+.cl-pwl{display:grid;gap:6px;font-size:13px;font-weight:600;min-width:0}.cl-pw{position:relative;display:block}.fm .cl-pw input{padding-right:82px}
+.cl-pw .ib{position:absolute;top:2px;width:38px;height:38px;font-size:17px;color:var(--g1)}.cl-pw .ib:hover{color:var(--ink)}.cl-pw .ib:first-of-type{right:40px}.cl-pw .ib:last-of-type{right:2px}
+.fm .cl-add{justify-self:start;height:38px;margin-top:10px}.fm input[type=color]{width:72px;padding:4px;cursor:pointer}
+@media (max-width:760px){.gav.clmod .cl-tt .av,.gav.clmod .cl-tt .pa{width:44px!important;height:44px!important;--s:44px}.gav.clmod .cmj-ac{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}.gav.clmod .cmj-ac::-webkit-scrollbar{display:none}.gav.clmod .cmj-ac .bt{height:38px;padding:0 14px}
+.cl-ln{grid-template-columns:minmax(0,1fr) 38px}.cl-ln>label,.cl-ln>.cl-pwl,.cl-dt{grid-column:1}.cl-ln .cl-x{grid-column:2;grid-row:1}}
 .eq{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:14px}
 .pc{background:var(--card);border-radius:18px;padding:22px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%}
 button.pc:hover{box-shadow:0 3px 12px rgba(0,0,0,.07)}.pc>b{font-size:17px;font-weight:600;margin-top:12px}.pc>span:not(.pa){font-size:14px;color:var(--g1)}
