@@ -96,7 +96,7 @@ function clLn(k, x, i) {
     if (t === 'p') return `<div class="cl-pwl"><label for="cl-${r}">${rot}</label><span class="cl-pw"><input id="cl-${r}" type="password" name="${nm(s)}" value="${v}" autocomplete="off" spellcheck="false"><button type="button" class="ib" data-a="clVer" aria-label="Mostrar senha" aria-pressed="false">${ic('eye')}</button><button type="button" class="ib" data-a="clCopia" aria-label="Copiar senha">${ic('copy')}</button></span></div>`;
     return `<label>${rot}<input name="${nm(s)}" value="${v}"${t === 'n' ? ' type="number" min="0" inputmode="numeric"' : ''}${p}></label>`; };
   const quando = k === 'aprendizados' && x.data ? `<small class="cl-dt">Anotado em ${new Date(tsMs(x.data)).toLocaleDateString('pt-BR')}</small>` : '';
-  return `<div class="cl-ln" style="--n:${CL_O[k].c.length}">${i != null ? `<input type="hidden" name="${nm('_i')}" value="${i}">` : ''}${CL_O[k].c.map(sub).join('')}${quando}<button type="button" class="ib cl-x" data-a="clTira" aria-label="Tirar">${ic('trash')}</button></div>`;
+  return `<div class="cl-ln cl-ln-${k}" style="--n:${CL_O[k].c.length}">${i != null ? `<input type="hidden" name="${nm('_i')}" value="${i}">` : ''}${CL_O[k].c.map(sub).join('')}${quando}<button type="button" class="ib cl-x" data-a="clTira" aria-label="Tirar">${ic('trash')}</button></div>`;
 }
 const clLns = (k, l) => `<div class="cl-ls" id="cl-${k}">${l.map((x, i) => x && typeof x === 'object' ? clLn(k, x, i) : '').join('')}</div><button type="button" class="bt sec cl-add" data-a="clMais" data-v="${k}">${ic('plus')}${CL_O[k].add}</button>`;
 
