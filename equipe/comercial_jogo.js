@@ -76,6 +76,8 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cj-css">
 .cj-col b{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);font-size:12px;font-weight:700}
 .cj-lm{position:absolute;left:-4px;right:-4px;bottom:var(--h);border-top:2px dashed var(--g2);pointer-events:none}
 .cj-dh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cj-lk{flex:none;padding:6px 0;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.cj-fmp .two label{align-content:end}.cj-fmp legend{font-size:15px;font-weight:700;margin-bottom:10px}.cj-fmp .pg-fs+.pg-fs{padding-top:16px;border-top:1px solid var(--ln)}
 .cj-lg{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:12px;font-weight:600;color:var(--g1)}.cj-lg::before{content:"";width:16px;border-top:2px dashed var(--g2)}
 .cj-cd{display:flex;gap:6px;margin-top:8px}.cj-cd span{flex:1;min-width:0;text-align:center;font-size:11px;line-height:1.25;color:var(--g1)}
 /* conquistas: vitrine escura com medalhas sextavadas; travada fica grafite com cadeado e o quanto falta */
@@ -195,11 +197,15 @@ const cjPts = n => cjN(n) + (Math.round(n) === 1 ? ' ponto' : ' pontos');
 /* metas: contatos por dia (padrão 20) e o valor do mês; mês sem meta herda a do mês anterior que tiver */
 const cjG = () => Math.max(1, Number(CJ.cfg.contatosDia) || 20);
 const cjMeta = mes => { const m = CJ.cfg.metas || {}, k = Object.keys(m).filter(x => x <= mes && Number(m[x]) > 0).sort().pop(); return k ? Number(m[k]) : 0; };
-const cjNivel = p => { const f = cjG() / 20, ls = CJ_NIV.map(([n, cor, b], i) => ({i, n, cor, min: Math.round(b * f / 10) * 10})); let a = ls[0]; ls.forEach(x => { if (p >= x.min) a = x; }); return {...a, prox: ls[a.i + 1] || null, ls}; };
+/* pontos e níveis: o David muda em Mudar metas e pontos; sem nada salvo vale o padrão de cima, com os níveis crescendo junto com a missão */
+const cjNum = (v, d, min = 0) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n >= min ? Math.round(n) : d; };
+const cjP = () => { const p = CJ.cfg.pontos || {}; return {res: CJ_RES.map(([, d], i) => cjNum(p.res?.[i], d)), missao: cjNum(p.missao, CJ_MISSAO), rapido: cjNum(p.rapido, CJ_RAPIDO), fecha: cjNum(p.fecha, CJ_FECHA), reais: cjNum(p.reais, 10, 1)}; };
+const cjNivel = p => { const nv = Array.isArray(CJ.cfg.niveis) && CJ.cfg.niveis.length === CJ_NIV.length - 1 ? CJ.cfg.niveis : null, f = cjG() / 20;
+  const ls = CJ_NIV.map(([n, cor, b], i) => ({i, n, cor, min: !i ? 0 : nv ? cjNum(nv[i - 1], b, 1) : Math.round(b * f / 10) * 10})); let a = ls[0]; ls.forEach(x => { if (p >= x.min) a = x; }); return {...a, prox: ls[a.i + 1] || null, ls}; };
 
 /* tudo o que a tela mostra, contado na hora a partir dos contatos e dos leads */
 function cjConta() {
-  const agora = new Date(), hoje = cjDia(agora), mes = hoje.slice(0, 7), ini = mes + '-01', fim = cjFimMes(mes), G = cjG(), meta = cjMeta(mes);
+  const agora = new Date(), hoje = cjDia(agora), mes = hoje.slice(0, 7), ini = mes + '-01', fim = cjFimMes(mes), G = cjG(), meta = cjMeta(mes), P = cjP();
   const janela = cjMais(hoje, -CJ_JANELA), ids = new Set(CM.leads.map(l => String(l.id)));
   /* dia -> restaurante -> melhor resultado do dia (o mesmo restaurante conta uma vez por dia) */
   const dias = new Map(), prim = new Map(), nao = new Map();
@@ -212,18 +218,18 @@ function cjConta() {
   }
   const cont = d => dias.get(d)?.size || 0, bateu = d => cont(d) >= G;
   const reun = d => { let n = 0; dias.get(d)?.forEach(k => { if (!k) n++; }); return n; };
-  const ptsDia = d => { let p = 0; dias.get(d)?.forEach(k => { p += CJ_RES[k][1]; }); return p + (bateu(d) ? CJ_MISSAO : 0); };
+  const ptsDia = d => { let p = 0; dias.get(d)?.forEach(k => { p += P.res[k]; }); return p + (bateu(d) ? P.missao : 0); };
   /* fechados: data do ganho; valor = valor da proposta */
   const ganho = l => cjDia(l.ganho_em || l.updated_at || l.created_at);
   const ganhos = CM.leads.filter(l => cmEtapa(l) === 'fechado_win'), fech = ganhos.filter(l => ganho(l).slice(0, 7) === mes);
-  const ptsFech = l => CJ_FECHA + Math.floor((Number(l.valor_proposta_cents) || 0) / 1000);
+  const ptsFech = l => P.fecha + Math.floor((Number(l.valor_proposta_cents) || 0) / (P.reais * 100));
   const fechCents = fech.reduce((s, l) => s + (Number(l.valor_proposta_cents) || 0), 0);
   /* lead do site: tempo até o primeiro contato registrado */
   const site = CM.leads.filter(l => l.origem === 'lead_formulario' && prim.has(String(l.id))).map(l => { const t = prim.get(String(l.id)); return {l, min: (t - new Date(l.created_at)) / 6e4, dia: cjDia(t)}; }).filter(x => x.min >= 0);
   const rap = site.filter(x => x.min <= 15);
   const mesDias = []; for (let d = ini; d <= hoje; d = cjMais(d, 1)) mesDias.push(d);
-  const ptsMes = mesDias.reduce((s, d) => s + ptsDia(d), 0) + fech.reduce((s, l) => s + ptsFech(l), 0) + rap.filter(x => x.dia.slice(0, 7) === mes).length * CJ_RAPIDO;
-  const ptsHoje = ptsDia(hoje) + fech.filter(l => ganho(l) === hoje).reduce((s, l) => s + ptsFech(l), 0) + rap.filter(x => x.dia === hoje).length * CJ_RAPIDO;
+  const ptsMes = mesDias.reduce((s, d) => s + ptsDia(d), 0) + fech.reduce((s, l) => s + ptsFech(l), 0) + rap.filter(x => x.dia.slice(0, 7) === mes).length * P.rapido;
+  const ptsHoje = ptsDia(hoje) + fech.filter(l => ganho(l) === hoje).reduce((s, l) => s + ptsFech(l), 0) + rap.filter(x => x.dia === hoje).length * P.rapido;
   /* sequência: dias seguidos batendo a missão. Sábado e domingo não quebram, e 1 dia útil por semana fica de folga (feriado, doença).
      Hoje ainda não batido não conta nem quebra. */
   let seq = 0; const folga = new Map();
@@ -252,7 +258,7 @@ function cjConta() {
   const ticket = comValor.length ? comValor.reduce((s, l) => s + Number(l.valor_proposta_cents), 0) / comValor.length : props.length ? props.reduce((s, l) => s + Number(l.valor_proposta_cents), 0) / props.length : 150000;
   const media = r90 >= 3 && f90 >= 2, cpr = r90 >= 3 ? c90 / r90 : 20, rpc = f90 >= 2 && r90 >= f90 ? r90 / f90 : 3;
   const falta = Math.max(0, meta - fechCents), contratos = Math.ceil(falta / ticket), reunioes = Math.ceil(contratos * rpc), contatos = Math.ceil(reunioes * cpr);
-  const c = {hoje, mes, G, meta, fech, fechCents, ptsMes, ptsHoje, contHoje: cont(hoje), seq, seqRec: corrida(janela), melhorSeqMes: corrida(ini), sete, cont, uteis,
+  const c = {hoje, mes, G, meta, P, fech, fechCents, ptsMes, ptsHoje, contHoje: cont(hoje), seq, seqRec: corrida(janela), melhorSeqMes: corrida(ini), sete, cont, uteis,
     melhorDia, melhorMes, melhorDiaMes: Math.max(0, ...mesDias.map(cont)), melhorSemReu: Math.max(0, ...semReu.values()), rel5: site.filter(x => x.min <= 5 && x.dia.slice(0, 7) === mes).length,
     viradas: fech.filter(l => nao.has(String(l.id)) && nao.get(String(l.id)) < +new Date(l.ganho_em || l.updated_at || 0)).length,
     uTot, uAte, uResta, falta, contratos, reunioes, contatos, porDia: uResta ? Math.ceil(contatos / uResta) : contatos, media, cpr, rpc, ticket,
@@ -291,7 +297,7 @@ function cjMisHtml(c) {
     [c.siteEsp, 'site', ic('storefront'), c.siteEsp ? `<b>${c.siteEsp}</b> ${c.siteEsp === 1 ? 'lead do site esperando contato' : 'leads do site esperando contato'}` : 'Nenhum lead do site esperando']];
   return `<section class="cj-c cj-mis${ok ? ' ok' : ''}" aria-labelledby="cj-mi"><span class="cj-eb" id="cj-mi">${ic('target')}Missão de hoje</span>
 <div class="cj-mr"><div class="cj-ac">${cjAnel(c.contHoje, c.G)}<strong class="cj-n">${c.contHoje}<small>de ${c.G}</small></strong></div>
-<div><b>${ok ? 'Missão batida!' : `Fale com ${c.G} restaurantes`}</b><p>${ok ? `Os ${CJ_MISSAO} pontos já entraram e a sequência segue.` : fds ? `Fim de semana: não quebra a sequência, mas se bater, conta.` : `${falta === 1 ? 'Falta 1' : `Faltam ${falta}`}. Bateu, ganha ${CJ_MISSAO} pontos e a sequência segue.`}</p></div></div>
+<div><b>${ok ? 'Missão batida!' : `Fale com ${c.G} restaurantes`}</b><p>${ok ? `Os ${c.P.missao} pontos já entraram e a sequência segue.` : fds ? `Fim de semana: não quebra a sequência, mas se bater, conta.` : `${falta === 1 ? 'Falta 1' : `Faltam ${falta}`}. Bateu, ganha ${c.P.missao} pontos e a sequência segue.`}</p></div></div>
 ${c.meta && c.falta ? `<p class="cj-dica">${ic('target')}<span>${c.porDia > c.G ? `Pela meta de ${cjMesNome(c.mes)}, o ritmo pede <b>${cjN(c.porDia)} por dia</b>, ${c.porDia - c.G} a mais que a missão.` : `A missão de ${c.G} por dia já dá conta da meta de ${cjMesNome(c.mes)}.`}</span></p>` : ''}
 <ul class="cj-pra">${pra.map(([n, v, i, t]) => `<li><button type="button" data-a="cjIr" data-v="${v}">${i}<span>${t}</span>${n ? ic('caret-right') : `<i class="ph-bold ph-check-circle ok"></i>`}</button></li>`).join('')}</ul></section>`;
 }
@@ -323,10 +329,10 @@ function cjConHtml(c) {
 <ul class="cj-meds">${c.meds.map((m, k) => `<li class="cj-med ${m.ok ? 'on' : 'off'}" style="--k:${k}">${cjHex(m.e, !m.ok)}<div><b>${m.n}</b><small>${m.como}</small>${m.ok ? '<em>Conquistada</em>' : fmt(m) ? `<span class="cj-bar"><i style="--p:${cjPct(m.a, m.b)}"></i></span><em>${fmt(m)}</em>` : ''}</div></li>`).join('')}</ul></section>`;
 }
 function cjRegHtml(c) {
-  const ls = [...CJ_RES.slice().reverse().map(([r, p]) => [r === 'Sem resposta' ? 'Contato sem resposta' : r, '+' + p]), ['Lead do site respondido em até 15 min', '+' + CJ_RAPIDO], ['Missão do dia batida', '+' + CJ_MISSAO], ['Contrato fechado', `+${CJ_FECHA} e +1 a cada R$ 10`]];
-  return `<section class="cj-c cj-reg" aria-labelledby="cj-rg"><span class="cj-eb" id="cj-rg">${ic('list-checks')}Como ganhar pontos</span>
+  const P = c.P, ls = [...CJ_RES.map(([r], i) => [r === 'Sem resposta' ? 'Contato sem resposta' : r, '+' + P.res[i]]).reverse(), ['Lead do site respondido em até 15 min', '+' + P.rapido], ['Missão do dia batida', '+' + P.missao], ['Contrato fechado', `+${P.fecha} e +1 a cada ${cmDinheiro(P.reais * 100)}`]];
+  return `<section class="cj-c cj-reg" aria-labelledby="cj-rg"><div class="cj-dh"><span class="cj-eb" id="cj-rg">${ic('list-checks')}Como ganhar pontos</span><button type="button" class="cj-lk" data-a="cjMetas">Mudar pontos</button></div>
 <ul class="cj-pts">${ls.map(([t, p]) => `<li><span>${t}</span><b>${p}</b></li>`).join('')}</ul>
-<p class="cj-sub">Conta o que entra pelo Registrar contato, na ficha do lead. O mesmo restaurante conta uma vez por dia, com o melhor resultado. Um "sem interesse" também vale ponto: lead resolvido limpa o funil. Pontos, nível e conquistas recomeçam no dia 1º; sequência e recordes continuam.</p></section>`;
+<p class="cj-sub">Conta o que entra pelo Registrar contato, na ficha do lead. O mesmo restaurante conta uma vez por dia, com o melhor resultado.${P.res[3] > 0 ? ' Um "sem interesse" também vale ponto: lead resolvido limpa o funil.' : ''} Pontos, nível e conquistas recomeçam no dia 1º; sequência e recordes continuam.</p></section>`;
 }
 function cjRecHtml(c) {
   const ls = [['Melhor mês em contratos', c.melhorMes.v ? `${cmDinheiro(c.melhorMes.v)}<small>${cjMesNome(c.melhorMes.m)} de ${c.melhorMes.m.slice(0, 4)}</small>` : '<small>nenhum contrato ainda</small>'],
@@ -418,21 +424,30 @@ A.cjIr = v => {
   if (v === 'site') { cmSegVai('site'); CM.cv = 'kanban'; CM.met = 'novos'; } else { CM.cv = 'follow'; CM.met = ''; }
   R.comercial(); scrollTo(0, 0);
 };
-/* metas: valem pra quem vê o Comercial; o valor é do mês aberto, os contatos por dia valem dali pra frente */
+/* metas e pontos: o valor é do mês aberto; missão, pontos e níveis valem dali pra frente e recontam o mês inteiro */
 A.cjMetas = () => {
-  const mes = cjDia(new Date()).slice(0, 7), nm = cjMesNome(mes), v = cjMeta(mes);
-  abre(`${gh(ic('target'), 'Comercial')}<h3>Metas de ${nm}</h3><p class="meta">Valem pra todo mundo que vê o Comercial.</p>
-<form class="fm" data-f="cjmetas"><label>Meta de ${nm} em contratos novos (R$)<input name="v" type="number" min="0" step="any" inputmode="decimal" placeholder="8000" value="${v ? v / 100 : ''}"></label>
-<label>Missão do dia: contatos por dia<input name="c" type="number" min="1" max="300" step="1" inputmode="numeric" required value="${cjG()}"></label>
-<p class="meta">A régua dos níveis acompanha a missão: com mais contatos por dia, cada nível pede mais pontos.</p>
-<button class="bt pri w" type="submit">Salvar metas</button></form>`);
+  const mes = cjDia(new Date()).slice(0, 7), nm = cjMesNome(mes), v = cjMeta(mes), P = cjP(), nv = cjNivel(0).ls.slice(1);
+  const num = (n, l, val, min = 0, max = 100000) => `<label>${l}<input name="${n}" type="number" min="${min}" max="${max}" step="1" inputmode="numeric" required value="${val}"></label>`;
+  const sec = (t, h) => `<fieldset class="pg-fs"><legend>${t}</legend><div class="two">${h}</div></fieldset>`;
+  abre(`${gh(ic('target'), 'Comercial')}<h3>Metas e pontos</h3><p class="meta">Mudou ponto ou nível, o mês inteiro é contado de novo, até o que já foi feito.</p>
+<form class="fm cj-fmp" data-f="cjmetas">
+${sec(`Metas de ${nm}`, `<label>Contratos novos no mês (R$)<input name="v" type="number" min="0" step="any" inputmode="decimal" placeholder="8000" value="${v ? v / 100 : ''}"></label>${num('c', 'Missão: contatos por dia', cjG(), 1, 300)}`)}
+${sec('Pontos por contato registrado', CJ_RES.map(([r], i) => num('r' + i, r, P.res[i])).join(''))}
+${sec('Pontos extras', num('pm', 'Missão do dia batida', P.missao) + num('pr', 'Lead do site em até 15 min', P.rapido) + num('pf', 'Contrato fechado', P.fecha) + num('pv', 'Contrato: +1 ponto a cada (R$)', P.reais, 1))}
+${sec('Pontos no mês pra chegar em cada nível', nv.map(x => num('n' + x.i, x.n, x.min, 1)).join(''))}
+<button class="bt pri w" type="submit">Salvar</button></form>`);
 };
 SUB.cjmetas = async fd => {
-  const mes = cjDia(new Date()).slice(0, 7), v = cmCents(fd.get('v')), n = cmInt(fd.get('c'));
+  const mes = cjDia(new Date()).slice(0, 7), v = cmCents(fd.get('v')), n = cmInt(fd.get('c')), I = k => cmInt(fd.get(k));
   if (!n || n < 1) return toast('Ponha quantos contatos por dia valem a missão.', 3000, 'error');
   if (v != null && v < 0) return toast('A meta não pode ser negativa.', 3000, 'error');
-  const p = {contatosDia: n, metas: {[mes]: v || 0}, atualizadoEm: firebase.firestore.FieldValue.serverTimestamp(), atualizadoPor: pjGetFirstName()};
-  try { await pjC('app_config').doc('comercial').set(p, {merge: true}); } catch (_) { return toast('Não deu para salvar as metas. Tente de novo.', 3500, 'error'); }
-  CJ.cfg = {...CJ.cfg, contatosDia: n, metas: {...(CJ.cfg.metas || {}), [mes]: v || 0}};
-  fecha(); cjAtu(); toast('Metas salvas.');
+  const pontos = {res: CJ_RES.map((_, i) => I('r' + i)), missao: I('pm'), rapido: I('pr'), fecha: I('pf'), reais: I('pv')};
+  if ([...pontos.res, pontos.missao, pontos.rapido, pontos.fecha].some(x => x == null || x < 0)) return toast('Ponha os pontos em números inteiros, de 0 pra cima.', 3500, 'error');
+  if (!pontos.reais || pontos.reais < 1) return toast('No contrato, diga a cada quantos reais entra 1 ponto.', 3500, 'error');
+  const niveis = CJ_NIV.slice(1).map((_, i) => I('n' + (i + 1)));
+  if (niveis.some((x, i) => x == null || x < 1 || (i > 0 && x <= niveis[i - 1]))) return toast('Cada nível precisa pedir mais pontos que o anterior.', 3500, 'error');
+  const p = {contatosDia: n, metas: {[mes]: v || 0}, pontos, niveis, atualizadoEm: firebase.firestore.FieldValue.serverTimestamp(), atualizadoPor: pjGetFirstName()};
+  try { await pjC('app_config').doc('comercial').set(p, {merge: true}); } catch (_) { return toast('Não deu para salvar. Tente de novo.', 3500, 'error'); }
+  CJ.cfg = {...CJ.cfg, contatosDia: n, metas: {...(CJ.cfg.metas || {}), [mes]: v || 0}, pontos, niveis};
+  fecha(); cjAtu(); toast('Metas e pontos salvos.');
 };

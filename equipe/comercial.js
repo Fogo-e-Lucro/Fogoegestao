@@ -311,7 +311,7 @@ function cmTela() {
   const s = sec('comercial'), parceiros = CM.area === 'parceiros', metas = CM.area === 'metas';
   const acao = parceiros
     ? `<button class="bt pri" data-a="cmparceironovo">${ic('plus')}Novo parceiro</button>`
-    : metas ? `<button class="bt pri" data-a="cjMetas">${ic('target')}Mudar metas</button>`
+    : metas ? `<button class="bt pri" data-a="cjMetas">${ic('target')}Mudar metas e pontos</button>`
     : `<button class="bt pri" data-a="cmnovo">${ic('plus')}Novo lead</button>`;
   const topo = `<div class="topo"><div><h2 id="cm-tt">${parceiros ? 'Parceiros' : metas ? 'Metas' : 'Comercial'}</h2><p class="lock">${ic('lock-simple')}${parceiros ? 'Acesso da conta principal' : 'Só administradores veem esta aba'}</p></div>${parceiros || CM.st === 'ok' ? acao : ''}</div>`;
   const areas = `<div class="segc cm-areas" role="group" aria-label="Áreas do Comercial">
