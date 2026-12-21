@@ -105,7 +105,6 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cmj-css">
 const CM_ETP = [['novo_lead', 'Novo lead', '#374151', 'user-plus'], ['contato_feito', 'Contato feito', '#2F62EE', 'chat-circle-text'], ['reuniao_marcada', 'Reunião marcada', '#0E7490', 'calendar-check'], ['negociacao', 'Negociação', '#A0660A', 'handshake'], ['follow_up', 'Follow-up', '#C8401F', 'arrows-clockwise'], ['fechado_win', 'Fechado', '#15803d', 'trophy'], ['perdido', 'Perdido', '#C9353A', 'x-circle']];
 const CM_ETN = Object.fromEntries(CM_ETP.map(e => [e[0], e[1]])), CM_ETC = Object.fromEntries(CM_ETP.map(e => [e[0], e[2]])), CM_FECH = ['fechado_win', 'perdido'];
 const CM_ORIG = [['lead_formulario', 'Formulário do site'], ['indicacao', 'Indicação'], ['abrasel', 'ABRASEL'], ['prospeccao_ativa', 'Prospecção ativa']];
-const CM_RESP = [['david', 'David'], ['eduarda', 'Eduarda']];
 /* espaços do Comercial, sempre separados (sem "Todos"): quem veio do site, a prospecção ativa e o resto. O último escolhido fica guardado no aparelho. */
 const CM_SEGS = [['site', 'Do site'], ['prosp', 'Prospecção ativa'], ['outros', 'Indicação e outros']];
 const cmSegSalvo = () => { try { const v = localStorage.getItem('fg_cm_seg'); return CM_SEGS.some(s => s[0] === v) ? v : 'site'; } catch (_) { return 'site'; } };
@@ -147,7 +146,7 @@ const CM_T = {n: 'number', r: 'number', d: 'date', h: 'datetime-local', e: 'emai
 const CM_CAMPOS = [
   ['Anotações', [['ultima_visita_impressao', 'O que foi conversado', 'x', 'placeholder="O que ele disse, o próximo passo, o gancho"', 1]]],
   ['Contato',[['name', 'Restaurante', 't', 'required maxlength="200"', 1], ['socio_nome', 'Pessoa de contato', 't'], ['whatsapp', 'WhatsApp', 't', 'inputmode="tel"'], ['instagram_url', 'Instagram', 't', 'placeholder="@ ou link"', 1], ['email', 'E-mail', 'e'], ['website_url', 'Site', 't']]],
-  ['Negociação', [['responsavel', 'Quem cuida', 's'], ['origem', 'Origem', 's'], ['valor_proposta_cents', 'Valor da proposta (R$)', 'r', 'min="0" step="0.01" inputmode="decimal"'], ['probabilidade', 'Chance de fechar (%)', 'n', 'min="0" max="100"'], ['proximo_followup_at', 'Próximo retorno', 'h'], ['previsao_fechamento', 'Previsão de fechamento', 'd'], ['motivo_perda', 'Motivo da perda', 'x', '', 1]]],
+  ['Negociação', [['origem', 'Origem', 's'], ['valor_proposta_cents', 'Valor da proposta (R$)', 'r', 'min="0" step="0.01" inputmode="decimal"'], ['probabilidade', 'Chance de fechar (%)', 'n', 'min="0" max="100"'], ['proximo_followup_at', 'Próximo retorno', 'h'], ['previsao_fechamento', 'Previsão de fechamento', 'd'], ['motivo_perda', 'Motivo da perda', 'x', '', 1]]],
   ['Qualificação', [['faturamento', 'Faturamento', 't'], ['unidades_count', 'Unidades', 'n', 'min="0"'], ['trafego_pago', 'Tráfego pago', 't'], ['qualificado', 'Qualificado', 'b'], ['tem_ifood', 'Tem iFood', 'b'], ['tem_delivery_proprio', 'Delivery próprio', 'b'], ['tem_fidelidade', 'Tem fidelidade', 'b'], ['ja_tem_crm', 'Já tem CRM', 'b']]],
   ['Endereço', [['localizacao', 'Localização', 't', '', 1], ['endereco_rua', 'Rua e número', 't', '', 1], ['endereco_bairro', 'Bairro', 't'], ['endereco_cidade', 'Cidade', 't'], ['endereco_uf', 'UF', 't', 'maxlength="2"'], ['endereco_cep', 'CEP', 't', 'inputmode="numeric"']]],
   ['Google', [['gmb_url', 'Link do Google Maps', 't', '', 1], ['gmb_score', 'Nota no Google', 'n', 'min="0"']]],
@@ -174,7 +173,6 @@ const CM_LISTAS = Date.parse('2026-12-13T00:00:00-03:00');
 const cmDele = l => cmSeg(l) === 'prosp' && (!!l.clickup_task_id || Date.parse(l.created_at) < CM_LISTAS);
 const cmOrdena = () => CM.leads.sort((a, b) => cmDele(b) - cmDele(a));
 const cmOrig = k => (CM_ORIG.find(o => o[0] === k) || [])[1] || k || 'Sem origem';
-const cmResp = k => (CM_RESP.find(o => o[0] === k) || [])[1] || k || '';
 const cmCidade = l => l.endereco_cidade || l.localizacao || '';
 const cmParou = l => !cmQuente(l) || l.faturamento ? '' : !l.instagram_url ? 'Parou no Instagram' : !l.whatsapp ? 'Parou no WhatsApp' : 'Parou no faturamento';
 const cmRet = l => { if (!cmAberto(l) || !l.proximo_followup_at) return null; const t = new Date(l.proximo_followup_at); if (isNaN(t)) return null;
@@ -217,7 +215,6 @@ function cmFiltros() {
 
 /* peças da tela */
 const cmVazio = (a, b) => `<p class="vz"><b>${a}</b><br>${b}</p>`;
-const cmAv = (r, s = 24) => r ? `<span class="pa" style="--pc:${PAL[[...String(r)].reduce((a, c) => a + c.charCodeAt(0), 0) % PAL.length]};--s:${s}px" title="${esc(cmResp(r))}">${esc(cmResp(r).charAt(0).toUpperCase())}</span>` : '';
 const cmLinkWa = l => { const w = cmWa(l.whatsapp); return w ? `<a class="wa" data-a="wa" href="https://api.whatsapp.com/send?phone=${w}" target="_blank" rel="noopener" draggable="false" aria-label="Abrir o WhatsApp de ${esc(l.name)}">${ic('whatsapp-logo')}</a>` : ''; };
 /* cartão verde de propostas: anéis girando ao fundo (igual ao painel do site) e o anel de quantas já têm retorno marcado */
 const cmAneis = `<svg class="aneis" viewBox="0 0 600 600" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map(k => `<circle cx="300" cy="300" r="${44 * k}" pathLength="100" stroke-dasharray="93 7" stroke-opacity="${(0.088 + 0.012 * k).toFixed(3)}" transform="rotate(${67 * (k - 1)} 300 300)"/>`).join('')}</svg>`;
@@ -242,7 +239,7 @@ function cmCard(l, jan) {
   const lugar = cid ? cid + (cmUf(l) ? '/' + cmUf(l) : '') : '', orig = l.origem && !['prospeccao_ativa', 'lead_formulario'].includes(l.origem) ? cmOrig(l.origem) : '';
   const o = [lugar || (h ? '@' + h : ''), orig].filter(Boolean).map(x => `<span class="ell">${esc(x)}</span>`).join('<span aria-hidden="true">·</span>');
   const l3 = cmQuente(l) ? `<div class="r3"><i class="dot" style="--e:${l.qualificado ? '#15803d' : '#d97706'}"></i>${esc(pd ? 'Site · ' + pd.charAt(0).toLowerCase() + pd.slice(1) : 'Site' + (fx ? ' · ' + fx : ''))}</div>` : '';
-  const l4 = l.valor_proposta_cents != null || l.responsavel ? `<div class="r4"><span>${cmProp(l)}</span>${cmAv(l.responsavel)}</div>` : '';
+  const l4 = l.valor_proposta_cents != null ? `<div class="r4"><span>${cmProp(l)}</span></div>` : '';
   /* na janela da etapa o cartão ganha a lixeira (o botão por dentro do cartão não abre a ficha: o clique e o Enter param nele) */
   const del = jan ? `<button type="button" class="wa cmk-del" data-a="cmEtExc" data-v="${id}" aria-label="Excluir ${esc(l.name || 'lead')}" title="Excluir">${ic('trash')}</button>` : '';
   return `<div class="ld" ${jan ? '' : 'draggable="true" '}role="button" tabindex="0" data-a="${jan ? 'cmEtLead' : 'cmlead'}" data-v="${id}" data-lead="${id}"><div class="r1"><b>${esc(l.name || 'Sem nome')}</b>${ig || cmWa(l.whatsapp) || del ? `<span class="cmk-ic">${ig}${cmLinkWa(l)}${del}</span>` : ''}</div>
@@ -268,12 +265,12 @@ function cmEtJan(k, top = 0) {
 /* depois de salvar ou excluir: se a ficha veio da janela da etapa, volta pra ela na mesma altura; senão fecha */
 const cmSai = () => { CM.ab = null; if (CM.etv && CM.etj) cmEtJan(CM.etj.k, CM.etj.top); else fecha(); };
 function cmLista(vl) {
-  return `<div class="tbw" data-sc><table class="tb"><thead><tr><th>Nome</th><th>Etapa</th><th>Origem</th><th>Cidade</th><th>Quem</th><th class="num">Proposta</th><th>Retorno</th></tr></thead><tbody>${vl.map(l => { const r = cmRet(l), h = cmHandle(l.instagram_url), e = cmEtapa(l);
-    return `<tr data-a="cmlead" data-v="${esc(l.id)}" tabindex="0"><td><b>${esc(l.name || 'Sem nome')}</b><small>${h ? '@' + esc(h) : 'sem Instagram'}</small></td><td><span class="spl" style="--c:${CM_ETC[e]}">${CM_ETN[e]}</span></td><td>${esc(cmOrig(l.origem))}</td><td>${esc(cmCidade(l))}</td><td>${cmAv(l.responsavel)}</td><td class="num">${cmProp(l)}</td><td><span class="qd ${r ? r[1] : ''}">${r ? r[0] : cmIdade(l.created_at)}</span></td></tr>`; }).join('')}</tbody></table></div>`;
+  return `<div class="tbw" data-sc><table class="tb"><thead><tr><th>Nome</th><th>Etapa</th><th>Origem</th><th>Cidade</th><th class="num">Proposta</th><th>Retorno</th></tr></thead><tbody>${vl.map(l => { const r = cmRet(l), h = cmHandle(l.instagram_url), e = cmEtapa(l);
+    return `<tr data-a="cmlead" data-v="${esc(l.id)}" tabindex="0"><td><b>${esc(l.name || 'Sem nome')}</b><small>${h ? '@' + esc(h) : 'sem Instagram'}</small></td><td><span class="spl" style="--c:${CM_ETC[e]}">${CM_ETN[e]}</span></td><td>${esc(cmOrig(l.origem))}</td><td>${esc(cmCidade(l))}</td><td class="num">${cmProp(l)}</td><td><span class="qd ${r ? r[1] : ''}">${r ? r[0] : cmIdade(l.created_at)}</span></td></tr>`; }).join('')}</tbody></table></div>`;
 }
 function cmLinhaFu(l, g) {
   const id = esc(l.id), v = l.valor_proposta_cents != null ? cmDinheiro(l.valor_proposta_cents) : '';
-  return `<div class="fr"><div class="nm" role="button" tabindex="0" data-a="cmlead" data-v="${id}"><b>${esc(l.name || 'Sem nome')}</b><span>${esc([CM_ETN[cmEtapa(l)], v, cmQuando(l, g), cmResp(l.responsavel)].filter(Boolean).join(' · '))}</span></div>${cmLinkWa(l)}
+  return `<div class="fr"><div class="nm" role="button" tabindex="0" data-a="cmlead" data-v="${id}"><b>${esc(l.name || 'Sem nome')}</b><span>${esc([CM_ETN[cmEtapa(l)], v, cmQuando(l, g)].filter(Boolean).join(' · '))}</span></div>${cmLinkWa(l)}
 <select class="slc" data-ch="cmret" data-v="${id}" aria-label="Remarcar o retorno de ${esc(l.name)}">${opts([['', g === 'semdata' ? 'Marcar retorno' : 'Remarcar'], ['1', 'Amanhã'], ['3', 'Em 3 dias'], ['7', 'Em 1 semana']].concat(g === 'semdata' ? [] : [['x', 'Tirar a data']]), '')}</select></div>`;
 }
 /* devolve [html, texto da contagem] */
@@ -430,7 +427,7 @@ A.cmjret = async op => { const p = cmRemarca(CM.ab, op); cmJAtu(['proximo_follow
 function cmCampo([c, n, k, x = '', w], l, e) {
   const v = CM_K[k][0](l[c]), cl = w ? ' class="cm-full"' : '';
   if (k === 'b') return `<label class="ckx"><input type="checkbox" name="${c}"${v ? ' checked' : ''}>${n}</label>`;
-  if (k === 's') { const L = c === 'origem' ? [['', 'Sem origem']].concat(CM_ORIG) : [['', 'Sem responsável']].concat(CM_RESP);
+  if (k === 's') { const L = [['', 'Sem origem']].concat(CM_ORIG);
     return `<label${cl}>${n}<select name="${c}">${opts(L.some(o => o[0] === v) ? L : L.concat([[v, v]]), v)}</select></label>`; }
   if (k === 'x') return `<label class="cm-full"${c === 'motivo_perda' ? ` id="cm-mp"${e === 'perdido' ? '' : ' hidden'}` : ''}>${n}<textarea name="${c}" rows="3"${x ? ' ' + x : ''}>${esc(v)}</textarea></label>`;
   return `<label${cl}>${n}<input name="${c}" type="${CM_T[k] || 'text'}"${k === 'n' ? ' step="any"' : ''} value="${esc(v)}" ${x}></label>`;
@@ -469,7 +466,7 @@ function cmJNeg(l) {
   const it = [[cmQuente(l) ? 'Faixa informada' : 'Faturamento', fv ? esc(fv.charAt(0).toUpperCase() + fv.slice(1)) + (est ? ' <small>estimado</small>' : '') : ''],
     ['Unidades', tx(l.unidades_count)], ['Nota no Google', tx(l.gmb_score)],
     ['Proposta', l.valor_proposta_cents != null ? tx(cmMoney(l.valor_proposta_cents)) : ''], ['Chance de fechar', l.probabilidade != null ? tx(l.probabilidade + '%') : ''],
-    ['Formulário', tx(cmParou(l))], ['Quem cuida', tx(cmResp(l.responsavel))]].filter(([, v]) => v);
+    ['Formulário', tx(cmParou(l))]].filter(([, v]) => v);
   return `<small>${ic('chart-bar')}Negócio</small>${it.length ? `<dl class="cmj-dl">${it.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : '<p class="cmj-0">Nada anotado ainda.</p>'}`;
 }
 function cmJOnde(l) {
@@ -603,12 +600,12 @@ function cmNovo(pre) {
   abre(`${gh(ic('briefcase'), 'Comercial')}<h3>Novo lead</h3><p class="meta">Entra em Novo lead. Lead do site chega sozinho.</p>
 <form class="fm" data-f="cmnovo"><label>Nome do restaurante<input name="n" required maxlength="200" autocomplete="off" value="${esc(pre.n || '')}"></label>
 <div class="two"><label>Instagram<input name="ig" placeholder="@ ou link" autocomplete="off"></label><label>Cidade<input name="cid" value="${esc(pre.cid || 'Fortaleza')}"></label></div>
-<div class="two"><label>Origem<select name="o">${opts(CM_ORIG.filter(o => o[0] !== 'lead_formulario'), CM.seg === 'outros' ? 'indicacao' : 'prospeccao_ativa')}</select></label><label>Quem cuida<select name="r">${opts(CM_RESP, 'david')}</select></label></div>
+<label>Origem<select name="o">${opts(CM_ORIG.filter(o => o[0] !== 'lead_formulario'), CM.seg === 'outros' ? 'indicacao' : 'prospeccao_ativa')}</select></label>
 <button class="bt pri w" type="submit">Criar lead</button></form>`);
 }
 SUB.cmnovo = async fd => {
   const n = String(fd.get('n') || '').trim(); if (!n) return toast('Dê um nome ao restaurante.', 3000, 'error');
-  const p = cmTempos({name: n, instagram_url: cmTxt(fd.get('ig')), endereco_cidade: cmTxt(fd.get('cid')), origem: fd.get('o') || null, responsavel: fd.get('r') || null, stage: 'novo_lead',
+  const p = cmTempos({name: n, instagram_url: cmTxt(fd.get('ig')), endereco_cidade: cmTxt(fd.get('cid')), origem: fd.get('o') || null, responsavel: 'david', /* o Comercial é só do David (21/12/2026) */ stage: 'novo_lead',
     qualificado: false, tem_ifood: false, tem_delivery_proprio: false, tem_fidelidade: false, ja_tem_crm: false}, null);
   const {data, error} = await cmRes(CM.sb.from('crm_deals').insert(p).select().single());
   if (error || !data) return toast('Não deu para salvar. Confira os campos e tente de novo.', 3500, 'error');
@@ -622,8 +619,8 @@ function cmLevar(n, cid) { CM.pre = {n, cid}; go('#comercial'); }
 const cmCel = v => { const s = v == null ? '' : String(v); return '"' + (/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
 A.cmcsv = () => {
   const ls = cmVis(true); if (!ls.length) return toast('Não há leads para exportar.', 3000, 'error');
-  const linhas = [['Nome', 'Sócio', 'Instagram', 'WhatsApp', 'Email', 'Cidade', 'Origem', 'Responsável', 'Etapa', 'Valor da proposta', 'Probabilidade', 'Previsão de fechamento', 'Próximo follow-up', 'Qualificado', 'Faturamento', 'Criado em']]
-    .concat(ls.map(l => { const h = cmHandle(l.instagram_url); return [l.name || '', l.socio_nome || '', h ? '@' + h : '', l.whatsapp || '', l.email || '', cmCidade(l), cmOrig(l.origem), cmResp(l.responsavel), CM_ETN[cmEtapa(l)],
+  const linhas = [['Nome', 'Sócio', 'Instagram', 'WhatsApp', 'Email', 'Cidade', 'Origem', 'Etapa', 'Valor da proposta', 'Probabilidade', 'Previsão de fechamento', 'Próximo follow-up', 'Qualificado', 'Faturamento', 'Criado em']]
+    .concat(ls.map(l => { const h = cmHandle(l.instagram_url); return [l.name || '', l.socio_nome || '', h ? '@' + h : '', l.whatsapp || '', l.email || '', cmCidade(l), cmOrig(l.origem), CM_ETN[cmEtapa(l)],
       cmMoney(l.valor_proposta_cents), l.probabilidade != null ? l.probabilidade + '%' : '', cmD('d', l.previsao_fechamento), cmD('dh', l.proximo_followup_at), l.qualificado ? 'Sim' : 'Não', l.faturamento || '', cmD('dh', l.created_at)]; }));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + linhas.map(r => r.map(cmCel).join(',')).join('\r\n')], {type: 'text/csv;charset=utf-8'}));
