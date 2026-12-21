@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<base href="/fotoshots/">
+<title>Pizzas novas da Hot</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Fotos dos 14 sabores novos da Pizza Hot para aprovação.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pizzas novas da Hot">
+<meta property="og:description" content="Fotos dos 14 sabores novos para aprovação.">
+<meta property="og:url" content="https://fogoegestao.com.br/fotoshots/">
+<meta property="og:image" content="https://fogoegestao.com.br/fotoshots/img/capa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" type="image/png" href="img/chama.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<style>
+@font-face{font-family:"Montserrat";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/montserrat-400.woff2) format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/montserrat-600.woff2) format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:800;font-style:normal;font-display:swap;src:url(fonts/montserrat-800.woff2) format("woff2")}
+:root{color-scheme:light;--bg:#fff;--ink:#191512;--muted:#5e574f;--line:#ebe5db;--soft:#f7f3ed;--accent:#e85d14;--fogo:linear-gradient(90deg,#f5200a,#f83a0c 45%,#ff8a14)}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.w{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+.topo{border-bottom:1px solid var(--line)}
+.topo::before,.pe::before{content:"";display:block;height:6px;background:var(--fogo)}
+.barra{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:20px;padding-bottom:20px}
+.logo{display:block;height:clamp(52px,7vw,72px);width:auto}
+.para{margin:0;color:var(--muted);font-size:14px;font-weight:600}
+.intro{padding-top:clamp(28px,5vw,56px);padding-bottom:clamp(20px,3vw,32px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+h1{font-weight:800;font-size:clamp(32px,5.2vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.intro p{margin:0 0 12px;font-size:17px;max-width:60ch}
+.intro p:last-child{margin-bottom:0}
+.como{background:var(--soft);border-radius:10px;padding:14px 16px}
+.como strong{color:var(--accent);white-space:nowrap}
+.dica{color:var(--muted);font-size:14px!important}
+@media(max-width:760px){.intro{grid-template-columns:minmax(0,1fr)}}
+main{padding-bottom:clamp(40px,6vw,72px)}
+.sabor{padding-top:clamp(22px,3vw,32px);padding-bottom:6px;border-top:1px solid var(--line)}
+.sabor:first-child{border-top:0}
+.sh{display:flex;align-items:baseline;gap:12px;margin:0 0 14px}
+.n{font-weight:800;font-size:clamp(24px,3vw,30px);color:var(--accent);font-variant-numeric:tabular-nums;line-height:1}
+h2{font-weight:800;font-size:clamp(19px,2.4vw,24px);line-height:1.2;margin:0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.4vw,16px)}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+figure{margin:0}
+.ph{display:block;border-radius:8px;overflow:hidden;background:var(--soft);outline-offset:3px}
+.ph:focus-visible{outline:3px solid var(--accent)}
+.ph img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover}
+@media(hover:hover){.ph img{transition:transform .25s ease}.ph:hover img{transform:scale(1.03)}}
+figcaption{padding:8px 2px 0;font-size:14px;font-weight:600;line-height:1.3}
+figcaption b{color:var(--accent);font-size:17px;font-weight:800;margin-right:4px}
+.orig figcaption{color:var(--muted);font-weight:400}
+.pe{background:var(--soft)}
+.pe .w{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-top:22px;padding-bottom:max(22px,env(safe-area-inset-bottom,0px))}
+.pe img{height:44px;width:auto}
+.pe p{margin:0;font-size:14px;color:var(--muted)}
+.pe p strong{color:var(--ink)}
+.pe a{margin-left:auto;color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;border-bottom:2px solid var(--accent)}
+#lb{position:fixed;inset:0;z-index:50;background:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+#lb[hidden]{display:none}
+.lt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 4px 10px}
+#lbCap{margin:0;font-weight:600;font-size:15px;line-height:1.3}
+.st{display:flex;align-items:center;justify-content:center;min-height:0}
+#lbImg{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:6px}
+.lb-nav{display:flex;justify-content:center;gap:12px;padding-top:10px}
+.bt{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.bt:hover{border-color:var(--accent)}
+.bt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bt svg{width:22px;height:22px}
+@media(prefers-reduced-motion:reduce){.ph img{transition:none!important}.ph:hover img{transform:none!important}}
+</style>
+</head>
+<body>
+<header class="topo">
+<div class="w barra">
+<img class="logo" src="img/logo-fogo-e-lucro.png" alt="Fogo e Lucro, marketing para restaurantes" width="520" height="248">
+<p class="para">Para a Pizza Hot · dezembro de 2026</p>
+</div>
+</header>
+<div class="w intro">
+<h1>Fotos dos 14 sabores novos</h1>
+<div>
+<p>Cada sabor tem a foto original e três fotos novas no mesmo padrão: fundo claro, tábua preta e pano xadrez.</p>
+<p class="como">Para aprovar ou pedir algum ajuste, é só mandar o número do sabor e o da foto. Por exemplo: <strong>05, foto 2</strong>.</p>
+<p class="dica">Toque em qualquer foto para ver em tela cheia.</p>
+</div>
+</div>
+<main class="w">
+<section class="sabor" id="sabor-01" aria-labelledby="t01"><div class="sh"><span class="n">01</span><h2 id="t01">Carne, catupiry e batata palha</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot01-manu.jpg" data-cap="01 · Carne, catupiry e batata palha · Foto original"><img src="fotos/hot01-manu.jpg" alt="Foto original da pizza de carne, catupiry e batata palha" width="600" height="800" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot01-1.jpg" data-cap="01 · Carne, catupiry e batata palha · Foto 1, inteira na tábua"><img src="fotos/hot01-1.jpg" alt="Pizza de carne, catupiry e batata palha, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot01-2.jpg" data-cap="01 · Carne, catupiry e batata palha · Foto 2, de perto"><img src="fotos/hot01-2.jpg" alt="Pizza de carne, catupiry e batata palha, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot01-3.jpg" data-cap="01 · Carne, catupiry e batata palha · Foto 3, mão puxando a fatia"><img src="fotos/hot01-3.jpg" alt="Pizza de carne, catupiry e batata palha, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-02" aria-labelledby="t02"><div class="sh"><span class="n">02</span><h2 id="t02">Tomatinho e pesto</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot02-manu.jpg" data-cap="02 · Tomatinho e pesto · Foto original"><img src="fotos/hot02-manu.jpg" alt="Foto original da pizza de tomatinho e pesto" width="600" height="800" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot02-1.jpg" data-cap="02 · Tomatinho e pesto · Foto 1, inteira na tábua"><img src="fotos/hot02-1.jpg" alt="Pizza de tomatinho e pesto, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot02-2.jpg" data-cap="02 · Tomatinho e pesto · Foto 2, de perto"><img src="fotos/hot02-2.jpg" alt="Pizza de tomatinho e pesto, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot02-3.jpg" data-cap="02 · Tomatinho e pesto · Foto 3, mão puxando a fatia"><img src="fotos/hot02-3.jpg" alt="Pizza de tomatinho e pesto, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-03" aria-labelledby="t03"><div class="sh"><span class="n">03</span><h2 id="t03">Salame, cebola roxa e bacon</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot03-manu.jpg" data-cap="03 · Salame, cebola roxa e bacon · Foto original"><img src="fotos/hot03-manu.jpg" alt="Foto original da pizza de salame, cebola roxa e bacon" width="600" height="800" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot03-1.jpg" data-cap="03 · Salame, cebola roxa e bacon · Foto 1, inteira na tábua"><img src="fotos/hot03-1.jpg" alt="Pizza de salame, cebola roxa e bacon, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot03-2.jpg" data-cap="03 · Salame, cebola roxa e bacon · Foto 2, de perto"><img src="fotos/hot03-2.jpg" alt="Pizza de salame, cebola roxa e bacon, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot03-3.jpg" data-cap="03 · Salame, cebola roxa e bacon · Foto 3, mão puxando a fatia"><img src="fotos/hot03-3.jpg" alt="Pizza de salame, cebola roxa e bacon, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-04" aria-labelledby="t04"><div class="sh"><span class="n">04</span><h2 id="t04">Salame, catupiry e manjericão</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot04-manu.jpg" data-cap="04 · Salame, catupiry e manjericão · Foto original"><img src="fotos/hot04-manu.jpg" alt="Foto original da pizza de salame, catupiry e manjericão" width="800" height="600" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot04-1.jpg" data-cap="04 · Salame, catupiry e manjericão · Foto 1, inteira na tábua"><img src="fotos/hot04-1.jpg" alt="Pizza de salame, catupiry e manjericão, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot04-2.jpg" data-cap="04 · Salame, catupiry e manjericão · Foto 2, de perto"><img src="fotos/hot04-2.jpg" alt="Pizza de salame, catupiry e manjericão, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot04-3.jpg" data-cap="04 · Salame, catupiry e manjericão · Foto 3, mão puxando a fatia"><img src="fotos/hot04-3.jpg" alt="Pizza de salame, catupiry e manjericão, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-05" aria-labelledby="t05"><div class="sh"><span class="n">05</span><h2 id="t05">Legumes</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot05-manu.jpg" data-cap="05 · Legumes · Foto original"><img src="fotos/hot05-manu.jpg" alt="Foto original da pizza de legumes" width="600" height="800" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot05-1.jpg" data-cap="05 · Legumes · Foto 1, inteira na tábua"><img src="fotos/hot05-1.jpg" alt="Pizza de legumes, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot05-2.jpg" data-cap="05 · Legumes · Foto 2, de perto"><img src="fotos/hot05-2.jpg" alt="Pizza de legumes, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot05-3.jpg" data-cap="05 · Legumes · Foto 3, mão puxando a fatia"><img src="fotos/hot05-3.jpg" alt="Pizza de legumes, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-06" aria-labelledby="t06"><div class="sh"><span class="n">06</span><h2 id="t06">Carne desfiada, bacon, catupiry e barbecue</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot06-manu.jpg" data-cap="06 · Carne desfiada, bacon, catupiry e barbecue · Foto original"><img src="fotos/hot06-manu.jpg" alt="Foto original da pizza de carne desfiada, bacon, catupiry e barbecue" width="600" height="800" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot06-1.jpg" data-cap="06 · Carne desfiada, bacon, catupiry e barbecue · Foto 1, inteira na tábua"><img src="fotos/hot06-1.jpg" alt="Pizza de carne desfiada, bacon, catupiry e barbecue, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot06-2.jpg" data-cap="06 · Carne desfiada, bacon, catupiry e barbecue · Foto 2, de perto"><img src="fotos/hot06-2.jpg" alt="Pizza de carne desfiada, bacon, catupiry e barbecue, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot06-3.jpg" data-cap="06 · Carne desfiada, bacon, catupiry e barbecue · Foto 3, mão puxando a fatia"><img src="fotos/hot06-3.jpg" alt="Pizza de carne desfiada, bacon, catupiry e barbecue, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-07" aria-labelledby="t07"><div class="sh"><span class="n">07</span><h2 id="t07">Brócolis, tomatinho, bacon e alho frito</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot07-manu.jpg" data-cap="07 · Brócolis, tomatinho, bacon e alho frito · Foto original"><img src="fotos/hot07-manu.jpg" alt="Foto original da pizza de brócolis, tomatinho, bacon e alho frito" width="600" height="800" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot07-1.jpg" data-cap="07 · Brócolis, tomatinho, bacon e alho frito · Foto 1, inteira na tábua"><img src="fotos/hot07-1.jpg" alt="Pizza de brócolis, tomatinho, bacon e alho frito, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot07-2.jpg" data-cap="07 · Brócolis, tomatinho, bacon e alho frito · Foto 2, de perto"><img src="fotos/hot07-2.jpg" alt="Pizza de brócolis, tomatinho, bacon e alho frito, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot07-3.jpg" data-cap="07 · Brócolis, tomatinho, bacon e alho frito · Foto 3, mão puxando a fatia"><img src="fotos/hot07-3.jpg" alt="Pizza de brócolis, tomatinho, bacon e alho frito, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-08" aria-labelledby="t08"><div class="sh"><span class="n">08</span><h2 id="t08">Camarão empanado</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot08-manu.jpg" data-cap="08 · Camarão empanado · Foto original"><img src="fotos/hot08-manu.jpg" alt="Foto original da pizza de camarão empanado" width="600" height="800" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot08-1.jpg" data-cap="08 · Camarão empanado · Foto 1, inteira na tábua"><img src="fotos/hot08-1.jpg" alt="Pizza de camarão empanado, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot08-2.jpg" data-cap="08 · Camarão empanado · Foto 2, de perto"><img src="fotos/hot08-2.jpg" alt="Pizza de camarão empanado, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot08-3.jpg" data-cap="08 · Camarão empanado · Foto 3, mão puxando a fatia"><img src="fotos/hot08-3.jpg" alt="Pizza de camarão empanado, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-09" aria-labelledby="t09"><div class="sh"><span class="n">09</span><h2 id="t09">Branca com tomatinho e parmesão</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot09-manu.jpg" data-cap="09 · Branca com tomatinho e parmesão · Foto original"><img src="fotos/hot09-manu.jpg" alt="Foto original da pizza branca com tomatinho e parmesão" width="600" height="800" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot09-1.jpg" data-cap="09 · Branca com tomatinho e parmesão · Foto 1, inteira na tábua"><img src="fotos/hot09-1.jpg" alt="Pizza branca com tomatinho e parmesão, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot09-2.jpg" data-cap="09 · Branca com tomatinho e parmesão · Foto 2, de perto"><img src="fotos/hot09-2.jpg" alt="Pizza branca com tomatinho e parmesão, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot09-3.jpg" data-cap="09 · Branca com tomatinho e parmesão · Foto 3, mão puxando a fatia"><img src="fotos/hot09-3.jpg" alt="Pizza branca com tomatinho e parmesão, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-10" aria-labelledby="t10"><div class="sh"><span class="n">10</span><h2 id="t10">Portuguesa</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot10-manu.jpg" data-cap="10 · Portuguesa · Foto original"><img src="fotos/hot10-manu.jpg" alt="Foto original da pizza portuguesa" width="600" height="800" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot10-1.jpg" data-cap="10 · Portuguesa · Foto 1, inteira na tábua"><img src="fotos/hot10-1.jpg" alt="Pizza portuguesa, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot10-2.jpg" data-cap="10 · Portuguesa · Foto 2, de perto"><img src="fotos/hot10-2.jpg" alt="Pizza portuguesa, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot10-3.jpg" data-cap="10 · Portuguesa · Foto 3, mão puxando a fatia"><img src="fotos/hot10-3.jpg" alt="Pizza portuguesa, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-11" aria-labelledby="t11"><div class="sh"><span class="n">11</span><h2 id="t11">Rúcula, tomatinho, azeitona e pesto</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot11-manu.jpg" data-cap="11 · Rúcula, tomatinho, azeitona e pesto · Foto original"><img src="fotos/hot11-manu.jpg" alt="Foto original da pizza de rúcula, tomatinho, azeitona e pesto" width="800" height="600" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot11-1.jpg" data-cap="11 · Rúcula, tomatinho, azeitona e pesto · Foto 1, inteira na tábua"><img src="fotos/hot11-1.jpg" alt="Pizza de rúcula, tomatinho, azeitona e pesto, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot11-2.jpg" data-cap="11 · Rúcula, tomatinho, azeitona e pesto · Foto 2, de perto"><img src="fotos/hot11-2.jpg" alt="Pizza de rúcula, tomatinho, azeitona e pesto, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot11-3.jpg" data-cap="11 · Rúcula, tomatinho, azeitona e pesto · Foto 3, mão puxando a fatia"><img src="fotos/hot11-3.jpg" alt="Pizza de rúcula, tomatinho, azeitona e pesto, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-12" aria-labelledby="t12"><div class="sh"><span class="n">12</span><h2 id="t12">Folhas, molho branco e alho frito</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot12-manu.jpg" data-cap="12 · Folhas, molho branco e alho frito · Foto original"><img src="fotos/hot12-manu.jpg" alt="Foto original da pizza de folhas, molho branco e alho frito" width="800" height="600" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot12-1.jpg" data-cap="12 · Folhas, molho branco e alho frito · Foto 1, inteira na tábua"><img src="fotos/hot12-1.jpg" alt="Pizza de folhas, molho branco e alho frito, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot12-2.jpg" data-cap="12 · Folhas, molho branco e alho frito · Foto 2, de perto"><img src="fotos/hot12-2.jpg" alt="Pizza de folhas, molho branco e alho frito, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot12-3.jpg" data-cap="12 · Folhas, molho branco e alho frito · Foto 3, mão puxando a fatia"><img src="fotos/hot12-3.jpg" alt="Pizza de folhas, molho branco e alho frito, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-13" aria-labelledby="t13"><div class="sh"><span class="n">13</span><h2 id="t13">Pepperoni, catupiry e pesto</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot13-manu.jpg" data-cap="13 · Pepperoni, catupiry e pesto · Foto original"><img src="fotos/hot13-manu.jpg" alt="Foto original da pizza de pepperoni, catupiry e pesto" width="600" height="800" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot13-1.jpg" data-cap="13 · Pepperoni, catupiry e pesto · Foto 1, inteira na tábua"><img src="fotos/hot13-1.jpg" alt="Pizza de pepperoni, catupiry e pesto, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot13-2.jpg" data-cap="13 · Pepperoni, catupiry e pesto · Foto 2, de perto"><img src="fotos/hot13-2.jpg" alt="Pizza de pepperoni, catupiry e pesto, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot13-3.jpg" data-cap="13 · Pepperoni, catupiry e pesto · Foto 3, mão puxando a fatia"><img src="fotos/hot13-3.jpg" alt="Pizza de pepperoni, catupiry e pesto, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section><section class="sabor" id="sabor-14" aria-labelledby="t14"><div class="sh"><span class="n">14</span><h2 id="t14">Doritos</h2></div><div class="grid"><figure class="orig"><a class="ph" href="fotos/hot14-manu.jpg" data-cap="14 · Doritos · Foto original"><img src="fotos/hot14-manu.jpg" alt="Foto original da pizza de Doritos" width="600" height="800" loading="lazy" decoding="async"></a><figcaption>Foto original</figcaption></figure><figure><a class="ph" href="fotos/hot14-1.jpg" data-cap="14 · Doritos · Foto 1, inteira na tábua"><img src="fotos/hot14-1.jpg" alt="Pizza de Doritos, inteira na tábua" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>1</b> Inteira na tábua</figcaption></figure><figure><a class="ph" href="fotos/hot14-2.jpg" data-cap="14 · Doritos · Foto 2, de perto"><img src="fotos/hot14-2.jpg" alt="Pizza de Doritos, de perto" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>2</b> De perto</figcaption></figure><figure><a class="ph" href="fotos/hot14-3.jpg" data-cap="14 · Doritos · Foto 3, mão puxando a fatia"><img src="fotos/hot14-3.jpg" alt="Pizza de Doritos, com a mão puxando a fatia" width="800" height="1200" loading="lazy" decoding="async"></a><figcaption><b>3</b> Mão puxando a fatia</figcaption></figure></div></section>
+</main>
+<footer class="pe">
+<div class="w">
+<img src="img/chama.png" alt="" width="88" height="120">
+<p><strong>Fogo e Lucro</strong> · Marketing para restaurantes</p>
+<a href="https://www.instagram.com/fogoelucro/">@fogoelucro</a>
+</div>
+</footer>
+<div id="lb" hidden role="dialog" aria-modal="true" aria-labelledby="lbCap">
+<div class="lt"><p id="lbCap"></p><button class="bt" id="lbClose" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="st"><img id="lbImg" alt=""></div>
+<div class="lb-nav"><button class="bt" id="lbPrev" type="button" aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="bt" id="lbNext" type="button" aria-label="Próxima foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+</div>
+<script>
+{
+const links = [...document.querySelectorAll("a.ph")];
+const lb = document.getElementById("lb");
+const im = document.getElementById("lbImg");
+const cap = document.getElementById("lbCap");
+const btClose = document.getElementById("lbClose");
+let atual = 0;
+let antes = null;
+let x0 = null;
+const mostrar = k => {
+  atual = (k + links.length) % links.length;
+  const a = links[atual];
+  im.src = a.getAttribute("href");
+  im.alt = a.querySelector("img").alt;
+  cap.textContent = a.dataset.cap;
+  const prox = new Image();
+  prox.src = links[(atual + 1) % links.length].getAttribute("href");
+};
+const abrir = k => {
+  antes = document.activeElement;
+  mostrar(k);
+  lb.hidden = false;
+  document.documentElement.style.overflow = "hidden";
+  btClose.focus();
+};
+const fechar = () => {
+  lb.hidden = true;
+  document.documentElement.style.overflow = "";
+  im.removeAttribute("src");
+  if (antes) antes.focus();
+};
+links.forEach((a, k) => a.addEventListener("click", ev => { ev.preventDefault(); abrir(k); }));
+btClose.addEventListener("click", fechar);
+document.getElementById("lbPrev").addEventListener("click", () => mostrar(atual - 1));
+document.getElementById("lbNext").addEventListener("click", () => mostrar(atual + 1));
+lb.addEventListener("click", ev => { if (ev.target === lb || ev.target.classList.contains("st")) fechar(); });
+addEventListener("keydown", ev => {
+  if (lb.hidden) return;
+  if (ev.key === "Escape") fechar();
+  else if (ev.key === "ArrowLeft") mostrar(atual - 1);
+  else if (ev.key === "ArrowRight") mostrar(atual + 1);
+});
+lb.addEventListener("touchstart", ev => { x0 = ev.touches[0].clientX; }, { passive: true });
+lb.addEventListener("touchend", ev => {
+  if (x0 === null) return;
+  const dx = ev.changedTouches[0].clientX - x0;
+  if (Math.abs(dx) > 50) mostrar(atual + (dx < 0 ? 1 : -1));
+  x0 = null;
+});
+}
+</script>
+</body>
+</html>
