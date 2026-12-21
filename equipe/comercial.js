@@ -168,6 +168,11 @@ const cmEtapa = l => CM_ETN[l.stage] ? l.stage : 'novo_lead';
 const cmAberto = l => !CM_FECH.includes(cmEtapa(l));
 const cmQuente = l => l.origem === 'lead_formulario';
 const cmSeg = l => l.origem === 'lead_formulario' ? 'site' : l.origem === 'prospeccao_ativa' ? 'prosp' : 'outros';
+/* Prospecção ativa: os leads que o David já tinha anotado ficam sempre em cima, mesmo com lead novo criado à mão (pedido dele em 21/12/2026).
+   São os que vieram do ClickUp e os que entraram antes das listas importadas, que começaram em 13/12/2026. Dentro de cada grupo fica a ordem do banco (mais novo primeiro). */
+const CM_LISTAS = Date.parse('2026-12-13T00:00:00-03:00');
+const cmDele = l => cmSeg(l) === 'prosp' && (!!l.clickup_task_id || Date.parse(l.created_at) < CM_LISTAS);
+const cmOrdena = () => CM.leads.sort((a, b) => cmDele(b) - cmDele(a));
 const cmOrig = k => (CM_ORIG.find(o => o[0] === k) || [])[1] || k || 'Sem origem';
 const cmResp = k => (CM_RESP.find(o => o[0] === k) || [])[1] || k || '';
 const cmCidade = l => l.endereco_cidade || l.localizacao || '';
@@ -380,7 +385,7 @@ async function cmCarrega(ref) {
     if (!data?.length) break;
     todos.push(...data);
   }
-  CM.leads = todos; CM.st = 'ok'; return true;
+  CM.leads = todos; cmOrdena(); CM.st = 'ok'; return true;
 }
 /* saiu do app: some com os leads da memória e encerra a sessão do banco que o login do app abriu */
 function cmSair() {
@@ -607,8 +612,8 @@ SUB.cmnovo = async fd => {
     qualificado: false, tem_ifood: false, tem_delivery_proprio: false, tem_fidelidade: false, ja_tem_crm: false}, null);
   const {data, error} = await cmRes(CM.sb.from('crm_deals').insert(p).select().single());
   if (error || !data) return toast('Não deu para salvar. Confira os campos e tente de novo.', 3500, 'error');
-  CM.leads.unshift(data); cmSegVai(cmSeg(data)); Object.assign(CM, {met: '', etp: '', q: '', fuf: '', fcid: '', ff: [], k: ''}); /* filtro ligado esconderia o lead novo (ele nasce sem estado) */
-  fecha(); pjScheduleRender(); toast('Lead criado.');
+  CM.leads.unshift(data); cmOrdena(); cmSegVai(cmSeg(data)); Object.assign(CM, {met: '', etp: '', q: '', fuf: '', fcid: '', ff: [], k: ''}); /* filtro ligado esconderia o lead novo (ele nasce sem estado) */
+  fecha(); pjScheduleRender(); toast(cmSeg(data) === 'prosp' && CM.leads.some(cmDele) ? 'Lead criado. Ele entra logo depois dos que você já tinha anotado.' : 'Lead criado.', 4000);
 };
 /* a partir do Pré-análise: abre o Comercial com o lead novo preenchido. Não grava nada. */
 function cmLevar(n, cid) { CM.pre = {n, cid}; go('#comercial'); }
