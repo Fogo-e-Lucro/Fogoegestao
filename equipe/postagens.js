@@ -38,6 +38,8 @@ const pgDataDe = ds => /^\d{4}-/.test(ds || '') ? pgDatasAno(+ds.slice(0, 4)).ge
 
 /* pgV: aba aberta; pgM, pgD e pgC: mês, dia e cliente do Planejamento (o cliente vale nas duas); pgAnim: animação do próximo desenho, só depois de um clique */
 let pgF = null, pgDz = null, pgV = 'plan', pgM = '', pgD = '', pgC = '', pgAnim = '', pgVAnt = 0, pgPv = 'post', pgSl = 0; // pgPv: o que a prévia da Nova postagem mostra (post, perfil ou capa); pgSl: a arte do carrossel que está na prévia
+let pgK = '', pgGeral = ['', '']; // pgK: cliente da página aberta, vazio na tela geral; pgGeral: mês e dia da tela geral, guardados enquanto a página do cliente está aberta
+const pgLado = () => pgK ? (S.aba === 'plan' ? 'plan' : 'oper') : pgV; // a parte aberta; na página do cliente ela mora no S.aba, junto com Feed e Stories
 const pgMais = (s, n) => { const d = dia(s); d.setDate(d.getDate() + n); return pjDateStr(d); };
 
 /* dados do post */
@@ -167,12 +169,12 @@ function pgFil(ix, l) {
 /* Planejamento: só as ideias, no mês em grade, com o roteiro do dia escolhido ao lado; embaixo, quem está sem post e o mix do mês */
 const pgIdLin = (p, ix, ab) => { // ab: aberta
   const x = pgCliDe(ix, p), id = esc(p.id), bl = (t, v) => String(v || '').trim() ? `<h4>${t}</h4><p class="idx">${esc(String(v).trim())}</p>` : '';
-  return `<details class="idd" data-v="${id}"${ab ? ' open' : ''}><summary><span class="idh"><span class="idf" style="--f:${pgT(p).c}">${ic(pgT(p).i)}${pgT(p).n}</span><span class="tc">${x ? pgAv(x, 20) : ''}<span>${esc(x ? x.nome : 'Sem cliente')}</span></span></span><b>${esc(pgTit(p))}</b></summary>${p.objetivo ? `<p class="ido">${ic('target')}${esc(p.objetivo)}</p>` : ''}<div class="plbt"><button type="button" class="bt pri" data-a="pgEdit" data-v="${id}">Montar a postagem</button><button type="button" class="bt sec" data-a="plEdit" data-v="${id}">${ic('pencil-simple')}Editar</button></div>${p.gancho ? bl('Tema', p.pratoDestaque) : ''}${bl('Roteiro', p.script)}${/^https?:\/\//i.test(p.link || '') ? `<h4>Referência</h4><a class="pg-lnk" href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link)}</a>` : bl('Referência', p.link)}${bl('Notas da equipe', p.notasInternas)}</details>`; };
+  return `<details class="idd" data-v="${id}"${ab ? ' open' : ''}><summary><span class="idh"><span class="idf" style="--f:${pgT(p).c}">${ic(pgT(p).i)}${pgT(p).n}</span><span class="tc">${x ? pgAv(x, 20) : ''}<span>${esc(x ? x.nome : 'Sem cliente')}</span></span></span><b>${esc(pgTit(p))}</b></summary>${p.objetivo ? `<p class="ido">${ic('target')}${esc(p.objetivo)}</p>` : ''}<div class="plbt"><button type="button" class="bt pri" data-a="pgEdit" data-v="${id}">Montar a postagem</button><button type="button" class="bt sec" data-a="plEdit" data-v="${id}">${ic('pencil-simple')}Editar</button></div>${p.gancho ? bl('Tema', p.pratoDestaque) : ''}${bl('Roteiro', p.script)}${/^https?:\/\//i.test(p.link || '') ? `<h4>Referência</h4><a class="pg-lnk" href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link)}</a>` : bl('Referência', p.link)}${bl('Notas da equipe', p.notasInternas)}<div class="pg-acoes"><button type="button" class="bt sec" data-a="pgDup" data-v="${id}">${ic('copy')}Duplicar</button><button type="button" class="bt sec" data-a="pgDel" data-v="${id}">${ic('trash')}Apagar</button></div></details>`; };
 function pgPlan() {
   const h = hojeStr(), ix = pgIdx();
   if (pgC && !ix.porK.has(pgC)) pgC = '';
-  const cx = pgC ? ix.porK.get(pgC) : null, base = cx ? cx.ps : posts;
-  if (!/^\d{4}-\d{2}$/.test(pgM)) { const pr = base.filter(p => pgIde(p) && pgData(p) >= h).sort(pgOrd)[0]; pgD = pr ? pgData(pr).slice(0, 10) : h; pgM = pgD.slice(0, 7); } // abre no mês da próxima ideia
+  const k = pgK || pgC, cx = k ? ix.porK.get(k) : null, base = cx ? cx.ps : posts;
+  if (!/^\d{4}-\d{2}$/.test(pgM)) { const pr = (pgK && base.find(p => p.id === S.sel && pgIde(p) && pgData(p))) || base.filter(p => pgIde(p) && pgData(p) >= h).sort(pgOrd)[0]; pgD = pr ? pgData(pr).slice(0, 10) : h; pgM = pgD.slice(0, 7); } // abre no dia da ideia escolhida ou no mês da próxima
   if (!pgD || pgD.slice(0, 7) !== pgM) pgD = h.slice(0, 7) === pgM ? h : pgM + '-01';
   const [a, m] = pgM.split('-').map(Number), d1 = new Date(a, m - 1, 1), off = (d1.getDay() + 6) % 7, nc = Math.ceil((off + new Date(a, m, 0).getDate()) / 7) * 7;
   const pd = new Map(), np = new Map();
@@ -180,7 +182,7 @@ function pgPlan() {
   pd.forEach(l => l.sort(pgOrd));
   const doMes = p => pgData(p).slice(0, 7) === pgM, mes = base.filter(doMes), ide = mes.filter(pgIde), varios = new Set(ide.map(p => norm(p.restaurante))).size > 1;
   const mesNome = d1.toLocaleDateString('pt-BR', {month: 'long'});
-  const nav = `<div class="plh"><h3>${esc(cap(d1.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'})))}</h3>${cx ? `<a class="bt sec pg-mini" href="${pgH(cx.k)}" data-a="cli" data-v="${esc(cx.k)}">${ic('squares-four')}Ver a grade</a>` : ''}<button type="button" class="ib" data-a="pgMes" data-v="-1" aria-label="Mês anterior">${ic('caret-left')}</button><button type="button" class="ib" data-a="pgMes" data-v="1" aria-label="Próximo mês">${ic('caret-right')}</button><button type="button" class="bt sec pg-mini" data-a="pgMes" data-v="hoje">Hoje</button></div>`;
+  const nav = `<div class="plh"><h3>${esc(cap(d1.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'})))}</h3>${cx && !pgK ? `<a class="bt sec pg-mini" href="${pgH(cx.k)}" data-a="cli" data-v="${esc(cx.k)}">${ic('squares-four')}Ver a grade</a>` : ''}<button type="button" class="ib" data-a="pgMes" data-v="-1" aria-label="Mês anterior">${ic('caret-left')}</button><button type="button" class="ib" data-a="pgMes" data-v="1" aria-label="Próximo mês">${ic('caret-right')}</button><button type="button" class="bt sec pg-mini" data-a="pgMes" data-v="hoje">Hoje</button></div>`;
   const chip = p => { const x = varios && pgCliDe(ix, p); return `<span class="idc"><span class="idk"><span class="idi" style="--f:${pgT(p).c}">${ic(pgT(p).i)}</span>${x ? pgAv(x, 20) : ''}</span><span class="idq">${esc(pgTit(p))}</span></span>`; };
   let cells = '';
   for (let i = 0; i < nc; i++) {
@@ -190,15 +192,15 @@ function pgPlan() {
     cells += `<button type="button" class="cd${cls}${dn ? ' cdt' : ''}" data-a="pgDia" data-v="${ds}" aria-pressed="${ds === pgD}" aria-label="${esc(rot)}"><span class="cdn">${dt.getDate()}</span>${dn ? `<span class="cdd" title="${esc(dn)}">${esc(dn)}</span>` : ''}${l.length ? `<span class="cds${l.length > 1 ? ' d2' : ''}">${l.slice(0, 2).map(chip).join('')}${l.length > 2 ? `<span class="cmais">+${l.length - 2}</span>` : ''}</span>` : ''}${n ? `<span class="cpst">${nn(n, 'postagem', 'postagens')}</span>` : ''}</button>`;
   }
   const cal = `<div class="card plc">${nav}${ide.length ? '' : `<p class="plvz">${ic('calendar-blank')}Nenhuma ideia em ${esc(mesNome)}${cx ? ' pra ' + esc(cx.nome) : ''}.</p>`}<div class="cwd" aria-hidden="true">${WD.map(w => `<span>${w}</span>`).join('')}</div><div class="cgr${pgAnim === 'l' ? ' an-l' : pgAnim === 'r' ? ' an-r' : ''}">${cells}</div></div>`;
-  const dl = pd.get(pgD) || [], dD = pgDataDe(pgD), nd = np.get(pgD) || 0, ab = new Map([...document.querySelectorAll('.idd')].map(e => [e.dataset.v, e.open])), tp = nn(nd, 'postagem', 'postagens') + ' nesse dia';
-  const pan = `<aside class="res pld${pgAnim === 'd' ? ' an-d' : ''}"><h3>${esc(cap(dia(pgD).toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'})))}</h3>${dD ? `<p class="pl-dt">${ic('star')}${esc(dD)}</p>` : ''}${dl.length === 1 ? '' : `<p class="sb">${dl.length ? nn(dl.length, 'ideia', 'ideias') : 'Nenhuma ideia nesse dia.'}</p>`}${dl.map((p, i) => pgIdLin(p, ix, ab.get(p.id) ?? !i)).join('')}${!nd ? '' : pgD >= pgMais(h, -7) ? `<button type="button" class="u pgvp" data-a="pgv" data-v="oper">${tp}, ver em Postagens</button>` : `<p class="sb">${tp}.</p>`}${pgD >= h ? `<button type="button" class="bt sec pgvn" data-a="plNovoDia" data-v="${pgD}">${ic('plus')}Nova ideia nesse dia</button>` : ''}</aside>`;
+  const dl = pd.get(pgD) || [], dD = pgDataDe(pgD), nd = np.get(pgD) || 0, ab = new Map([...document.querySelectorAll('.idd')].map(e => [e.dataset.v, e.open])), tp = nn(nd, 'postagem', 'postagens') + ' nesse dia', pd1 = pgK && base.find(p => !pgIde(p) && pgData(p).slice(0, 10) === pgD);
+  const pan = `<aside class="res pld${pgAnim === 'd' ? ' an-d' : ''}"><h3>${esc(cap(dia(pgD).toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'})))}</h3>${dD ? `<p class="pl-dt">${ic('star')}${esc(dD)}</p>` : ''}${dl.length === 1 ? '' : `<p class="sb">${dl.length ? nn(dl.length, 'ideia', 'ideias') : 'Nenhuma ideia nesse dia.'}</p>`}${dl.map((p, i) => pgIdLin(p, ix, ab.get(p.id) ?? (dl.some(q => q.id === S.sel) ? p.id === S.sel : !i))).join('')}${!nd ? '' : pgK || pgD >= pgMais(h, -7) ? `<button type="button" class="u pgvp" data-a="${pd1 ? 'post' : 'pgv'}" data-v="${pd1 ? esc(pd1.id) : 'oper'}">${tp}, ver em Postagens</button>` : `<p class="sb">${tp}.</p>`}${pgD >= h ? `<button type="button" class="bt sec pgvn" data-a="plNovoDia" data-v="${pgD}">${ic('plus')}Nova ideia nesse dia</button>` : ''}</aside>`;
   const sp = cx ? [] : hjSemPost(ix, pgMais(h, 6));
   const gap = sp.length ? `<div class="card"><div class="ch"><h3>${nn(sp.length, 'cliente sem post', 'clientes sem post')}</h3></div><p class="sb">Nos próximos 7 dias, entre quem postou nos últimos 45.</p><div class="lista">${sp.slice(0, 6).map(o => `<div class="er vg" role="button" tabindex="0" data-a="plNovo" data-v="${esc(o.x.k)}">${pgAv(o.x, 32)}<div><b>${esc(o.x.nome)}</b><p>Último post: ${esc(dataBR(pgData(o.ult)))}</p></div><em>${ic('plus')}</em></div>`).join('')}${hjMais(sp, 6)}</div></div>` : '';
   const tot = mes.length, semObj = mes.filter(p => !PG_OBJ[p.objetivo]).length;
   const bar = (n, c) => `<div class="mx"><span>${esc(n)}</span><em>${c}</em><div class="barra"><span style="width:${tot ? Math.round(c / tot * 100) : 0}%"></span></div></div>`;
   const mix = tot ? `<div class="card"><div class="ch"><h3>Mix do mês</h3></div><p class="sb">Soma as ideias e as postagens de ${esc(mesNome)}.</p><div class="plmx"><div><p class="acg">Formato</p>${Object.values(PG_T).map(v => bar(v.n, mes.filter(p => pgT(p) === v).length)).join('')}</div><div><p class="acg">Objetivo</p>${Object.keys(PG_OBJ).map(k => bar(k, mes.filter(p => p.objetivo === k).length)).join('')}${semObj ? bar('Sem objetivo', semObj) : ''}</div></div></div>` : '';
   if (!posts.length) pgM = pgD = ''; // os posts ainda não chegaram: escolhe o mês de novo no próximo desenho
-  return {txt: nn(ide.length, 'ideia', 'ideias') + ' em ' + mesNome + (cx ? ', ' + cx.nome : ''), html: `${pgFil(ix, posts.filter(p => doMes(p) && pgIde(p)))}<div class="pl">${cal}${pan}${gap || mix ? `<div class="ple">${gap}${mix}</div>` : ''}</div>`};
+  return {txt: nn(ide.length, 'ideia', 'ideias') + ' em ' + mesNome + (cx && !pgK ? ', ' + cx.nome : ''), html: `${pgK ? '' : pgFil(ix, posts.filter(p => doMes(p) && pgIde(p)))}<div class="pl">${cal}${pan}${gap || mix ? `<div class="ple">${gap}${mix}</div>` : ''}</div>`};
 }
 
 /* Postagens: tudo que já tem arte ou legenda, em colunas pela etapa, de 7 dias atrás em diante (o que deu problema, 30) */
@@ -222,11 +224,14 @@ function pgOper() {
     html: `${pgFil(ix, l)}<div class="kbw" data-sc><div class="kb">${cols}</div></div>`};
 }
 
+/* a moldura das duas telas: a geral e a página de um cliente (pgK), sempre com Planejamento e Postagens separados */
 function pgRaiz() {
-  const op = pgV === 'oper', b = op ? pgOper() : pgPlan(), np = posts.filter(p => pgProb(p) && pgData(p) >= pgMais(hojeStr(), -30)).length;
-  return `<div class="topo pgtop"><div><h2>${PG_V[+op][1]}</h2><p id="pgcount">${esc(b.txt)}${b.ex ? '.' + b.ex : ''}</p></div><div class="pgtb">
-<div class="segc pgv${pgAnim === 't' ? ' an' : ''}" role="tablist" aria-label="Planejamento ou Postagens" style="--n:${+op};--p:${pgVAnt}">${PG_V.map(([k, n, c]) => `<button type="button" role="tab" aria-selected="${pgV === k}" class="${pgV === k ? 'on' : ''}" data-a="pgv" data-v="${k}">${ic(c)}${n}${k === 'oper' && np ? `<em class="pgn" aria-label="${np} com problema">${np}</em>` : ''}</button>`).join('')}</div>
-<button class="bt br" data-a="${op ? 'novoPost' : 'plNovo'}" data-v="${esc(pgC)}">${ic(op ? 'plus' : 'lightbulb')}${op ? 'Nova postagem' : 'Nova ideia'}</button></div></div>
+  const x = pgK ? pgIdx().porK.get(pgK) : null;
+  if (pgK && !x) return `<div class="topo"><div><h2>Cliente não encontrado</h2><p>Esse cliente não existe mais ou o endereço está errado.</p></div></div><a class="bt sec" href="#postagens">${ic('caret-left')}Voltar pras postagens</a>`;
+  const la = pgLado(), op = la === 'oper', b = !op ? pgPlan() : x ? pgGrade(x) : pgOper(), np = (x ? x.ps : posts).filter(p => pgProb(p) && pgData(p) >= pgMais(hojeStr(), -30)).length;
+  return `<div class="topo pgtop"><div>${x ? `<div class="volta"><a class="vb" href="#postagens" aria-label="Voltar pra todos os clientes">${ic('caret-left')}</a>${pgAv(x, 44)}<h2>${esc(x.nome)}</h2></div>` : `<h2>${PG_V[+op][1]}</h2>`}<p id="pgcount">${esc(b.txt)}${b.ex ? '.' + b.ex : ''}</p></div><div class="pgtb">
+<div class="segc pgv${pgAnim === 't' ? ' an' : ''}" role="tablist" aria-label="Planejamento ou Postagens" style="--n:${+op};--p:${pgVAnt}">${PG_V.map(([k, n, c]) => `<button type="button" role="tab" aria-selected="${la === k}" class="${la === k ? 'on' : ''}" data-a="pgv" data-v="${k}">${ic(c)}${n}${k === 'oper' && np ? `<em class="pgn" aria-label="${np} com problema">${np}</em>` : ''}</button>`).join('')}</div>
+<button class="bt br" data-a="${op ? 'novoPost' : 'plNovo'}" data-v="${esc(pgK || pgC)}">${ic(op ? 'plus' : 'lightbulb')}${op ? 'Nova postagem' : 'Nova ideia'}</button></div></div>
 <div class="pgb${pgAnim === 't' ? ' an-t' : ''}">${b.html}</div>`;
 }
 
@@ -275,39 +280,38 @@ function pgPainel(p, x) {
     + vs.map(u => `<video class="pg-vid" src="${esc(u)}" controls playsinline preload="metadata"></video>`).join('') || '<p class="pg-sem">Sem arte anexada</p>';
   const bl = (r, v, cp, nota) => v ? `<div class="leg"><b>${r}${nota ? ` <i class="pg-h">${nota}</i>` : ''}${cp ? `<button type="button" class="u pg-cp" data-a="pgCopia" data-v="${cp}">Copiar</button>` : ''}</b>${esc(v)}</div>` : '';
   const lk = p.link ? (/^https?:\/\//i.test(p.link) ? `<div class="leg"><b>Referência</b><a class="pg-lnk" href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link)}</a></div>` : bl('Referência', p.link)) : '';
-  const sai = n === null ? 'Sem data' : n < 0 ? 'Dia já passou' : pgEst(p) === 'ideia' ? (n === 0 ? 'É pra hoje' : n === 1 ? 'É pra amanhã' : 'Faltam ' + n + ' dias') : n === 0 ? 'Sai hoje' : n === 1 ? 'Sai amanhã' : 'Sai em ' + n + ' dias';
+  const sai = n === null ? 'Sem data' : n < 0 ? 'Dia já passou' : n === 0 ? 'Sai hoje' : n === 1 ? 'Sai amanhã' : 'Sai em ' + n + ' dias';
   return `<h3>${esc(pgTit(p))}</h3><p class="sb">${esc(x.nome)}, ${esc(t.n)}${rep ? ', ' + rep : ''}</p>${midia}
 <div class="cel"><div><b>Dia</b><span>${d ? esc(cap(WD[(dia(d).getDay() + 6) % 7]) + ', ' + dataBR(d)) : 'Sem data'}</span></div><div><b>Hora</b><span>${p.horario ? esc(p.horario) : 'a definir'}</span></div><div class="full"><b>Objetivo</b><span>${o ? esc(p.objetivo + ', ' + o.f.toLowerCase()) : 'Não informado'}</span></div></div>
 ${pgIgBloco(p)}${pgResHtml(p)}${bl('Tema', p.pratoDestaque)}${bl('Roteiro', p.script, 'script')}${bl('Música', p.musica, '', p.musicaIg?.id ? 'do Instagram' : '')}${bl('Legenda', p.legenda, 'legenda')}${bl('Notas', p.notasInternas, '', 'só a equipe vê')}${lk}
-${pgAcIg(p)}<button type="button" class="reserva" data-a="pgEdit" data-v="${id}">${pgEst(p) === 'ideia' ? 'Montar a postagem' : 'Editar postagem'}</button>
-<div class="pg-acoes"><button type="button" class="bt sec pl1" data-a="plEdit" data-v="${id}">${ic('lightbulb')}Editar ideia</button><button type="button" class="bt sec" data-a="pgDup" data-v="${id}">${ic('copy')}Duplicar</button><button type="button" class="bt sec" data-a="pgDel" data-v="${id}">${ic('trash')}Apagar</button></div>
+${pgAcIg(p)}<button type="button" class="reserva" data-a="pgEdit" data-v="${id}">Editar postagem</button>
+<div class="pg-acoes"><button type="button" class="bt sec pl1" data-a="plEdit" data-v="${id}">${ic('note-pencil')}Editar roteiro</button><button type="button" class="bt sec" data-a="pgDup" data-v="${id}">${ic('copy')}Duplicar</button><button type="button" class="bt sec" data-a="pgDel" data-v="${id}">${ic('trash')}Apagar</button></div>
 <div class="tot${n !== null && n < 0 ? ' ruim' : ''}"><span>${sai}</span><span>${d ? esc(dataBR(d) + (p.horario ? ', ' + p.horario : '')) : ''}</span></div>`;
 }
 
-function pgPagina(k) {
-  const h = hojeStr(), x = pgIdx().porK.get(k);
-  if (!x) return `<div class="topo"><div><h2>Cliente não encontrado</h2><p>Esse cliente não existe mais ou o endereço está errado.</p></div></div><a class="bt sec" href="#postagens">${ic('caret-left')}Voltar pras postagens</a>`;
-  const ps = x.ps, fut = ps.filter(p => pgData(p) >= h), pas = ps.filter(p => pgData(p) < h);
+/* página do cliente, lado Postagens: a grade como vai ficar no perfil e, ao lado, o post escolhido. As ideias dele ficam no Planejamento */
+function pgGrade(x) {
+  const h = hojeStr(), ps = x.ps.filter(p => !pgIde(p)), fut = ps.filter(p => pgData(p) >= h), pas = ps.filter(p => pgData(p) < h);
   const alvo = ps.find(p => p.id === S.sel) || fut[0] || ps[ps.length - 1] || null; S.sel = alvo ? alvo.id : null;
-  const sem = fut.filter(p => !pgMid(p).length).length, ult = pas[pas.length - 1];
+  const sem = fut.filter(p => !pgMid(p).length).length, ult = pas[pas.length - 1], ni = x.ps.filter(p => pgIde(p) && pgData(p) >= h).length;
   const feedF = fut.filter(p => p.tipo !== 'STORY').reverse(), feedP = pas.filter(p => p.tipo !== 'STORY').reverse().slice(0, 60), sto = ps.filter(p => p.tipo === 'STORY').reverse().slice(0, 60);
   const faixa = feedF.length ? (feedF.length === 1 ? dataBR(pgData(feedF[0])) : 'de ' + dataBR(pgData(feedF[feedF.length - 1])) + ' a ' + dataBR(pgData(feedF[0]))) : '';
-  const novo = `<button type="button" class="bt sec" data-a="novoPost" data-v="${esc(x.k)}">${ic('plus')}Nova postagem</button>`;
   const vazio = `<div class="tl vaga">${ic('calendar-plus')}<b>Nada marcado</b><span>Sem post daqui pra frente.</span><button type="button" class="u" data-a="novoPost" data-v="${esc(x.k)}">Nova postagem</button></div>`;
   const corpo = S.aba === 'story'
-    ? `<div class="sep"><b>Stories</b><span>${sto.length ? nn(sto.length, 'story', 'stories') : ''}</span>${novo}</div>` + (sto.length ? `<div class="sts">${sto.map(p => pgTile(p, 1)).join('')}</div>` : `<div class="grid3">${vazio}</div>`)
-    : `<div class="sep"><b>Planejado</b><span>${esc(faixa)}</span>${novo}</div><div class="grid3">${feedF.map(p => pgTile(p)).join('') || vazio}</div>` + pgIgReal(x)
+    ? `<div class="sep"><b>Stories</b><span>${sto.length ? nn(sto.length, 'story', 'stories') : ''}</span></div>` + (sto.length ? `<div class="sts">${sto.map(p => pgTile(p, 1)).join('')}</div>` : `<div class="grid3">${vazio}</div>`)
+    : `<div class="sep"><b>Daqui pra frente</b><span>${esc(faixa)}</span></div><div class="grid3">${feedF.map(p => pgTile(p)).join('') || vazio}</div>` + pgIgReal(x)
       + (feedP.length ? `<div class="sep"><b>Já passaram</b></div><div class="grid3">${feedP.map(p => pgTile(p)).join('')}</div>` : '');
   const ab = (v, n) => `<button role="tab" aria-selected="${S.aba === v}" class="${S.aba === v ? 'on' : ''}" data-a="aba" data-v="${v}">${n}</button>`;
-  return `<div class="cli"><div class="clm"><div class="volta"><a class="vb" href="#postagens" aria-label="Voltar pras postagens">${ic('caret-left')}</a>${pgAv(x, 44)}<h2>${esc(x.nome)}</h2></div>
-<p class="ds">${fut.length ? nn(fut.length, 'post marcado', 'posts marcados') + ' daqui pra frente' + (sem ? ', ' + sem + ' sem arte' : '') + '.' : 'Nenhum post marcado daqui pra frente.'}${ult && pgData(ult) ? ' Último post: ' + esc(dataBR(pgData(ult))) + '.' : ''}</p>
-<div class="abas-w"><div class="abas" role="tablist">${ab('feed', 'Feed')}${ab('story', 'Stories')}</div></div>${corpo}</div>
-<aside class="res${pgAnim === 'p' ? ' an-p' : ''}">${alvo ? pgPainel(alvo, x) : `<h3>Nada marcado</h3><p class="sb">${esc(x.nome)} ainda não tem post.</p><button type="button" class="reserva" data-a="novoPost" data-v="${esc(x.k)}">Nova postagem</button>`}</aside></div>`;
+  return {txt: (fut.length ? nn(fut.length, 'postagem marcada', 'postagens marcadas') + ' daqui pra frente' + (sem ? ', ' + sem + ' sem arte' : '') : 'Nenhuma postagem marcada daqui pra frente') + (ult && pgData(ult) ? '. Último post: ' + dataBR(pgData(ult)) : ''),
+    ex: ni ? ` <button type="button" class="u" data-a="pgv" data-v="plan">${nn(ni, 'ideia', 'ideias')} no Planejamento</button>` : '',
+    html: `<div class="cli"><div class="clm"><div class="abas-w"><div class="abas" role="tablist">${ab('feed', 'Feed')}${ab('story', 'Stories')}</div></div>${corpo}</div>
+<aside class="res${pgAnim === 'p' ? ' an-p' : ''}">${alvo ? pgPainel(alvo, x) : `<h3>Nada marcado</h3><p class="sb">${esc(x.nome)} ainda não tem postagem.</p><button type="button" class="reserva" data-a="novoPost" data-v="${esc(x.k)}">Nova postagem</button>`}</aside></div>`};
 }
 
 R.postagens = arg => {
   let k = arg || ''; try { k = decodeURIComponent(k); } catch (e) {}
-  sec('postagens').innerHTML = k ? pgPagina(k) : pgRaiz(); pgAnim = '';
+  if (k !== pgK) { if (!pgK) pgGeral = [pgM, pgD]; [pgM, pgD] = k ? ['', ''] : pgGeral; pgK = k; sec('postagens').innerHTML = ''; } // limpa pra não herdar qual ideia estava aberta na outra tela
+  sec('postagens').innerHTML = pgRaiz(); pgAnim = '';
 };
 
 A.cli = v => { S.aba = 'feed'; S.sel = null; go(pgH(v)); };
@@ -315,7 +319,7 @@ A.aba = v => { S.aba = v; pjScheduleRender(); };
 A.post = id => {
   const p = posts.find(x => x.id === id); if (!p) return;
   const x = pgIdx().porN.get(norm(p.restaurante)); if (!x) return A.pgEdit(id);
-  S.sel = id; S.aba = p.tipo === 'STORY' ? 'story' : 'feed';
+  S.sel = id; S.aba = pgIde(p) ? 'plan' : p.tipo === 'STORY' ? 'story' : 'feed'; if (pgIde(p) && pgK === x.k) { pgM = ''; document.querySelectorAll('.idd').forEach(e => { e.open = e.dataset.v === id; }); } // a ideia abre no dia dela, e só ela
   if (document.body.dataset.v === 'postagens' && location.hash === pgH(x.k)) { pgAnim = 'p'; pjScheduleRender(); } else go(pgH(x.k));
   if (matchMedia('(max-width:980px)').matches) setTimeout(() => $('.res')?.scrollIntoView({behavior: 'smooth', block: 'start'}), 80);
 };
@@ -328,7 +332,7 @@ function pgCopiar(t, ok, vazio) {
 }
 
 /* abas, mês, dia e filtros: pgAnim marca só o desenho logo depois do clique, pra atualização do banco não repetir a animação */
-A.pgv = v => { if (v === pgV || !PG_V.some(o => o[0] === v)) return; pgVAnt = PG_V.findIndex(o => o[0] === pgV); pgV = v; pgAnim = 't'; pjScheduleRender(); };
+A.pgv = v => { const de = pgLado(); if (v === de || !PG_V.some(o => o[0] === v)) return; pgVAnt = PG_V.findIndex(o => o[0] === de); if (pgK) S.aba = v === 'plan' ? 'plan' : 'feed'; else pgV = v; pgAnim = 't'; pjScheduleRender(); };
 const pgIrMes = (alvo, d) => { pgAnim = alvo < pgM ? 'l' : alvo > pgM ? 'r' : ''; pgM = alvo; const h = hojeStr(); pgD = d || (h.slice(0, 7) === alvo ? h : alvo + '-01'); pjScheduleRender(); };
 A.pgMes = v => { const h = hojeStr(); if (v === 'hoje') return pgIrMes(h.slice(0, 7), h); const [a, m] = pgM.split('-').map(Number); pgIrMes(pjDateStr(new Date(a, m - 1 + Number(v), 1)).slice(0, 7)); };
 A.pgDia = ds => { if (ds.slice(0, 7) !== pgM) return pgIrMes(ds.slice(0, 7), ds); pgD = ds; pgAnim = 'd'; pjScheduleRender();
@@ -349,14 +353,14 @@ A.pgDel = id => {
   pgSolta(); _deletedPostIds.add(id); posts = posts.filter(x => x.id !== id); S.sel = null; pjScheduleRender();
   pgDz = {p, t: setTimeout(pgSolta, 5000)};
   pjC('posts').doc(id).delete().catch(() => { _deletedPostIds.delete(id); if (!posts.some(x => x.id === id)) posts = posts.concat(p); pgDz = null; pjScheduleRender(); toast('Não deu pra apagar. Tente de novo.', 5000, 'error'); });
-  pgAviso('Post excluído', 5000);
+  pgAviso(pgIde(p) ? 'Ideia apagada' : 'Post excluído', 5000);
 };
 A.pgDesfaz = () => {
   const d = pgDz; if (!d) return; pgSolta();
   const t = $('#toast'); t.hidden = true; t.className = 'toast';
   if (!posts.some(x => x.id === d.p.id)) posts = posts.concat(d.p);
   S.sel = d.p.id; pjScheduleRender();
-  pjC('posts').doc(d.p.id).set(d.p).then(() => toast('Post restaurado!'), () => toast('Não deu pra restaurar. Crie o post de novo.', 5000, 'error'));
+  pjC('posts').doc(d.p.id).set(d.p).then(() => toast(pgIde(d.p) ? 'Ideia restaurada!' : 'Post restaurado!'), () => toast('Não deu pra restaurar. Crie ' + (pgIde(d.p) ? 'a ideia' : 'o post') + ' de novo.', 5000, 'error'));
 };
 
 /* Instagram: o robô fg-ig do servidor publica sozinho o post com ig.estado 'agendado' quando passa de ig.quando,
@@ -923,11 +927,12 @@ const pgIgPadrao = (nome, fora) => { const x = nome && pgIdx().porN.get(norm(nom
 const pgNovo = (k, data = hojeStr(), tema = '') => { const x = k ? pgIdx().porK.get(k) : null;
   pgAbre({modo: 'novo', id: pgId(), orig: null, cli: x ? x.nome : '', tipo: 'REELS', obj: '', data, hora: '18:00', prato: tema, gancho: '', script: '', legenda: '', link: '', notas: '', musica: '', imgs: [], rep: '', qtd: 4, ig: null, igOn: pgIgPadrao(x?.nome), igConta: '', igLink: '', igManual: false, mus: null, igModo: '', igColab: '', igAlt: '', igCapa: '', igCapaMs: 0, igFeed: true, igTeste: ''}); };
 A.novoPost = k => pgNovo(k);
-A.pgNovoDia = ds => pgNovo(pgC, ds, pgDataDe(ds));
 /* a ideia vira post na mesma janela do post, com o planejamento junto e o horário de sempre */
 const pgMontaDe = p => pgAbre({...pgDeP(p), modo: 'monta', hora: p.horario || '18:00', igOn: !!p.ig || pgIgPadrao(p.restaurante, p.id)});
 A.pgEdit = id => { const p = posts.find(x => x.id === id); if (!p) return; if (pgEst(p) === 'ideia') pgMontaDe(p); else pgAbre({...pgDeP(p), modo: 'edita'}); };
-A.pgDup = id => { const p = posts.find(x => x.id === id); if (!p) return; pgAbre({...pgDeP(p), modo: 'dup', orig: null, id: pgId(), data: '', hora: '', ig: null}); toast('Post duplicado. Escolha o dia e salve.'); };
+A.pgDup = id => { const p = posts.find(x => x.id === id); if (!p) return;
+  if (pgIde(p)) { plAbre({...pgDeP(p), orig: null, id: pgId(), data: '', ig: null}); return toast('Ideia duplicada. Escolha o dia e salve.'); }
+  pgAbre({...pgDeP(p), modo: 'dup', orig: null, id: pgId(), data: '', hora: '', ig: null}); toast('Post duplicado. Escolha o dia e salve.'); };
 
 /* janela do planejamento: a ideia do post, sem arte nem legenda. À esquerda, na cor do formato, o que costuma entrar no objetivo.
    Grava só os campos do planejamento (arte, legenda e Instagram ficam como estão). Post que já está no Instagram não muda
@@ -939,10 +944,10 @@ const plGuiaHtml = (o, tp) => { const x = PG_OBJ[o], t = PG_T[tp] || PG_T.REELS;
     : `<h4>Qual o objetivo?</h4><p class="pgui-h">Escolha ao lado e aparece o que costuma entrar em cada um.</p><ul class="pgui-3">${Object.entries(PG_OBJ).map(([k, v]) => `<li><b>${k}</b>${esc(v.h)}</li>`).join('')}</ul>`); };
 const plSnap = () => { const fm = $('#gav form[data-f="plPost"]'); return fm ? JSON.stringify([...new FormData(fm)]) : ''; };
 function plAbre(f) {
-  plF = f; pgF = null;
+  plF = f; pgF = null; f.po = f.orig && !pgIde(f.orig); // po: já é postagem, aqui só muda o roteiro
   const tp = PG_T[f.tipo] ? f.tipo : 'REELS', tr = !!f.ig, dis = tr ? ' disabled' : '';
   abre(`<div class="pgm pgm-pl" data-t="${tp}"><section class="pgm-palco" aria-label="O que costuma entrar no objetivo"><div class="pgui" id="pl-guia" aria-live="polite">${plGuiaHtml(f.obj, tp)}</div></section>
-<div class="pgm-dir"><header class="pgm-h"><div><h3>${f.orig ? 'Editar ideia' : 'Nova ideia'}</h3></div><button type="button" class="ib" data-a="fecha" aria-label="Fechar">${ic('x')}</button></header>
+<div class="pgm-dir"><header class="pgm-h"><div><h3>${f.po ? 'Editar roteiro' : f.orig ? 'Editar ideia' : 'Nova ideia'}</h3></div><button type="button" class="ib" data-a="fecha" aria-label="Fechar">${ic('x')}</button></header>
 <form class="fm pg-fm pgm-fm" data-f="plPost" autocomplete="off" novalidate><div class="pgm-cps">
 <div class="two"><label>Cliente<input name="c" data-cli="campo" value="${esc(f.cli)}" placeholder="Busque pelo nome do cliente" required${dis} role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off"></label><label>Dia<input type="date" name="d" value="${esc(f.data)}" required${dis}></label></div>
 <fieldset class="pg-fs"${dis}><legend>Formato</legend><div class="pgm-fmts">${Object.entries(PG_T).map(([k, v]) => `<label class="pgm-fmt"><input type="radio" name="tp" value="${k}" data-ch="plTipo"${k === tp ? ' checked' : ''}><span>${ic(v.i)}${v.n}</span></label>`).join('')}</div></fieldset>
@@ -953,7 +958,7 @@ ${tr ? '<p class="pg-h">Esse post já está no Instagram: cliente, dia e formato
 <label>Roteiro<textarea name="sc" rows="4" placeholder="Cena 1: a pizza saindo do forno">${esc(f.script)}</textarea></label>
 <label><span>Referência <em class="pg-h">opcional</em></span><input name="lk" value="${esc(f.link)}" inputmode="url" placeholder="Link de um post parecido"></label>
 <label><span>Notas <em class="pg-h">só a equipe vê</em></span><textarea name="no" rows="2" placeholder="Ex: gravar na sexta, antes do salão abrir">${esc(f.notas)}</textarea></label>
-</div><div class="pgm-pe"><button type="button" class="bt sec" data-a="fecha">Cancelar</button><button class="bt sec" type="submit">${f.orig ? 'Salvar mudanças' : 'Salvar ideia'}</button><button type="button" class="bt pgm-ok" data-a="plMonta">Montar a postagem</button></div></form></div></div>`, true, 'pgmod');
+</div><div class="pgm-pe"><button type="button" class="bt sec" data-a="fecha">Cancelar</button><button class="bt ${f.po ? 'pgm-ok' : 'sec'}" type="submit">${f.orig ? 'Salvar mudanças' : 'Salvar ideia'}</button>${f.po ? '' : '<button type="button" class="bt pgm-ok" data-a="plMonta">Montar a postagem</button>'}</div></form></div></div>`, true, 'pgmod');
   if (!f.cli) $('#gav input[name="c"]')?.focus();
   const base = plSnap(); $('#gav').sujo = () => plF === f && plSnap() !== base;
 }
@@ -963,7 +968,7 @@ CH.plObj = v => { if (plF) { plF.obj = v; plGuia(); } };
 const plNovo = (k, data, tema = '') => { const x = k ? pgIdx().porK.get(k) : null, h = hojeStr();
   plAbre({id: pgId(), orig: null, cli: x ? x.nome : '', tipo: 'REELS', obj: '', data: data && data >= h ? data : h, prato: tema, gancho: '', script: '', link: '', notas: '', ig: null}); };
 A.plNovo = k => plNovo(k, pgD);
-A.plNovoDia = ds => plNovo(pgC, ds, pgDataDe(ds));
+A.plNovoDia = ds => plNovo(pgK || pgC, ds, pgDataDe(ds));
 A.plEdit = id => { const p = posts.find(x => x.id === id); if (p) plAbre(pgDeP(p)); };
 A.plMonta = () => plSalva(true);
 SUB.plPost = () => plSalva(false);
@@ -979,9 +984,9 @@ async function plSalva(monta) {
   f.salvando = true;
   try { await pjC('posts').doc(f.id).set(doc, {merge: true}); }
   catch (e) { f.salvando = false; return toast('Não deu pra salvar. Tente de novo.', 5000, 'error'); }
-  plF = null; pgM = d.slice(0, 7); pgD = d;
+  plF = null; if (!f.po) pgGeral = [pgM = d.slice(0, 7), pgD = d]; // o calendário vai pro dia da ideia
   if (monta) return pgMontaDe({...(posts.find(y => y.id === f.id) || f.orig || {}), ...doc, id: f.id});
-  fecha(); pjScheduleRender(); toast(f.orig ? 'Ideia atualizada' : 'Ideia salva no Planejamento');
+  fecha(); pjScheduleRender(); toast(f.po ? 'Roteiro atualizado' : f.orig ? 'Ideia atualizada' : 'Ideia salva no Planejamento');
 }
 
 CH.pgTipo = v => {
