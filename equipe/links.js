@@ -1,0 +1,117 @@
+/* Links: as páginas de link da bio dos clientes. Números e pixel vêm de /api/bio (serviço fgcron); período, comparação e
+   desenhos são os da Métricas (metricas.js, carregado antes), só que aqui os atalhos incluem hoje. */
+const LK_API = 'https://api.fogoegestao.com.br/api/bio';
+document.head.insertAdjacentHTML('beforeend', `<style id="lk-css">
+.lk-tb{width:100%;border-collapse:collapse;margin-top:14px;font-size:14.5px}
+.lk-tb th,.lk-tb td{padding:10px 0 10px 14px;text-align:right;font-variant-numeric:tabular-nums}
+.lk-tb th:first-child{text-align:left;padding-left:0;font-weight:500;width:99%;overflow-wrap:anywhere}
+.lk-tb thead th{padding-top:0;font-size:12.5px;font-weight:500;color:var(--g1);white-space:nowrap}
+.lk-tb tbody tr+tr>*{border-top:1px solid var(--ln)}.lk-tb td{font-weight:600}.lk-tb .mt-hb{margin-top:7px}
+.lk-mp{display:grid;grid-template-columns:32px repeat(24,minmax(0,1fr));gap:2px;align-items:center;margin-top:18px}
+.lk-mp span,.lk-mp small{font-size:11.5px;color:var(--g1);line-height:1}.lk-mp small{grid-column:span 6;margin-top:5px}
+.lk-mp i{aspect-ratio:1;border-radius:3px;background:var(--s2,#ececf0)}.lk-mp i[style]{background:var(--mt-a);opacity:var(--o)}
+.lk-mp i:hover{outline:2px solid var(--ink)}
+.lk-ev{margin:6px 0 0;padding:0;list-style:none;font-size:14px}.lk-ev li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--ln)}.lk-ev small{color:var(--g1)}
+</style>`);
+MT_KP.links = [['visitas', 'Visitas', 'eye', 1, 0], ['pessoas', 'Pessoas', 'users', 1, 0], ['pediu', 'Foram pedir', 'target', 1, 0], ['cardapio', 'Cliques no cardápio', 'fork-knife', 1, 0],
+  ['whatsapp', 'Cliques no WhatsApp', 'whatsapp-logo', 1, 0], ['mapa', 'Cliques no mapa', 'map-pin', 1, 0], ['seg', 'Tempo na página', 'clock', 1, 0], ['saiu', 'Saíram sem tocar em nada', 'sign-out', 1, 1]];
+MT_GR.links = [['visitas', 'Visitas'], ['pediu', 'Foram pedir'], ['cardapio', 'Cardápio'], ['whatsapp', 'WhatsApp'], ['mapa', 'Mapa']];
+MT.gm.links = 'visitas';
+Object.assign(MT_UN, {visitas: ['visita', 'visitas'], pediu: ['visita foi pedir', 'visitas foram pedir'], cardapio: ['clique no cardápio', 'cliques no cardápio'], whatsapp: ['clique no WhatsApp', 'cliques no WhatsApp'], mapa: ['clique no mapa', 'cliques no mapa']});
+let _lkLs = []; // última lista de páginas, pra tela não piscar ao trocar o período
+
+async function lkApi(q, corpo) {
+  const r = await fetch(LK_API + (q ? '?' + new URLSearchParams(q) : ''), {method: corpo ? 'POST' : 'GET',
+    headers: {'x-firebase-id-token': await _auth.currentUser.getIdToken(), ...(corpo && {'Content-Type': 'application/json'})}, body: corpo && JSON.stringify(corpo)})
+    .catch(() => { throw Error('Sem conexão com os números das páginas. Confira a internet e tente de novo.'); });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j) throw Error(j?.mensagem || (r.status === 401 ? 'Você ainda não tem acesso aos números das páginas. Fale com o administrador.' : 'Não deu pra ler os números das páginas agora.'));
+  return j;
+}
+/* com hoje no meio, o período comparado para na mesma hora. O corte sai na hora de ler, nunca na chave (senão redesenha sem parar) */
+const lkAgora = dia => Date.parse(dia + 'T' + new Date().toLocaleTimeString('sv-SE', {timeZone: 'America/Fortaleza'}) + '-03:00');
+const lkCh = (host, p, corta) => `lk|${host}|${p.since}~${p.until}${corta ? '|c' : ''}`;
+const lkLe = (host, p, corta) => mtLe(lkCh(host, p, corta), () => lkApi({...(host && {host}), de: p.since, ate: p.until, ...(corta && {corte: lkAgora(p.until)})}), false);
+function lkZera() { for (const k of Object.keys(MT.d)) if (k.startsWith('lk|')) delete MT.d[k]; }
+function lkP() {
+  const P = mtP(), h = mtHoje();
+  if (MT.ini) { const hoje = MT.ini === h && MT.fim === h; return {...P, hoje, corta: MT.fim === h, rot: hoje ? 'hoje' : P.rot}; }
+  const since = gmbMaisDias(h, 1 - MT.per);
+  return {...P, since, until: h, corta: true, ant: mtCmpDe(since, h, P.cm, MT.cmpIni)};
+}
+const lkCli = l => cliPorId(l.cliente), lkNome = l => lkCli(l) ? nomeCli(lkCli(l)) : l.host;
+const lkTempo = s => { s = Math.round(s); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? ` ${s % 60} s` : ''); };
+const lkHa = ms => { const m = Math.round((Date.now() - ms) / 6e4), f = new Intl.RelativeTimeFormat('pt-BR'); return m < 1 ? 'agora' : m < 60 ? f.format(-m, 'minute') : m < 1440 ? f.format(-Math.round(m / 60), 'hour') : f.format(-Math.round(m / 1440), 'day'); };
+const lkV = (t, k) => k === 'saiu' ? (t.visitas ? (t.visitas - t.mexeu) / t.visitas * 100 : 0) : t[k] || 0;
+const lkF = k => k === 'seg' ? lkTempo : k === 'saiu' ? mtPct : mtFmt;
+const lkK = (k, t, b, r, o = {}) => mtKpi('links', k, t ? lkF(k)(lkV(t, k)) : r === false ? '-' : gmCarr, {a: t ? lkV(t, k) : 0, b: t && b ? lkV(b, k) : undefined, fb: lkF(k), ...o});
+const lkC = (id, r, tit, dir, corpo) => `<div class="mtc" data-an="${id}|${MT.fk}|${mtOk(r)}" data-an-t="graf"><div class="mtc-h"><h3>${tit}</h3>${dir}</div>${mtOk(r) ? corpo() : r === false ? '<p class="vz">Sem resposta agora.</p>' : mtSk}</div>`;
+/* tabela com barra embaixo do nome, a maior no laranja. ls: [{n, v, c: [textos]}] já em ordem */
+const lkTab = (cab, ls, key) => { const mx = Math.max(1, ...ls.map(x => x.v)); return `<table class="lk-tb"><thead><tr>${cab.map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${ls.map((x, i) => `<tr><th scope="row">${esc(x.n)}${mtHb(x.v / mx, `hb|${key}|${MT.fk}|${i}`, i ? '' : ' ac')}</th>${x.c.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
+/* dia da semana x hora, numa cor só: mais forte = mais visitas. A frase embaixo muda com o mouse ou o dedo */
+function lkMapa(hs) {
+  const g = Array.from({length: 7}, () => Array(24).fill(0)); hs.forEach(h => { g[(h.sem + 6) % 7][h.hora] += h.n; });
+  const mx = Math.max(...g.flat()); if (!mx) return '<p class="vz">Nenhuma visita nesse período.</p>';
+  const d = g.findIndex(l => l.includes(mx)), qd = `${cap(MT_WDL[d])} às ${g[d].indexOf(mx)}h`, fr = `<b>${qd}</b> é o horário com mais visitas.`;
+  return `<div class="lk-mp" role="img" aria-label="Visitas por dia da semana e hora. ${qd} é o horário com mais visitas." data-fr="${esc(fr)}">${g.map((l, i) => `<span>${WD[i]}</span>` + l.map((n, j) => `<i data-d="${i}" data-h="${j}" data-n="${n}"${n ? ` style="--o:${(.15 + .85 * n / mx).toFixed(2)}"` : ''}></i>`).join('')).join('')}<span></span>${[0, 6, 12, 18].map(h => `<small>${h}h</small>`).join('')}</div><p class="mt-ins">${fr}</p>`;
+}
+for (const t of ['pointermove', 'pointerdown', 'pointerout']) document.addEventListener(t, e => {
+  const m = e.target.closest?.('.lk-mp'); if (!m || (t === 'pointerout' && e.pointerType !== 'mouse')) return;
+  const c = t !== 'pointerout' && e.target.closest('i');
+  m.nextElementSibling.innerHTML = c ? `<b>${cap(MT_WDL[c.dataset.d])} às ${c.dataset.h}h</b>: ${mtComUn('visitas', mtFmt)(+c.dataset.n)}` : m.dataset.fr;
+});
+const lkNota = P => P.corta && P.ant ? '<p class="fnota">Hoje ainda está em andamento: a comparação vai só até a mesma hora.</p>' : '';
+
+function lkTodas(l0, P) {
+  const a = P.ant ? lkLe('', P.ant, P.corta) : null, som = xs => Object.fromEntries(['visitas', 'pessoas', 'pediu', 'whatsapp'].map(k => [k, xs.reduce((s, l) => s + (l[k] || 0), 0)]));
+  const t = mtOk(l0) ? som(l0) : null, b = mtOk(a) ? som(a) : null, mx = t ? Math.max(1, ...l0.map(l => l.visitas || 0)) : 1;
+  return mtFiltros(P) + mtPend([lkCh('', P), ...(P.ant ? [lkCh('', P.ant, P.corta)] : [])], 'das páginas')
+    + `<div class="mtks">${['visitas', 'pessoas', 'pediu', 'whatsapp'].map(k => lkK(k, t, b, l0)).join('')}</div>` + lkNota(P)
+    + lkC('lkr', l0, 'Por página', '', () => mtRank(l0.map(l => ({href: '#links-' + esc(l.host), id: l.host, nome: lkNome(l), av: avC(lkCli(l) || {nome: l.host}, 40), sub: `${esc(l.host)} · ${l.pixel ? 'pixel instalado' : 'sem pixel'}`,
+      k1: 'Visitas', n1: mtFmt(l.visitas || 0), w: (l.visitas || 0) / mx, ok: l.visitas > 0, k2: 'Foram pedir', n2: l.visitas ? mtPct(l.pediu / l.visitas * 100) : '-'}))));
+}
+function lkPagina(pg, P) {
+  const r = lkLe(pg.host, P), a = P.ant ? lkLe(pg.host, P.ant, P.corta) : null, t = mtOk(r) ? r.tot : null, com = mtOk(a), b = com ? a.tot : null, gk = MT.gm.links, h = esc(pg.host), ct = P.ant ? mtCmpTxt(P) : '';
+  const por = (campo, ts) => { const m = Object.create(null); (t ? r.det : []).forEach(d => { if (!ts.includes(d.tipo)) return; const x = m[d.det] ||= {n: d.det, v: 0, k: {}}; x.k[d.tipo] = d[campo]; x.v += d[campo]; }); return Object.values(m).sort((x, y) => y.v - x.v); };
+  const lojas = por('n', ['pedir', 'whatsapp', 'mapa']), cred = por('n', ['credito']).reduce((s, x) => s + x.v, 0);
+  const prod = por('v', ['produto', 'abrir']).map(x => ({n: x.n, v: x.k.produto || 0, c: [mtFmt(x.k.produto || 0), mtFmt(x.k.abrir || 0)]})).sort((x, y) => y.v - x.v).slice(0, 12);
+  const H = [...Array(24).keys()], h24 = x => { const v = Array(24).fill(0); x.horas.forEach(q => { v[q.hora] += q.n; }); return v; }, eixo = v => v % 1 ? '' : mtFmt(v);
+  const ds = mtDiasDe(P.since, P.until), da = P.ant ? mtDiasDe(P.ant.since, P.ant.until) : [], serie = (x, dd) => { const m = new Map(x.dias.map(d => [d.dia, d[gk]])); return dd.map(d => m.get(d) || 0); };
+  const graf = () => P.n === 1 ? mtCols(h24(r), H, {cv: com ? h24(a) : undefined, cd: H, fmt: mtComUn('visitas', mtFmt), eixo, lab: x => x + 'h', tl: x => `${x}h às ${x + 1}h`, titulo: 'Visitas por hora', rot: P.rot, crot: ct})
+    : mtCols(serie(r, ds), ds, {cv: com ? serie(a, da) : undefined, cd: da, fmt: mtComUn(gk, mtFmt), eixo, titulo: `${MT_GR.links.find(x => x[0] === gk)[1]} ${mtPor(P.n)}`, rot: P.rot, crot: ct});
+  const quem = lkC('lkq', r, 'Quem abre', '', () => t.visitas ? mtRosca(r.ap.map(x => ({n: x.nome, v: x.visitas, t: mtFmt(x.visitas)})), mtFmt(t.visitas), 'visitas') + `<div class="mt-sps">${mtDivide('Primeira vez', t.novos, 'Já tinham vindo', Math.max(0, t.pessoas - t.novos), 'pessoas', `sp|lk|${MT.fk}`)}</div>` : '<p class="vz">Nenhuma visita nesse período.</p>');
+  return mtFiltros(P, `<a class="mt-fb" href="https://${h}/" target="_blank" rel="noopener">${ic('arrow-square-out')}Abrir página</a><button class="mt-fb" data-a="lkcop" data-v="https://${h}">${ic('copy')}Copiar endereço</button>`)
+    + mtPend([lkCh(pg.host, P), ...(P.ant ? [lkCh(pg.host, P.ant, P.corta)] : [])], 'da página')
+    + (pg.pixel ? '' : mtCard('target', 'Esta página está sem pixel', 'Com ele a Meta fica sabendo quem abriu a página, quem foi pedir e quem chamou no WhatsApp.', `<button class="bt pri" data-a="lkpx" data-v="${h}">Instalar pixel</button>`))
+    + `<div class="mtks">${MT_KP.links.map(([k]) => lkK(k, t, b, r, P.n > 1 && MT_GR.links.some(x => x[0] === k) ? {gm: 1, on: gk === k} : {})).join('')}</div>`
+    + lkC('lkg', r, P.n === 1 ? 'Hora a hora' : P.n > 31 ? 'Semana a semana' : 'Dia a dia', P.n === 1 ? '<small>visitas</small>' : mtChips('links', gk), graf) + lkNota(P)
+    + `<div class="mt-du par">${lkC('lkf', r, 'Do clique ao pedido', '', () => mtFunil([['Abriram a página', t.visitas, ''], ['Tocaram em Pedir agora', t.abriu, 'de quem abriu a página'], ['Foram pro cardápio ou WhatsApp', t.pediu, t.abriu ? 'de quem tocou em pedir' : 'de quem abriu a página']], 'lk'))}${lkC('lkl', r, 'Por loja', '<small>cliques</small>', () => lojas.length ? lkTab(['Loja', 'Cardápio', 'WhatsApp', 'Mapa'], lojas.map(l => ({...l, c: ['pedir', 'whatsapp', 'mapa'].map(k => mtFmt(l.k[k] || 0))})), 'lj') : '<p class="vz">Ninguém escolheu uma loja nesse período.</p>')}</div>`
+    + `<div class="mt-du par">${lkC('lko', r, 'De onde vêm', '', () => r.orig.length ? lkTab(['Origem', 'Visitas', 'Foram pedir'], r.orig.map(o => ({n: o.nome, v: o.visitas, c: [mtFmt(o.visitas), mtPct(o.pediu / o.visitas * 100)]})), 'or') : '<p class="vz">Nenhuma visita nesse período.</p>')}${lkC('lkh', r, 'Quando abrem', '<small>visitas por dia e hora</small>', () => lkMapa(r.horas))}</div>`
+    + (prod.length ? `<div class="mt-du par">${lkC('lkp', r, 'Produtos', '<small>visitas</small>', () => lkTab(['Produto', 'Viram', 'Na tela ao pedir'], prod, 'pr'))}${quem}</div>` : quem)
+    + (cred ? `<p class="fnota">${mtFmt(cred)} ${cred === 1 ? 'toque' : 'toques'} no "Feito por Fogo & Lucro".</p>` : '')
+    + (pg.pixel ? `<p class="fnota">Pixel ${esc(pg.pixel)} instalado. ${pg.sinal ? `Último aviso pra Meta ${lkHa(pg.sinal)}.` : 'Nenhum aviso saiu ainda.'} <button class="u" data-a="lkpx" data-v="${h}">Trocar</button></p>` : '');
+}
+R.links = arg => {
+  if (MT.tela !== 'links') lkZera(); // ao entrar, números novos
+  mtEntrou('links');
+  const s = sec('links'), P = lkP(), l0 = lkLe('', P), ls = mtOk(l0) ? (_lkLs = l0) : _lkLs, pg = ls.find(l => l.host === arg) || (ls.length === 1 ? ls[0] : null), dt = !!MT.ini && !P.hoje;
+  MT.fk = `lk${pg ? pg.host : ''}|${P.since}~${P.until}|${P.ant ? P.ant.since : ''}`;
+  const bt = (on, at, t) => `<button class="${on ? 'on' : ''}" role="tab" aria-selected="${on}" ${at}>${t}</button>`;
+  const corpo = pg ? lkPagina(pg, P) : mtOk(l0) && !l0.length ? mtCard('link', 'Nenhuma página ainda', 'A página aparece aqui sozinha na primeira visita.', '') : lkTodas(l0, P);
+  s.innerHTML = `<div class="topo mt-topo"><div><h2>Links</h2><p>${esc(pg ? lkNome(pg) : 'Todas as páginas')} · ${esc(P.rot)}</p></div><div class="mbar">${ls.length > 1 ? `<select class="slc" data-ch="lkpg" aria-label="Página">${opts([['', 'Todas as páginas'], ...ls.map(l => [l.host, lkNome(l)])], pg ? pg.host : '')}</select>` : ''}<div class="mt-seg" data-ind="per" role="tablist" aria-label="Período">${bt(!!P.hoje, 'data-a="mtpre" data-v="hoje"', 'Hoje')}${[7, 30, 90].map(n => bt(!MT.ini && MT.per === n, `data-a="mp" data-v="${n}"`, n + ' dias')).join('')}<button class="${dt ? 'on' : ''}" data-a="mtpop" data-v="cal" data-pop="cal" aria-haspopup="dialog" aria-expanded="${MT.pop === 'cal'}">${ic('calendar-blank')}${dt ? esc(P.rot) : 'Escolher datas'}</button><i class="mt-ind" aria-hidden="true"></i></div><button class="bt sec" data-a="lkatu">${ic('arrows-clockwise')}Atualizar</button></div></div><div class="mt-c">${corpo}</div>${mtPop(P)}`;
+  mtPos(s); mtAnima(s); mtHist();
+};
+CH.lkpg = v => go('#links' + (v ? '-' + v : ''));
+A.lkatu = () => { lkZera(); pjScheduleRender(); };
+A.lkcop = v => clCopia(v, 'Endereço copiado.');
+A.lkpx = host => {
+  const l = _lkLs.find(x => x.host === host) || {host};
+  abre(`${gh(ic('target'), 'Pixel da página')}<h3>${esc(l.host)}</h3><p class="meta">Vale na página em até 5 minutos, sem mexer em mais nada.</p><form class="fm" data-f="lkpx"><input type="hidden" name="host" value="${esc(l.host)}"><label>Cliente<select name="cliente">${opts([['', 'Escolha o cliente'], ..._bdClientes.map(c => [c.id, nomeCli(c)]).sort((a, b) => a[1].localeCompare(b[1]))], l.cliente || '')}</select></label><label>Número do pixel<input name="pixel" inputmode="numeric" autocomplete="off" pattern="\\s*\\d{10,20}\\s*" title="Só números, de 10 a 20" value="${esc(l.pixel || '')}"></label><button class="bt pri w" type="submit">${l.pixel ? 'Salvar' : 'Instalar pixel'}</button></form><p class="fnota">O que a Meta passa a saber:</p><ul class="lk-ev">${[['Quem abriu a página', 'PageView'], ['Quem foi pro cardápio pedir', 'InitiateCheckout'], ['Quem chamou no WhatsApp', 'Contact'], ['Quem abriu o mapa', 'FindLocation'], ['Que produto a pessoa viu', 'ViewContent']].map(([a, b]) => `<li>${a}<small>${b}</small></li>`).join('')}</ul>`);
+};
+SUB.lkpx = async fd => {
+  const host = fd.get('host'), antes = _lkLs.find(x => x.host === host)?.pixel, pixel = String(fd.get('pixel') || '').trim(), btn = $('#gav button[type=submit]');
+  if (antes && pixel !== antes && !await pjConfirmDanger({title: pixel ? 'Trocar o pixel?' : 'Tirar o pixel?', message: `A página ${host} deixa de avisar o pixel ${antes}.`, confirmLabel: pixel ? 'Trocar' : 'Tirar', cancelLabel: 'Voltar'})) return;
+  btn.disabled = true;
+  try { await lkApi(null, {host, cliente: fd.get('cliente'), pixel}); showToast('success', pixel && pixel !== antes ? 'Pixel instalado. Vale em até 5 minutos.' : 'Página salva.'); fecha(); A.lkatu(); }
+  catch (e) { btn.disabled = false; showToast('warn', e.message); }
+};

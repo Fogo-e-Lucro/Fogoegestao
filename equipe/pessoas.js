@@ -20,7 +20,8 @@ const AC = [
   {n: 'Tarefas', i: 'list-checks', c: '#1d1d1f', k: ['projetos']},
   {n: 'Clientes', i: 'storefront', c: '#b45309', k: ['base']},
   {n: 'Google', i: 'google-logo', c: '#dc2d08', k: ['gmb']},
-  {n: 'Métricas', i: 'chart-bar', c: '#15803d', k: ['metricas']}
+  {n: 'Métricas', i: 'chart-bar', c: '#15803d', k: ['metricas']},
+  {n: 'Links', i: 'link', c: '#0e7490', k: ['links']}
 ];
 const AC_K = AC.flatMap(a => a.k);
 const acTem = (a, tabs) => a.k.some(k => tabs.includes(k));

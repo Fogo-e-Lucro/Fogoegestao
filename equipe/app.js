@@ -30,7 +30,7 @@ const limpa = s => String(s ?? '').replace(EMO, '').replace(/\s+/g, ' ').replace
 const S = {cat:'todos', sel:null, aba:'feed', tq:'todas', tc:'', fechados:{}, cv:'kanban', seg:'todos', q:'', resp:'', etp:'', fech:false, tl:'', ga:'aval', gf:'todas', tv:'lista', td:'', rotaArg:null, tt:'tarefa'};
 
 /* quem vê o quê: uma tela sem R fica escondida (na Fase A só Tarefas aparece) */
-const PODE = { hoje: () => true, postagens: () => userCanSeeTab('entrada') || userCanSeeTab('visualizar'), tarefas: () => userCanSeeTab('projetos'), comercial: () => userIsAdmin(), google: () => userCanSeeTab('gmb'), metricas: () => userCanSeeTab('metricas'), clientes: () => userCanSeeTab('base'), equipe: () => userCanSeeTab('acesso'), ajustes: () => userIsAdmin() };
+const PODE = { hoje: () => true, postagens: () => userCanSeeTab('entrada') || userCanSeeTab('visualizar'), tarefas: () => userCanSeeTab('projetos'), comercial: () => userIsAdmin(), google: () => userCanSeeTab('gmb'), metricas: () => userCanSeeTab('metricas'), links: () => userCanSeeTab('links'), clientes: () => userCanSeeTab('base'), equipe: () => userCanSeeTab('acesso'), ajustes: () => userIsAdmin() };
 const pode = v => !!(R[v] && (PODE[v] ? PODE[v]() : true));
 
 /* pessoas e clientes */

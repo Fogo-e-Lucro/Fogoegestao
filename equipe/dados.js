@@ -4,7 +4,7 @@ const _ADMIN = 'assessoria@fogoelucro.com.br';
 
 let _currentUser = null;
 
-const ALL_TABS = ['base','entrada','visualizar','acesso','social','lives','gmb','metricas','projetos','pop','contratos'];
+const ALL_TABS = ['base','entrada','visualizar','acesso','social','lives','gmb','metricas','projetos','pop','contratos','links'];
 
 let _permissions = {};
 

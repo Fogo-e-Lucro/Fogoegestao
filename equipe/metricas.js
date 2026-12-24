@@ -13,8 +13,8 @@
    Atalho de 7, 30 ou 90 dias = os N dias completos antes de hoje, como o "últimos 30 dias" do Gerenciador de Anúncios. */
 
 document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
-[data-view="metricas"]{--mt-ct:#56565b;--mt-a:#f5330b;--mt-a1:#ff8a3d;--mt-k:#2c2c30;--mt-n:#c9c9cf;--mt-cmp:#e4e4e8;--mt-pl:#fff;--mt-p1:#f5330b;--mt-p2:#2c2c30;--mt-p3:#78787f;--mt-p4:#adadb4;--mt-p5:#d8d8dd}
-:root[data-tema="escuro"] [data-view="metricas"]{--mt-ct:var(--g1);--mt-k:#e4e4e7;--mt-n:#55555c;--mt-cmp:#34343a;--mt-pl:#48484e;--mt-p2:#e4e4e7;--mt-p3:#a1a1a8;--mt-p4:#6e6e76;--mt-p5:#48484e}
+:is([data-view="metricas"],[data-view="links"]){--mt-ct:#56565b;--mt-a:#f5330b;--mt-a1:#ff8a3d;--mt-k:#2c2c30;--mt-n:#c9c9cf;--mt-cmp:#e4e4e8;--mt-pl:#fff;--mt-p1:#f5330b;--mt-p2:#2c2c30;--mt-p3:#78787f;--mt-p4:#adadb4;--mt-p5:#d8d8dd}
+:root[data-tema="escuro"] :is([data-view="metricas"],[data-view="links"]){--mt-ct:var(--g1);--mt-k:#e4e4e7;--mt-n:#55555c;--mt-cmp:#34343a;--mt-pl:#48484e;--mt-p2:#e4e4e7;--mt-p3:#a1a1a8;--mt-p4:#6e6e76;--mt-p5:#48484e}
 .mt-topo .mbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
 .mt-seg{position:relative;display:flex;background:var(--s2,#e8e8ed);border-radius:999px;padding:3px;isolation:isolate;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .mt-seg button{position:relative;z-index:1;height:34px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;color:var(--mt-ct);white-space:nowrap;transition:color .25s}
@@ -54,7 +54,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mtk-d i{font-size:12px}
 .mtk-d.bom{background:rgba(21,128,61,.12);color:var(--ok)}
 .mtk-d.ruim{background:rgba(220,38,38,.1);color:var(--ri)}
-:root[data-tema="escuro"] [data-view="metricas"] .mtk-d.ruim{color:#f87171}
+:root[data-tema="escuro"] :is([data-view="metricas"],[data-view="links"]) .mtk-d.ruim{color:#f87171}
 .mtk-n{font-size:12.5px;color:var(--g1);font-variant-numeric:tabular-nums}
 .mtc{position:relative;background:var(--card);border-radius:22px;padding:20px 22px 18px;min-width:0}
 .mtc-h{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
@@ -477,10 +477,10 @@ function mtCols(v0, dias0, o = {}) {
   const med = tot.reduce((s, q) => s + q, 0) / n, ym = y(med);
   const md = n > 1 && med > 0 ? `<g class="md"><line x1="${L}" x2="${W - Rr}" y1="${ym.toFixed(1)}" y2="${ym.toFixed(1)}"/><text x="${W - Rr}" y="${(ym - 7).toFixed(1)}" text-anchor="end">média ${esc((o.fmed || mtMed)(med))}</text></g>` : '';
   const ys = tot.map((q, i) => Math.min(y(Math.max(q, 0)), cv && cv[i] != null ? y(Math.max(cv[i], 0)) : 1e9));
-  const cs = cv && cvs.length ? cv.map((q, i) => q == null ? '' : `vs. ${fmt(q)} em ${mtTl(cd[i], nd[i]).replace(/^./, x => x.toLowerCase())}`) : null;
+  const cs = cv && cvs.length ? cv.map((q, i) => q == null ? '' : `vs. ${fmt(q)} ${o.tl ? `(${o.crot})` : 'em ' + mtTl(cd[i], nd[i]).replace(/^./, x => x.toLowerCase())}`) : null;
   const leg = (o.leg || [[cap(o.rot || 'período'), MT_AC]]).map(([t, c]) => `<span><i style="--c:${c}"></i>${esc(t)}</span>`).join('')
     + (cs ? `<span><i class="cz" style="--c:var(--mt-cmp)"></i>${esc(cap(o.crot || 'antes'))}</span>` : '') + (md ? '<span><i class="ln"></i>Média</span>' : '');
-  return `<div class="mtg" ${mtGDados(W, H, v.map((q, i) => cx(i)), ys, tot.map(fmt), dias.map((d, i) => mtTl(d, nd[i])), cs)}><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.titulo || '')}">${tk.map(q => `<line class="${q ? 'gl' : 'z'}" x1="${L}" x2="${W - Rr}" y1="${y(q).toFixed(1)}" y2="${y(q).toFixed(1)}"/><text x="${L - 10}" y="${(y(q) + 4).toFixed(1)}" text-anchor="end">${esc((o.eixo || mtFmt)(q))}</text>`).join('')}${cols}${md}${mtEixoX(dias.map(d => mtLab(d, n <= 7 && !gs)), cx, n, H, W - L - Rr)}</svg><div class="mt-tip"></div></div><div class="mt-lg">${leg}</div>`;
+  return `<div class="mtg" ${mtGDados(W, H, v.map((q, i) => cx(i)), ys, tot.map(fmt), dias.map((d, i) => (o.tl || mtTl)(d, nd[i])), cs)}><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.titulo || '')}">${tk.map(q => `<line class="${q ? 'gl' : 'z'}" x1="${L}" x2="${W - Rr}" y1="${y(q).toFixed(1)}" y2="${y(q).toFixed(1)}"/><text x="${L - 10}" y="${(y(q) + 4).toFixed(1)}" text-anchor="end">${esc((o.eixo || mtFmt)(q))}</text>`).join('')}${cols}${md}${mtEixoX(dias.map(d => (o.lab || mtLab)(d, n <= 7 && !gs)), cx, n, H, W - L - Rr)}</svg><div class="mt-tip"></div></div><div class="mt-lg">${leg}</div>`;
 }
 /* média por dia da semana, de segunda a domingo; o dia de maior média no laranja e uma frase com ele */
 function mtSemana(v, dias, fmt, un) {
@@ -830,9 +830,10 @@ function mtAnima(s) {
     else mtEntra(el, /^(pop|dias|faixa)$/.test(t) ? 0 : Math.min(i++, 10) * 45);
   }
 }
+const mtTela = () => /^(metricas|links)$/.test(document.body.dataset.v);
 /* dica do gráfico: segue o mouse ou o dedo, mostra o número do dia mais perto e o do período comparado */
 function mtDica(e) {
-  if (document.body.dataset.v !== 'metricas') return;
+  if (!mtTela()) return;
   const g = e.target.closest?.('.mtg[data-xs]');
   document.querySelectorAll('.mtg.vendo').forEach(x => { if (x !== g) { x.classList.remove('vendo'); x.querySelectorAll('.br.hv').forEach(b => b.classList.remove('hv')); } });
   if (!g) return;
@@ -848,13 +849,14 @@ function mtDica(e) {
 addEventListener('pointermove', mtDica, {passive: true});
 addEventListener('pointerdown', mtDica, {passive: true});
 addEventListener('keydown', e => {
-  if (document.body.dataset.v !== 'metricas') return;
+  if (!mtTela()) return;
   if (e.key === 'Escape' && MT.pop) { MT.pop = ''; pjScheduleRender(); }
   else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.mtk.cl')) { e.preventDefault(); e.target.click(); }
 });
-['scroll', 'resize'].forEach(t => addEventListener(t, () => { if (MT.pop && document.body.dataset.v === 'metricas') mtPos(sec('metricas')); }, {passive: true}));
-/* saiu da tela: na volta tudo entra de novo com movimento */
-if (sec('metricas')) new MutationObserver(() => { if (sec('metricas').hidden) { MT.vistos.clear(); MT.ind = {}; MT.pop = ''; _mtIO?.disconnect(); } }).observe(sec('metricas'), {attributes: true, attributeFilter: ['hidden']});
+['scroll', 'resize'].forEach(t => addEventListener(t, () => { if (MT.pop && mtTela()) mtPos(sec(document.body.dataset.v)); }, {passive: true}));
+/* a Links (links.js) usa estas mesmas peças: ao entrar em uma das duas, ou sair, tudo entra de novo com movimento e sem janelinha aberta */
+function mtEntrou(v) { if (MT.tela === v) return; MT.tela = v; MT.vistos.clear(); MT.ind = {}; MT.pop = ''; }
+for (const v of ['metricas', 'links']) if (sec(v)) new MutationObserver(() => { if (!mtTela()) { mtEntrou(''); _mtIO?.disconnect(); } }).observe(sec(v), {attributes: true, attributeFilter: ['hidden']});
 
 /* ---------- a tela ---------- */
 function mtConexao(g, tok) {
@@ -866,7 +868,9 @@ function mtConexao(g, tok) {
     : mtCard('instagram-logo', 'Conta da Meta', MT.erro, `<button class="bt sec" data-a="mttent">${ic('arrows-clockwise')}Tentar de novo</button>${bt}`);
 }
 
+document.body.insertAdjacentHTML('beforeend', '<svg class="mt-defs" aria-hidden="true" focusable="false"><defs><linearGradient id="mtq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#f5330b"/></linearGradient></defs></svg>');
 R.metricas = () => {
+  mtEntrou('metricas');
   const g = MT.aba === 'google', tok = mtTokOk();
   if (g) { if (GM.st === undefined) gmCarregaPerfis(); }
   else if (tok && MT.st === undefined) mtCarregaContas();
@@ -879,7 +883,7 @@ R.metricas = () => {
   const s = sec('metricas');
   s.innerHTML = `<div class="topo mt-topo"><div><h2>Métricas</h2><p>${esc(sel ? sel.nome : 'Todos os clientes')} · ${esc(P.rot)}</p></div>${pronto ? `<div class="mbar"><select class="slc" data-ch="mc" aria-label="Cliente"><option value="">Todos os clientes</option>${opts(ents.map(e => [e.id, e.nome]), sel?.id)}</select><div class="mt-seg" data-ind="per" role="tablist" aria-label="Período">${per}<i class="mt-ind" aria-hidden="true"></i></div><button class="bt sec" data-a="mtpop" data-v="kp" data-pop="kp" aria-haspopup="dialog" aria-expanded="${MT.pop === 'kp'}">${ic('sliders-horizontal')}Escolher métricas</button><button class="bt sec" data-a="mtatu">${ic('arrows-clockwise')}Atualizar</button></div>` : ''}</div>
 <div class="abas-w"><div class="abas mt-abas" data-ind="aba" role="tablist">${MT_ABAS.map(([k, n, i]) => `<button class="${MT.aba === k ? 'on' : ''}" role="tab" aria-selected="${MT.aba === k}" data-a="mab" data-v="${k}">${ic(i)}${n}</button>`).join('')}<i class="mt-ind" aria-hidden="true"></i></div></div>
-<div class="mt-c">${corpo}</div>${pronto ? mtPop(P) : ''}<svg class="mt-defs" aria-hidden="true" focusable="false"><defs><linearGradient id="mtq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#f5330b"/></linearGradient></defs></svg>`;
+<div class="mt-c">${corpo}</div>${pronto ? mtPop(P) : ''}`;
   mtPos(s); mtAnima(s); mtHist();
 };
 /* seta de voltar fecha a janelinha, como fecha a janela do app: aberta ganha um passo no histórico e, fechada por botão, o passo sai */
@@ -896,7 +900,7 @@ CH.mtad = (v, el) => { if (v) mtrGuardarPorIg('mtrAdDoIg', el.dataset.ig, v); MT
 A.mtlogin = () => { if (!MT.logando) mtLogin(); };
 A.mttent = () => { for (const k of Object.keys(MT.d)) if (MT.d[k] === false) { delete MT.d[k]; delete MT.d[k + 'E']; } if (MT.st === false) MT.st = undefined; pjScheduleRender(); };
 A.mtatu = () => { if (MT.aba === 'google') { for (const k of Object.keys(MT.d)) if (k.startsWith('gn|')) delete MT.d[k]; A.gatu(); } else { mtZera(); pjScheduleRender(); } };
-A.mtgm = v => { MT.gm[MT.aba] = v; pjScheduleRender(); };
+A.mtgm = v => { MT.gm[MT.tela === 'links' ? 'links' : MT.aba] = v; pjScheduleRender(); };
 /* janelinhas */
 A.mtpop = v => {
   if (MT.pop === v) { MT.pop = ''; return pjScheduleRender(); }
