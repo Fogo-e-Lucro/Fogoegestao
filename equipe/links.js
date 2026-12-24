@@ -44,7 +44,7 @@ function lkP() {
 const lkCli = l => cliPorId(l.cliente), lkNome = l => lkCli(l) ? nomeCli(lkCli(l)) : l.host;
 const lkTempo = s => { s = Math.round(s); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min' + (s % 60 ? ` ${s % 60} s` : ''); };
 const lkHa = ms => { const m = Math.round((Date.now() - ms) / 6e4), f = new Intl.RelativeTimeFormat('pt-BR'); return m < 1 ? 'agora' : m < 60 ? f.format(-m, 'minute') : m < 1440 ? f.format(-Math.round(m / 60), 'hour') : f.format(-Math.round(m / 1440), 'day'); };
-const lkV = (t, k) => k === 'seg' ? Math.round(t.seg || 0) : k === 'saiu' ? (t.visitas ? (t.visitas - t.mexeu) / t.visitas * 100 : 0) : t[k] || 0;
+const lkV = (t, k) => k === 'seg' ? Math.round(t.seg || 0) : k === 'saiu' ? (t.visitas ? Math.round((t.visitas - t.mexeu) / t.visitas * 100) : 0) : t[k] || 0;
 const lkF = k => k === 'seg' ? lkTempo : k === 'saiu' ? mtPct : mtFmt;
 const lkK = (k, t, b, r, o = {}) => mtKpi('links', k, t ? lkF(k)(lkV(t, k)) : r === false ? '-' : gmCarr, {a: t ? lkV(t, k) : 0, b: t && b ? lkV(b, k) : undefined, fb: lkF(k), ...o});
 const lkC = (id, r, tit, dir, corpo) => `<div class="mtc" data-an="${id}|${MT.fk}|${mtOk(r)}" data-an-t="graf"><div class="mtc-h"><h3>${tit}</h3>${dir}</div>${mtOk(r) ? corpo() : r === false ? '<p class="vz">Sem resposta agora.</p>' : mtSk}</div>`;
