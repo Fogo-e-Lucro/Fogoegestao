@@ -81,7 +81,7 @@ function lkTodas(l0, P) {
 }
 function lkPagina(pg, P) {
   const r = lkLe(pg.host, P), a = P.ant ? lkLe(pg.host, P.ant, P.corta) : null, t = mtOk(r) ? r.tot : null, com = mtOk(a), b = com ? a.tot : null, gk = MT.gm.links, h = esc(pg.host), ct = P.ant ? mtCmpTxt(P) : '';
-  const por = (campo, ts) => { const m = Object.create(null); (t ? r.det : []).forEach(d => { if (!ts.includes(d.tipo)) return; const x = m[d.det] ||= {n: d.det, v: 0, k: {}}; x.k[d.tipo] = d[campo]; x.v += d[campo]; }); return Object.values(m).sort((x, y) => y.v - x.v); };
+  const por = (campo, ts) => { const m = Object.create(null); (t ? r.det : []).forEach(d => { if (!ts.includes(d.tipo)) return; const n = d.det.split('|')[0].trim(), x = m[n] ||= {n, v: 0, k: {}}; x.k[d.tipo] = (x.k[d.tipo] || 0) + d[campo]; x.v += d[campo]; /* 'Del Paseo|iFood': a loja vem antes da barra */ }); return Object.values(m).sort((x, y) => y.v - x.v); };
   const lojas = por('n', ['pedir', 'whatsapp', 'mapa']), cred = por('n', ['credito']).reduce((s, x) => s + x.v, 0);
   const prod = por('v', ['produto', 'abrir']).map(x => ({n: x.n, v: x.k.produto || 0, c: [mtFmt(x.k.produto || 0), mtFmt(x.k.abrir || 0)]})).sort((x, y) => y.v - x.v).slice(0, 12);
   const H = [...Array(24).keys()], h24 = x => { const v = Array(24).fill(0); x.horas.forEach(q => { v[q.hora] += q.n; }); return v; }, eixo = v => v % 1 ? '' : mtFmt(v);
