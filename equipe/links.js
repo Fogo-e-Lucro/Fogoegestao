@@ -19,7 +19,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="lk-css">
 @media(min-width:1101px){.mt-rr:has(.c4+.c4){grid-template-columns:28px 44px minmax(0,1.3fr) minmax(0,.9fr) minmax(0,.5fr) minmax(0,.5fr) 18px}}
 .lk-ds{margin:10px 0 0;padding:0;list-style:none;font-size:14.5px}.lk-ds li{display:grid;grid-template-columns:128px minmax(0,1fr) auto;gap:4px 14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--ln)}.lk-ds li:first-child{border:0}
 .lk-ds b{font-weight:500}.lk-ds b small{margin-left:7px;font-weight:600;color:var(--mt-a)}.lk-ds p{margin:0;font-weight:600;overflow-wrap:anywhere}.lk-ds p+p{margin-top:6px}.lk-ds p small{display:block;font-weight:400;color:var(--g1)}.lk-ds .nada{font-weight:400;color:var(--g1);text-align:left}.lk-ds span{display:flex;align-items:baseline;gap:14px;white-space:nowrap}
-.lk-des:empty{display:none}.lk-de{display:grid;gap:12px;min-width:0;margin:0 0 12px;padding:16px;border:1px solid var(--ln);border-radius:14px}.lk-de .u{justify-self:start}
+.lk-des:empty{display:none}.lk-de{display:grid;gap:12px;min-width:0;margin:0 0 12px;padding:16px;border:1px solid var(--ln);border-radius:14px}.lk-de .u{justify-self:start}.lk-ft{display:grid;gap:8px}.lk-ft img{display:block;width:100%;max-height:230px;object-fit:contain;border-radius:12px;background:var(--s2,#ececf0)}
 @media(max-width:560px){.lk-ds li{grid-template-columns:minmax(0,1fr) auto}.lk-ds li>div{grid-column:1/-1;grid-row:2}}
 </style>`);
 MT_KP.links = [['visitas', 'Visitas', 'eye', 1, 0], ['pessoas', 'Pessoas', 'users', 1, 0], ['pediu', 'Foram pedir', 'target', 1, 0], ['cardapio', 'Cliques no cardápio', 'fork-knife', 1, 0],
@@ -91,6 +91,7 @@ function lkPagina(pg, P) {
   const por = (campo, ts) => { const m = Object.create(null); (t ? r.det : []).forEach(d => { if (!ts.includes(d.tipo)) return; const n = d.det.split('|')[0].trim(), x = m[n] ||= {n, v: 0, k: {}}; x.k[d.tipo] = (x.k[d.tipo] || 0) + d[campo]; x.v += d[campo]; /* 'Del Paseo|iFood': a loja vem antes da barra */ }); return Object.values(m).sort((x, y) => y.v - x.v); };
   const lojas = por('n', ['pedir', 'whatsapp', 'mapa']);
   const prod = por('v', ['produto', 'abrir']).map(x => ({n: x.n, v: x.k.produto || 0, c: [mtFmt(x.k.produto || 0), mtFmt(x.k.abrir || 0)]})).sort((x, y) => y.v - x.v).slice(0, 12);
+  const botoes = por('n', ['outro']).slice(0, 12); // reservar mesa, ingressos, loja mais próxima: cada página tem os seus
   const H = [...Array(24).keys()], h24 = x => { const v = Array(24).fill(0); x.horas.forEach(q => { v[q.hora] += q.n; }); return v; }, eixo = v => v % 1 ? '' : mtFmt(v);
   const ds = mtDiasDe(P.since, P.until), da = P.ant ? mtDiasDe(P.ant.since, P.ant.until) : [], serie = (x, dd) => { const m = new Map(x.dias.map(d => [d.dia, d[gk]])); return dd.map(d => m.get(d) || 0); };
   const graf = () => P.n === 1 ? mtCols(h24(r), H, {cv: com ? h24(a) : undefined, cd: H, fmt: mtComUn('visitas', mtFmt), eixo, lab: x => x + 'h', tl: x => `${x}h às ${x + 1}h`, titulo: 'Visitas por hora', rot: P.rot, crot: ct})
@@ -101,8 +102,8 @@ function lkPagina(pg, P) {
     + (lkNums(pg) ? '' : mtCard('target', 'Esta página está sem pixel', `Com ele a Meta fica sabendo quem abriu a página, quem foi pedir e quem chamou no WhatsApp.${lkLojas(pg).length ? ' Dá pra pôr um em cada loja.' : ''}`, `<button class="bt pri" data-a="lkpx" data-v="${h}">Instalar pixel</button>`))
     + `<div class="mtks lk-ks">${MT_KP.links.map(([k]) => lkK(k, t, b, r, P.n > 1 && MT_GR.links.some(x => x[0] === k) ? {gm: 1, on: gk === k} : {})).join('')}</div>`
     + lkC('lkg', r, P.n === 1 ? 'Hora a hora' : P.n > 31 ? 'Semana a semana' : 'Dia a dia', P.n === 1 ? '<small>visitas</small>' : mtChips('links', gk), graf) + lkNota(P)
-    + ((pg.produtos || []).length ? lkDias(pg) : '')
-    + `<div class="mt-du par lk-2c"><div>${lkC('lkf', r, 'Do clique ao pedido', '', () => mtFunil([['Abriram a página', t.visitas, ''], ...(t.abriu ? [['Tocaram em Pedir agora', t.abriu, 'de quem abriu a página']] : []), ['Foram pro cardápio ou WhatsApp', t.pediu, t.abriu ? 'de quem tocou em pedir' : 'de quem abriu a página']], 'lk'))}${lkC('lko', r, 'De onde vêm', '', () => r.orig.length ? lkTab(['Origem', 'Visitas', 'Foram pedir'], r.orig.map(o => ({n: o.nome, v: o.visitas, c: [mtFmt(o.visitas), mtPct(o.pediu / o.visitas * 100)]})), 'or') : '<p class="vz">Nenhuma visita nesse período.</p>')}${quem}</div><div>${lkC('lkl', r, 'Por loja', '<small>cliques</small>', () => lojas.length ? lkTab(['Loja', 'Cardápio', 'WhatsApp', 'Mapa'], lojas.map(l => ({...l, c: ['pedir', 'whatsapp', 'mapa'].map(k => mtFmt(l.k[k] || 0))})), 'lj') : '<p class="vz">Ninguém escolheu uma loja nesse período.</p>')}${lkC('lkh', r, 'Quando abrem', '<small>visitas por dia e hora</small>', () => lkMapa(r.horas))}${prod.length ? lkC('lkp', r, 'Produtos', '<small>visitas</small>', () => lkTab(['Produto', 'Viram', 'Na tela ao pedir'], prod, 'pr')) : ''}</div></div>`
+    + (pg.dias ? lkDias(pg) : '')
+    + `<div class="mt-du par lk-2c"><div>${lkC('lkf', r, 'Do clique ao pedido', '', () => mtFunil([['Abriram a página', t.visitas, ''], ...(t.abriu ? [['Tocaram em Pedir agora', t.abriu, 'de quem abriu a página']] : []), ['Foram pro cardápio ou WhatsApp', t.pediu, t.abriu ? 'de quem tocou em pedir' : 'de quem abriu a página']], 'lk'))}${lkC('lko', r, 'De onde vêm', '', () => r.orig.length ? lkTab(['Origem', 'Visitas', 'Foram pedir'], r.orig.map(o => ({n: o.nome, v: o.visitas, c: [mtFmt(o.visitas), mtPct(o.pediu / o.visitas * 100)]})), 'or') : '<p class="vz">Nenhuma visita nesse período.</p>')}${quem}</div><div>${lkLojas(pg).length || lojas.length ? lkC('lkl', r, 'Por loja', '<small>cliques</small>', () => lojas.length ? lkTab(['Loja', 'Cardápio', 'WhatsApp', 'Mapa'], lojas.map(l => ({...l, c: ['pedir', 'whatsapp', 'mapa'].map(k => mtFmt(l.k[k] || 0))})), 'lj') : '<p class="vz">Ninguém escolheu uma loja nesse período.</p>') : ''}${botoes.length ? lkC('lkb', r, 'Botões', '<small>cliques</small>', () => lkTab(['Botão', 'Cliques'], botoes.map(x => ({...x, c: [mtFmt(x.v)]})), 'bt')) : ''}${lkC('lkh', r, 'Quando abrem', '<small>visitas por dia e hora</small>', () => lkMapa(r.horas))}${prod.length ? lkC('lkp', r, 'Produtos', '<small>visitas</small>', () => lkTab(['Produto', 'Viram', 'Na tela ao pedir'], prod, 'pr')) : ''}</div></div>`
     + (lkNums(pg) ? `<p class="fnota">${lkOnde(pg)} ${pg.sinal ? `Último aviso pra Meta ${lkHa(pg.sinal)}.` : 'Nenhum aviso saiu ainda.'} <button class="u" data-a="lkpx" data-v="${h}">Editar</button></p>` : '');
 }
 R.links = arg => {
@@ -139,22 +140,40 @@ function lkDias(pg) {
   const h = esc(pg.host), hj = lkHoje();
   return `<div class="mtc"><div class="mtc-h"><h3>Destaque por dia</h3><small>a página muda sozinha</small></div><ul class="lk-ds">${[1, 2, 3, 4, 5, 6, 0].map(d => {
     const xs = (pg.dias || []).filter(x => x.dia === d), n = lkDiaN(d);
-    return `<li><b>${cap(n)}${d === hj ? '<small>hoje</small>' : ''}</b><div>${xs.map(x => `<p>${esc(x.produto)}${x.chamada ? `<small>${esc(x.chamada)}</small>` : ''}</p>`).join('') || '<p class="nada">Sem destaque</p>'}</div><span>${xs.length ? `<a class="u" href="https://${h}/?dia=${d}" target="_blank" rel="noopener" aria-label="Ver como fica: ${n}">Ver como fica</a>` : ''}<button class="u" data-a="lkdia" data-v="${h}|${d}" aria-label="${xs.length ? 'Editar' : 'Escolher'}: ${n}">${xs.length ? 'Editar' : 'Escolher'}</button></span></li>`;
+    return `<li><b>${cap(n)}${d === hj ? '<small>hoje</small>' : ''}</b><div>${xs.map(x => `<p>${esc(x.chamada || x.produto)}${x.chamada && x.produto || x.texto ? `<small>${esc(x.chamada && x.produto || x.texto)}</small>` : ''}</p>`).join('') || '<p class="nada">Sem destaque</p>'}</div><span>${xs.length ? `<a class="u" href="https://${h}/?dia=${d}" target="_blank" rel="noopener" aria-label="Ver como fica: ${n}">Ver como fica</a>` : ''}<button class="u" data-a="lkdia" data-v="${h}|${d}" aria-label="${xs.length ? 'Editar' : 'Escolher'}: ${n}">${xs.length ? 'Editar' : 'Escolher'}</button></span></li>`;
   }).join('')}</ul></div>`;
 }
-const lkDest = (prods, x = {}) => `<fieldset class="lk-de"><label>Produto<select name="produto" required>${opts([['', 'Escolha o produto'], ...prods.map(p => [p, p])], x.produto || '')}</select></label><label>Frase grande, até 28 letras (opcional)<input name="chamada" maxlength="28" autocomplete="off" value="${esc(x.chamada || '')}"></label><label>Texto, até 120 letras (opcional)<textarea name="texto" maxlength="120" rows="3">${esc(x.texto || '')}</textarea></label><button class="u" type="button" data-a="lkmenos">Tirar</button></fieldset>`;
+// o destaque é livre, porque cada cliente tem uma página de um jeito: produto só aparece em página que tem produtos, e é opcional
+const lkFt = u => `<input type="hidden" name="foto" value="${esc(u)}">${u ? `<img src="${esc(u)}" alt="Foto do destaque"><button class="u" type="button" data-a="lksemft">Tirar foto</button>` : `<label class="pg-up">${ic('upload-simple')}<b>Enviar foto</b><span>JPG ou PNG (opcional)</span><input type="file" class="pg-file" accept="image/*" data-ch="lkft"></label>`}`;
+const lkDest = (prods, x = {}) => `<fieldset class="lk-de"><label>Título, até 28 letras<input name="chamada" maxlength="28" autocomplete="off"${prods.length ? '' : ' required'} value="${esc(x.chamada || '')}"></label><label>Texto, até 120 letras (opcional)<textarea name="texto" maxlength="120" rows="3">${esc(x.texto || '')}</textarea></label><div class="lk-ft">${lkFt(x.foto || '')}</div><div class="two"><label>Botão (opcional)<input name="botao" maxlength="24" autocomplete="off" value="${esc(x.botao || '')}"></label><label>Link do botão<input name="link" inputmode="url" maxlength="500" autocomplete="off" autocapitalize="off" value="${esc(x.link || '')}"></label></div>${prods.length ? `<label>Produto da página (opcional)<select name="produto">${opts([['', 'Nenhum'], ...prods.map(p => [p, p])], x.produto || '')}</select></label>` : '<input type="hidden" name="produto">'}<button class="u" type="button" data-a="lkmenos">Tirar destaque</button></fieldset>`;
 A.lkdia = v => {
   const [host, dia] = v.split('|'), l = _lkLs.find(x => x.host === host) || {}, xs = (l.dias || []).filter(x => x.dia === +dia);
-  abre(`${gh(ic('calendar-blank'), 'Destaque do dia')}<h3 class="lk-h">${cap(lkDiaN(+dia))}</h3><p class="meta">O que você escolher abre a página nesse dia, toda semana. Sem texto, fica a descrição de sempre.</p><form class="fm" data-f="lkdia"><input type="hidden" name="host" value="${esc(host)}"><input type="hidden" name="dia" value="${+dia}"><div class="lk-des">${(xs.length ? xs : [{}]).map(x => lkDest(l.produtos || [], x)).join('')}</div><button class="bt w" type="button" data-a="lkmais" data-v="${esc(host)}">Adicionar produto</button><button class="bt pri w" type="submit">Salvar</button></form>`);
+  abre(`${gh(ic('calendar-blank'), 'Destaque do dia')}<h3 class="lk-h">${cap(lkDiaN(+dia))}</h3><p class="meta">É o que aparece primeiro na página nesse dia, toda semana. Pode ser um evento, uma promoção, um aviso, o que você quiser.</p><form class="fm" data-f="lkdia"><input type="hidden" name="host" value="${esc(host)}"><input type="hidden" name="dia" value="${+dia}"><div class="lk-des">${(xs.length ? xs : [{}]).map(x => lkDest(l.produtos || [], x)).join('')}</div><button class="bt w" type="button" data-a="lkmais" data-v="${esc(host)}">Adicionar outro destaque</button><button class="bt pri w" type="submit">Salvar</button></form>`);
 };
 A.lkmais = host => {
   const c = $('#gav .lk-des');
   if (c.childElementCount > 3) return showToast('warn', 'Cada dia pode ter até 4 destaques.');
-  c.insertAdjacentHTML('beforeend', lkDest(_lkLs.find(x => x.host === host)?.produtos || [])); c.lastElementChild.querySelector('select').focus();
+  c.insertAdjacentHTML('beforeend', lkDest(_lkLs.find(x => x.host === host)?.produtos || [])); c.lastElementChild.querySelector('input').focus();
 };
 A.lkmenos = (_, el) => el.closest('.lk-de').remove(); // só vale depois do Salvar
+A.lksemft = (_, el) => { el.closest('.lk-ft').innerHTML = lkFt(''); };
+// a foto sai daqui já no tamanho de celular, pra página do cliente continuar abrindo rápido
+async function lkFoto(f) {
+  const b = await createImageBitmap(f).catch(() => { throw new Error('Essa foto não abriu. Mande em JPG ou PNG.'); }), k = Math.min(1, 1080 / b.width), c = document.createElement('canvas');
+  c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+  const x = await new Promise(r => c.toBlob(r, f.type === 'image/png' ? 'image/webp' : 'image/jpeg', .85)); // PNG pode ter fundo transparente, que em JPG vira preto
+  return new File([x], 'foto', {type: x.type});
+}
+CH.lkft = async (_, el) => {
+  const f = el.files?.[0], cx = el.closest('.lk-ft'), salvar = el.form.querySelector('[type=submit]');
+  if (!f) return;
+  cx.querySelector('b').textContent = 'Enviando foto'; el.disabled = salvar.disabled = true;
+  try { cx.innerHTML = lkFt(await pjUploadToStorage(await lkFoto(f), 'task_attachments/links-' + el.form.elements.host.value)); }
+  catch (e) { cx.innerHTML = lkFt(''); showToast('warn', /^Essa foto/.test(e.message) ? e.message : 'A foto não subiu. Confira a internet e tente de novo.'); }
+  finally { salvar.disabled = false; }
+};
 SUB.lkdia = async fd => {
-  const dia = +fd.get('dia'), c = fd.getAll('chamada'), t = fd.getAll('texto'), destaques = fd.getAll('produto').map((produto, i) => ({produto, chamada: c[i], texto: t[i]})), btn = $('#gav button[type=submit]');
+  const dia = +fd.get('dia'), cs = ['chamada', 'texto', 'foto', 'botao', 'link', 'produto'], destaques = fd.getAll('chamada').map((_, i) => Object.fromEntries(cs.map(c => [c, fd.getAll(c)[i]]))), btn = $('#gav button[type=submit]');
   btn.disabled = true;
   try { await lkApi(null, {host: fd.get('host'), dia, destaques}); showToast('success', !destaques.length ? 'Dia sem destaque.' : dia === lkHoje() ? 'Salvo. Já está valendo na página.' : `Salvo. Aparece na página ${dia % 6 ? 'toda' : 'todo'} ${lkDiaN(dia)}.`); fecha(); A.lkatu(); }
   catch (e) { btn.disabled = false; showToast('warn', e.message); }
