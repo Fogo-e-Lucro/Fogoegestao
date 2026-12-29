@@ -98,7 +98,7 @@ async function mtrFetchIg(igId, token, since, until) {
   // 'follower_count' fica com period=day mesmo — não tem suporte a total_value
   // e o limite de 30 dias é uma restrição da API que não conseguimos contornar.
   const dayMetrics = 'follower_count';
-  const totalMetrics = 'reach,accounts_engaged,total_interactions,profile_views,website_clicks,likes,comments,shares,saves,views';
+  const totalMetrics = 'reach,accounts_engaged,total_interactions,profile_views,website_clicks,likes,comments,shares,saves,views,replies,reposts';
   const chunks = _mtrSplitIgRange(since, until);
 
   const result = {};
@@ -268,9 +268,10 @@ async function mtrFetchCampaigns(adId, token, since, until) {
 }
 
 async function mtrFetchPostsAndStories(igId, token, since, until) {
-  // Busca os 50 posts mais recentes (não há filtro de data direto)
+  // Os 50 posts mais recentes do período, com folga de fuso dos dois lados (o filtro certo é o de baixo).
+  // Sem as datas, período antigo vinha vazio.
   const fields = 'id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count';
-  const r = await fetch(`https://graph.facebook.com/v25.0/${igId}/media?fields=${fields}&limit=50&access_token=${token}`);
+  const r = await fetch(`https://graph.facebook.com/v25.0/${igId}/media?fields=${fields}&limit=50&since=${gmbMaisDias(since, -1)}&until=${gmbMaisDias(until, 2)}&access_token=${token}`);
   const d = await r.json();
   if (d.error) throw new Error(d.error.message);
   const all = d.data || [];
@@ -290,13 +291,12 @@ async function mtrFetchPostsAndStories(igId, token, since, until) {
   const oldestTs = all.length ? new Date(all[all.length - 1].timestamp).getTime() : Infinity;
   const postsCountReliable = !(all.length >= 50 && oldestTs >= sinceTs);
 
-  // Busca insights de cada post (limitado a 30 para performance)
-  const postsToFetch = posts.slice(0, 30);
-  await Promise.all(postsToFetch.map(async p => {
+  // Busca insights de cada post do período (no máximo os 50 da busca acima)
+  await Promise.all(posts.map(async p => {
     // Diferentes tipos de mídia têm métricas diferentes
     const mt = p.media_product_type;
     let metrics = 'reach,saved,shares,total_interactions';
-    if (mt === 'REELS') metrics = 'reach,saved,shares,total_interactions,plays';
+    if (mt === 'REELS') metrics = 'reach,saved,shares,total_interactions,views,ig_reels_avg_watch_time'; // 'plays' saiu da Meta e derrubava o pedido inteiro: Reels ficavam sem número
     try {
       const ir = await fetch(`https://graph.facebook.com/v25.0/${p.id}/insights?metric=${metrics}&access_token=${token}`);
       const id_ = await ir.json();
@@ -311,7 +311,7 @@ async function mtrFetchPostsAndStories(igId, token, since, until) {
   const storiesToFetch = stories.slice(0, 12);
   await Promise.all(storiesToFetch.map(async s => {
     try {
-      const ir = await fetch(`https://graph.facebook.com/v25.0/${s.id}/insights?metric=reach,impressions,replies&access_token=${token}`);
+      const ir = await fetch(`https://graph.facebook.com/v25.0/${s.id}/insights?metric=reach,views,replies&access_token=${token}`);
       const id_ = await ir.json();
       if (!id_.error) {
         const out = {};
@@ -320,7 +320,7 @@ async function mtrFetchPostsAndStories(igId, token, since, until) {
       }
     } catch(e){}
   }));
-  return { posts: postsToFetch, stories: storiesToFetch, postsCountInPeriod, postsCountReliable };
+  return { posts, stories: storiesToFetch, postsCountInPeriod, postsCountReliable };
 }
 
 async function mtrFetchAdsDaily(adId, token, since, until) {
