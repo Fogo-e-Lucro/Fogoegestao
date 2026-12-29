@@ -8,7 +8,7 @@
    google_dados.js, sem redeclarar nada. Todo nome novo começa com mt/MT. A Postagens usa mtCliDe e mtUser, e o pessoas.js usa
    mtGuardaToken: os três ficam com o mesmo nome e o mesmo jeito de chamar.
    Nada é lido antes de abrir a tela. Grava só o instantâneo diário de seguidores (ig_follower_history), que o mtrFetchIg já faz,
-   igual ao app de hoje. No navegador: as métricas escolhidas (fg_mt_kpis), o que vai no PDF (fg_mt_pdf), se as porcentagens estão escondidas (fg_mt_sp) e a conta de anúncios de cada Instagram (mtrAdDoIg).
+   igual ao app de hoje. No navegador: as métricas escolhidas (fg_mt_kpis), o que vai no PDF (fg_mt_pdf), se as porcentagens estão escondidas (fg_mt_sp, chave em Ajustes) e a conta de anúncios de cada Instagram (mtrAdDoIg).
    Nenhuma escrita na Meta, nenhuma análise por IA.
    Atalho de 7, 30 ou 90 dias = os N dias completos antes de hoje, como o "últimos 30 dias" do Gerenciador de Anúncios. */
 
@@ -576,13 +576,14 @@ const mtHb = (w, key, cls = '') => `<div class="mt-hb${cls}" data-an="${key}" da
 const mtLista = (itens, key) => { const mx = Math.max(1, ...itens.map(x => x.v)); return `<div class="mt-fm">${itens.map((x, i) => `<div><span><span class="mt-ic">${ic(x.ico)}</span>${esc(x.n)}</span>${mtHb(x.v / mx, `hb|${key}|${MT.fk}|${i}`, i ? '' : ' ac')}<b>${x.t}</b></div>`).join('')}</div>`; };
 const mtSk = '<div class="mt-sk" role="img" aria-label="Carregando"></div>';
 
-/* cartão de número: ícone, número contando e a comparação com o outro período. MT.sp esconde a porcentagem aqui, então vale nas três abas, em Links e no PDF */
+/* cartão de número: ícone, número contando e a comparação com o outro período. MT.sp (chave em Ajustes) esconde a porcentagem
+   aqui, então vale nas três abas, em Links e no PDF. Só vale pra administrador: quem não abre Ajustes não teria como trazer de volta */
 function mtKpi(aba, k, val, o = {}) {
   const [, rot, ico, , md] = MT_KP[aba].find(x => x[0] === k), a = o.a, b = o.b, fb = o.fb || mtFmt;
   const p = b > 0 && !(md === 1 && !a) ? Math.round((a - b) / b * 100) : null, cl = c => !c || md === 2 ? '' : (md === 1 ? c < 0 : c > 0) ? 'bom' : 'ruim';
-  const pl = (n, c, t) => MT.sp ? '' : `<span class="mtk-d${c ? ' ' + c : ''}">${n ? ic(n > 0 ? 'arrow-up' : 'arrow-down') : ''}${t}</span>`;
+  const sp = MT.sp && userIsAdmin(), pl = (n, c, t) => sp ? '' : `<span class="mtk-d${c ? ' ' + c : ''}">${n ? ic(n > 0 ? 'arrow-up' : 'arrow-down') : ''}${t}</span>`;
   const rod = o.nota ? `<small class="mtk-n">${esc(o.nota)}</small>`
-    : o.pill ? MT.sp ? '' : pl(o.pill[0], o.pill[1], mtNota(Math.abs(o.pill[0])) + '%') + '<small class="mtk-n">no período</small>'
+    : o.pill ? sp ? '' : pl(o.pill[0], o.pill[1], mtNota(Math.abs(o.pill[0])) + '%') + '<small class="mtk-n">no período</small>'
     : b === undefined || (!a && !b) ? '' : (p === null ? '' : pl(p, cl(p), p ? Math.abs(p).toLocaleString('pt-BR') + '%' : 'igual')) + `<small class="mtk-n">vs. ${esc(fb(b))}</small>`;
   const ch = `${aba}|${k}|${MT.fk}${o.id ? '|' + o.id : ''}`;
   return `<div class="mtk${o.gm ? ' cl' : ''}${o.on ? ' on' : ''}"${o.id ? '' : ` data-an="k|${ch}"`}${o.gm ? ` data-a="mtgm" data-v="${k}" role="button" tabindex="0" aria-pressed="${!!o.on}" title="Ver no gráfico"` : ''}><div class="mtk-t"><span class="mt-ic">${ic(ico)}</span><span>${rot}</span></div><b data-ck="mt|${ch}">${val}</b><div class="mtk-f">${rod}</div></div>`;
@@ -599,7 +600,7 @@ function mtPend(ks, onde) {
     + (fal ? `<p class="fnota">${esc(MT.d[fal + 'E'])} <button class="u" data-a="mttent">Tentar de novo</button></p>` : '');
 }
 /* fila de filtros embaixo das abas: com o que comparar e (nos anúncios de um cliente) as campanhas */
-const mtFiltros = (P, mais = '') => `<div class="mt-fil"><button class="mt-fb" data-a="mtpop" data-v="cmp" data-pop="cmp" aria-haspopup="dialog" aria-expanded="${MT.pop === 'cmp'}">${ic('arrows-left-right')}${P.ant ? `<small>Comparar com</small> ${esc(mtCmpTxt(P))}` : 'Sem comparação'}${ic('caret-down')}</button>${P.ant || MT.sp || MT.aba === 'ig' ? `<button class="mt-fb" data-a="mtsp">${ic(MT.sp ? 'eye' : 'eye-slash')}<span>${MT.sp ? 'Mostrar' : 'Esconder'} porcentagens</span></button>` : ''}${mais}</div>`;
+const mtFiltros = (P, mais = '') => `<div class="mt-fil"><button class="mt-fb" data-a="mtpop" data-v="cmp" data-pop="cmp" aria-haspopup="dialog" aria-expanded="${MT.pop === 'cmp'}">${ic('arrows-left-right')}${P.ant ? `<small>Comparar com</small> ${esc(mtCmpTxt(P))}` : 'Sem comparação'}${ic('caret-down')}</button>${mais}</div>`;
 
 /* ---------- Instagram ---------- */
 /* ganho de seguidores por dia: [[dia, ganho]]. Com histórico próprio (períodos longos) os pontos são a contagem do dia, então o ganho é a diferença */
@@ -1066,7 +1067,7 @@ A.mtkp = v => {
   if (!l.some(k => k[0] !== '-')) l = [...fica, ...l]; // sobraram só as que vieram sozinhas: viram escolha, a lista guardada nunca fica vazia
   MT.kp[a] = l; mtKpGrava(); pjScheduleRender();
 };
-A.mtsp = () => { MT.sp = !MT.sp; try { localStorage.setItem('fg_mt_sp', MT.sp ? '1' : ''); } catch (_) {} pjScheduleRender(); };
+CH.mtsp = (_, el) => { MT.sp = el.checked; try { localStorage.setItem('fg_mt_sp', MT.sp ? '1' : ''); } catch (_) {} };
 A.mtpf = k => { MT.pf[k] = !(MT.pf[k] ?? !k.endsWith('.rk')); try { localStorage.setItem('fg_mt_pdf', JSON.stringify(MT.pf)); } catch (_) {} pjScheduleRender(); };
 A.mtkpd = () => { MT.kp[MT.aba] = MT_KP[MT.aba].filter(x => x[3]).map(x => x[0]); mtKpGrava(); pjScheduleRender(); };
 /* filtro de campanha: na janelinha marca e aplica; na lista, cada toque já aplica */
