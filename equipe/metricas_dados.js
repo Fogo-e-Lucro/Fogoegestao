@@ -253,6 +253,7 @@ async function mtrFetchCampaigns(adId, token, since, until) {
     'video_p95_watched_actions','video_p100_watched_actions','video_avg_time_watched_actions',
     'quality_ranking','engagement_rate_ranking','conversion_rate_ranking',
     'instagram_profile_visits',
+    'instagram_profile_follow',
     'objective','date_start','date_stop'
   ].join(',');
   const fields = `id,name,status,objective,daily_budget,lifetime_budget,effective_status,insights.time_range(${timeRange}){${insightFields}}`;

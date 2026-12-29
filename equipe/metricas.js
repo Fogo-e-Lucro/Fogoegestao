@@ -206,6 +206,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-kl,.mt-cl,.mt-op{display:grid;gap:2px}
 .mt-kl button,.mt-cl button{display:grid;grid-template-columns:22px 32px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px;border-radius:12px;text-align:left;font-size:14px;font-weight:500;transition:background .15s}
 .mt-kl button:hover,.mt-cl button:hover,.mt-op button:hover{background:var(--s1,#f2f2f5)}
+.mt-kl h4{grid-column:1/-1;font-size:14px;font-weight:700;padding:14px 8px 4px}.mt-kl h4:first-child{padding-top:2px}.mt-kl h4 small{display:block;font-size:12.5px;font-weight:500;color:var(--g1);margin-top:1px}
 .mt-kl .mt-ic{transition:opacity .25s}
 .mt-kl button:not(.on) .mt-ic{opacity:.45}
 .mt-cl b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -269,28 +270,44 @@ const MT = {aba: 'ig', per: 30, ini: '', fim: '', cli: '', st: undefined, erro: 
   pop: '', popN: 0, popAd: '', cal: null, pend: [], camps: {}, cpNome: {}, gm: {ads: 'inv', google: 'views'}, kp: null, fk: '', vistos: new Set(), ind: {},
   cmp: 'ant', cmpIni: '', cmpP: null};
 const MT_ABAS = [['ig', 'Instagram', 'instagram-logo'], ['ads', 'Anúncios', 'megaphone'], ['google', 'Google', 'google-logo']];
-/* o que cada aba sabe mostrar: [chave, nome, ícone, aparece de início, 0 = quanto mais melhor / 1 = quanto menos melhor / 2 = neutro] */
+/* o que cada aba sabe mostrar: [chave, nome, ícone, aparece de início, 0 = quanto mais melhor / 1 = quanto menos melhor / 2 = neutro,
+   grupo que começa nela, recado do grupo] */
 const MT_KP = {
   ig: [['seg', 'Seguidores', 'users-three', 1, 0], ['gan', 'Seguidores ganhos', 'user-plus', 1, 0], ['reach', 'Alcance', 'target', 1, 0],
     ['accounts_engaged', 'Contas engajadas', 'users', 1, 0], ['total_interactions', 'Interações', 'heart', 1, 0], ['views', 'Visualizações', 'eye', 1, 0],
     ['profile_views', 'Visitas ao perfil', 'user', 1, 0], ['website_clicks', 'Cliques no link', 'link', 1, 0], ['likes', 'Curtidas', 'heart', 0, 0],
     ['comments', 'Comentários', 'chat-circle', 0, 0], ['shares', 'Compartilhamentos', 'paper-plane-tilt', 0, 0], ['saves', 'Salvamentos', 'bookmark-simple', 0, 0]],
-  ads: [['inv', 'Investido', 'megaphone', 1, 2], ['alc', 'Pessoas alcançadas', 'target', 1, 0], ['cli', 'Cliques no link', 'link', 1, 0],
-    ['cpc', 'Custo por clique', 'tag', 1, 1], ['con', 'Conversas no WhatsApp', 'whatsapp-logo', 1, 0], ['cpv', 'Custo por conversa', 'chat-circle-text', 1, 1],
-    ['ctr', 'Taxa de clique', 'chart-bar', 1, 0], ['seg', 'Seguidores pelos anúncios', 'user-plus', 1, 0], ['imp', 'Impressões', 'eye', 0, 0],
-    ['cpm', 'Custo por mil impressões', 'tag', 0, 1], ['freq', 'Frequência', 'repeat', 0, 2], ['vis', 'Visitas ao perfil', 'user', 0, 0]],
+  ads: [['inv', 'Investido', 'megaphone', 1, 2, 'Investimento e alcance'], ['alc', 'Pessoas alcançadas', 'target', 1, 0], ['imp', 'Impressões', 'eye', 0, 0],
+    ['cpm', 'Custo por mil impressões', 'tag', 0, 1], ['freq', 'Frequência', 'repeat', 0, 2],
+    ['comp', 'Compras', 'shopping-bag', 0, 0, 'Vendas', 'Só contam se o cardápio do cliente avisa a Meta de cada pedido.'], ['val', 'Valor das compras', 'coins', 0, 0],
+    ['roas', 'Retorno (ROAS)', 'trend-up', 0, 0], ['cpa', 'Custo por compra', 'tag', 0, 1], ['tkt', 'Valor médio da compra', 'receipt', 0, 0],
+    ['car', 'Adições ao carrinho', 'shopping-cart-simple', 0, 0], ['cpcar', 'Custo por adição ao carrinho', 'tag', 0, 1],
+    ['chk', 'Finalizações iniciadas', 'credit-card', 0, 0], ['cpchk', 'Custo por finalização', 'tag', 0, 1], ['vcon', 'Itens vistos no cardápio', 'fork-knife', 0, 0],
+    ['con', 'Conversas no WhatsApp', 'whatsapp-logo', 1, 0, 'Conversas, seguidores e cadastros'], ['cpv', 'Custo por conversa', 'chat-circle-text', 1, 1],
+    ['seg', 'Seguidores pelos anúncios', 'user-plus', 1, 0], ['cpseg', 'Custo por seguidor', 'tag', 0, 1], ['vis', 'Visitas ao perfil', 'user', 0, 0], ['cpvis', 'Custo por visita ao perfil', 'tag', 0, 1],
+    ['cad', 'Cadastros', 'clipboard-text', 0, 0], ['cpcad', 'Custo por cadastro', 'tag', 0, 1],
+    ['cli', 'Cliques no link', 'link', 1, 0, 'Cliques e visitas'], ['cpc', 'Custo por clique', 'tag', 1, 1], ['ctr', 'Taxa de clique', 'chart-bar', 1, 0],
+    ['pag', 'Visitas na página', 'browser', 0, 0], ['cppag', 'Custo por visita na página', 'tag', 0, 1],
+    ['v3', 'Vídeos vistos por 3 segundos', 'video', 0, 0, 'Vídeo e engajamento'], ['v15', 'Vídeos vistos até o fim ou 15 segundos', 'play-circle', 0, 0],
+    ['cpv15', 'Custo por vídeo até o fim ou 15 segundos', 'tag', 0, 1], ['eng', 'Engajamentos', 'users', 0, 0], ['cur', 'Curtidas e reações', 'heart', 0, 0],
+    ['com', 'Comentários', 'chat-circle', 0, 0], ['env', 'Compartilhamentos', 'paper-plane-tilt', 0, 0], ['sal', 'Salvamentos', 'bookmark-simple', 0, 0]],
   google: [['views', 'Visualizações do perfil', 'eye', 1, 0], ['callClicks', 'Ligações', 'phone', 1, 0], ['directionRequests', 'Pedidos de rota', 'map-pin', 1, 0],
     ['websiteClicks', 'Cliques no site', 'globe', 1, 0], ['messages', 'Mensagens', 'chat-circle', 0, 0], ['bookings', 'Reservas', 'calendar-check', 0, 0],
     ['menuClicks', 'Cliques no cardápio', 'fork-knife', 0, 0]]};
 /* o que dá pra ver dia a dia no gráfico grande */
-const MT_GR = {ads: [['inv', 'Investido'], ['con', 'Conversas'], ['cli', 'Cliques'], ['alc', 'Alcance'], ['imp', 'Impressões']],
+const MT_GR = {ads: [['inv', 'Investido'], ['comp', 'Compras'], ['val', 'Valor das compras'], ['car', 'Adições ao carrinho'], ['con', 'Conversas'], ['cli', 'Cliques'], ['alc', 'Alcance'], ['imp', 'Impressões']],
   google: [['views', 'Visualizações'], ['callClicks', 'Ligações'], ['directionRequests', 'Rotas'], ['websiteClicks', 'Site']]};
 const MT_FMT = {Feed: 'image', Carrossel: 'images', Reels: 'film-reel', Story: 'device-mobile'};
 /* tipos de ação da Meta, procurados em ordem: vale o primeiro que vier. As duas de conversa contam a mesma conversa (iniciadas e
    contatos); o app antigo somava as duas e o número saía quase em dobro (conferido na Meta de verdade em 13/12: 180 iniciadas, 171 contatos) */
 const MT_CONV = ['onsite_conversion.messaging_conversation_started_7d', 'onsite_conversion.total_messaging_connection'];
 const MT_SEGUE = ['onsite_conversion.follow', 'follow', 'omni_follow', 'onsite_conversion.flow_complete', 'page_like', 'like'];
-const MT_ZA = {inv: 0, alc: 0, imp: 0, cli: 0, con: 0, seg: 0, vis: 0};
+/* o resto dos anúncios: a mesma compra vem repetida em vários tipos (omni_purchase, purchase, fb_pixel_purchase), nunca somar.
+   Conferido na Meta em 29/12 em 9 contas: o omni_ sempre vem e bate com o Gerenciador */
+const MT_ACAO = {comp: ['omni_purchase', 'purchase'], car: ['omni_add_to_cart', 'add_to_cart'], chk: ['omni_initiated_checkout', 'initiate_checkout'], vcon: ['omni_view_content', 'view_content'],
+  pag: ['omni_landing_page_view', 'landing_page_view'], cad: ['lead', 'onsite_conversion.lead_grouped'], v3: ['video_view'], eng: ['post_engagement'], cur: ['post_reaction'], com: ['comment'],
+  env: ['post'], sal: ['onsite_conversion.post_save'], con: MT_CONV, seg: MT_SEGUE};
+const MT_ZA = {inv: 0, alc: 0, imp: 0, cli: 0, vis: 0, val: 0, v15: 0, ...Object.fromEntries(Object.keys(MT_ACAO).map(k => [k, 0]))};
 const MT_CMP = [['ant', 'O período anterior'], ['mes', 'O mesmo período do mês passado'], ['ano', 'O mesmo período do ano passado'], ['datas', 'Outras datas'], ['nao', 'Não comparar']];
 const MT_WDL = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 const MT_AC = 'linear-gradient(135deg,var(--mt-a1),var(--mt-a))'; // o laranja da marca, nas legendas
@@ -313,7 +330,7 @@ const mtLab = (iso, sem) => sem ? mtDS(iso) : gmbDiaMes(iso);
 const mtTl = (iso, g = 1) => g > 1 ? `${g} dias até ${gmbDiaMes(iso)}` : `${mtDS(iso)}, ${gmbDiaMes(iso)}`;
 /* unidade na dica do gráfico */
 const MT_UN = {con: ['conversa', 'conversas'], cli: ['clique', 'cliques'], alc: ['pessoa', 'pessoas'], imp: ['impressão', 'impressões'], views: ['visualização', 'visualizações'],
-  callClicks: ['ligação', 'ligações'], directionRequests: ['pedido de rota', 'pedidos de rota'], websiteClicks: ['clique no site', 'cliques no site']};
+  callClicks: ['ligação', 'ligações'], comp: ['compra', 'compras'], car: ['adição', 'adições'], directionRequests: ['pedido de rota', 'pedidos de rota'], websiteClicks: ['clique no site', 'cliques no site']};
 const mtComUn = (k, f) => v => f(v) + (MT_UN[k] ? ' ' + MT_UN[k][Math.round(v) === 1 ? 0 : 1] : '');
 /* tamanho do desenho em pixels de tela, pra letra do eixo sair no tamanho certo. fr = parte da largura que o cartão ocupa no computador */
 const mtTam = (fr = 1) => { const m = innerWidth <= 640, c = Math.min(innerWidth, 1440) - (m ? 32 : 80), w = Math.max(280, Math.round((innerWidth > 900 ? c * fr : c) - (m ? 28 : 44)));
@@ -326,8 +343,8 @@ const mtErro = e => { const m = String(e?.message || e || '');
     : /available for the last 2 years/i.test(m) ? 'O Instagram só guarda os números dos últimos 2 anos. Escolha datas mais novas pra comparar.'
     : /token|session|oauth|expired|permission/i.test(m) ? 'A Meta recusou o acesso: ' + m + ' Se continuar, conecte de novo.' : 'A Meta respondeu: ' + m; };
 /* formato de cada número dos anúncios */
-const MT_FA = {inv: mtBrl, alc: mtFmt, imp: mtFmt, cli: mtFmt, con: mtFmt, seg: mtFmt, vis: mtFmt, cpc: v => v ? mtRs(v) : '-', cpv: v => v ? mtRs(v) : '-',
-  cpm: v => v ? mtRs(v) : '-', ctr: v => mtNota(v) + '%', freq: v => v ? mtNota(v) : '-'};
+const MT_FA = {...Object.fromEntries(Object.keys(MT_ZA).map(k => [k, mtFmt])), inv: mtBrl, val: mtBrl, ctr: v => mtNota(v) + '%', freq: v => v ? mtNota(v) : '-', roas: v => v ? v.toFixed(2).replace('.', ',') + 'x' : '-',
+  ...Object.fromEntries(['cpc', 'cpv', 'cpm', 'cpa', 'tkt', 'cpcar', 'cpchk', 'cpcad', 'cppag', 'cpv15', 'cpseg', 'cpvis'].map(k => [k, v => v ? mtRs(v) : '-']))};
 
 /* métricas escolhidas, guardadas no aparelho */
 function mtKpLe() {
@@ -383,13 +400,17 @@ function mtZera() { MT.ger++; MT.st = undefined; MT.erro = ''; MT.contas = []; M
 
 /* conta de anúncios: total do período ou número por dia (time_increment), com ou sem filtro de campanha. Só GET */
 async function mtIns(adId, r, ids, dia) {
-  const q = new URLSearchParams({fields: 'spend,impressions,reach,inline_link_clicks,actions' + (dia ? '' : ',instagram_profile_visits'),
-    time_range: JSON.stringify({since: r.since, until: r.until}), limit: '500', access_token: getSpToken()});
-  if (dia) q.set('time_increment', '1');
-  if (ids.length) q.set('filtering', JSON.stringify([{field: 'campaign.id', operator: 'IN', value: ids}]));
-  const d = await (await fetch(`https://graph.facebook.com/v25.0/${adId}/insights?${q}`)).json();
-  if (d.error) throw new Error(d.error.message);
-  return dia ? d.data || [] : d.data?.[0] || {};
+  const le = async p => {
+    const q = new URLSearchParams({...p, time_range: JSON.stringify({since: r.since, until: r.until}), limit: '500', access_token: getSpToken()});
+    if (ids.length) q.set('filtering', JSON.stringify([{field: 'campaign.id', operator: 'IN', value: ids}]));
+    const d = await (await fetch(`https://graph.facebook.com/v25.0/${adId}/insights?${q}`)).json();
+    if (d.error) throw new Error(d.error.message);
+    return d.data || [];
+  }, fields = 'spend,impressions,reach,inline_link_clicks,actions,action_values,instagram_profile_follow';
+  if (dia) return le({fields, time_increment: '1'});
+  // visita ao perfil a Meta só entrega campanha por campanha; na conta inteira o campo vem vazio (conferido em 29/12)
+  const [t, cs] = await Promise.all([le({fields: fields + ',video_thruplay_watched_actions'}), le({fields: 'instagram_profile_visits', level: 'campaign'})]);
+  return {...t[0], instagram_profile_visits: cs.reduce((s, c) => s + (+c.instagram_profile_visits || 0), 0)};
 }
 
 /* conectar a Meta: o mesmo caminho do app de hoje (SDK do Facebook, troca pelo token longo, token no navegador) */
@@ -618,9 +639,13 @@ function mtVIg(ents, sel, P) {
 }
 
 /* ---------- Anúncios ---------- */
-const mtAc = (r, ts) => ts.reduce((s, t) => s + (parseFloat((r.actions || []).find(a => a.action_type === t)?.value) || 0), 0);
-const mtAdN = r => ({inv: +r.spend || 0, alc: +r.reach || 0, imp: +r.impressions || 0, cli: +r.inline_link_clicks || 0, con: MT_CONV.map(t => mtAc(r, [t])).find(v => v) || 0, seg: MT_SEGUE.map(t => mtAc(r, [t])).find(v => v) || 0, vis: +r.instagram_profile_visits || 0});
-const mtDer = o => ({...o, cpc: mtRz(o.inv, o.cli), cpv: mtRz(o.inv, o.con), ctr: mtRz(o.cli, o.imp) * 100, cpm: mtRz(o.inv, o.imp) * 1000, freq: mtRz(o.imp, o.alc)});
+const mtAc = (l, ts) => ts.map(t => parseFloat((l || []).find(a => a.action_type === t)?.value) || 0).find(v => v) || 0;
+const mtAdN = r => ({inv: +r.spend || 0, alc: +r.reach || 0, imp: +r.impressions || 0, cli: +r.inline_link_clicks || 0, vis: +r.instagram_profile_visits || 0, val: mtAc(r.action_values, MT_ACAO.comp),
+  v15: mtAc(r.video_thruplay_watched_actions, MT_ACAO.v3), ...Object.fromEntries(Object.entries(MT_ACAO).map(([k, ts]) => [k, mtAc(r.actions, ts)])), ...(+r.instagram_profile_follow ? {seg: +r.instagram_profile_follow} : {})});
+const mtDer = o => ({...o, cpc: mtRz(o.inv, o.cli), cpv: mtRz(o.inv, o.con), ctr: mtRz(o.cli, o.imp) * 100, cpm: mtRz(o.inv, o.imp) * 1000, freq: mtRz(o.imp, o.alc), roas: mtRz(o.val, o.inv), cpa: mtRz(o.inv, o.comp),
+  tkt: mtRz(o.val, o.comp), cpcar: mtRz(o.inv, o.car), cpchk: mtRz(o.inv, o.chk), cpcad: mtRz(o.inv, o.cad), cppag: mtRz(o.inv, o.pag), cpv15: mtRz(o.inv, o.v15), cpseg: mtRz(o.inv, o.seg), cpvis: mtRz(o.inv, o.vis)});
+/* o resultado principal da campanha: só vale o que passa de 5% dos cliques (campanha de iFood com 1.572 cliques e 7 conversas é de clique) */
+const mtRes = n => [['Compras', n.comp], ['Conversas', n.con], ['Seguidores', n.seg]].filter(x => x[1] > n.cli * .05).sort((a, b) => b[1] - a[1])[0] || ['Cliques no link', n.cli];
 const mtSoma = xs => { const o = {...MT_ZA}; xs.filter(mtOk).forEach(r => { const n = mtAdN(r); for (const k in o) o[k] += n[k]; }); return mtDer(o); };
 function mtPorDia(D, dias) {
   const m = {};
@@ -662,20 +687,20 @@ function mtVAds(ents, sel, P) {
   const [X, D, Y, DC] = [kt, kd, ka, kad].map(l => l.map(k => MT.d[k]));
   const algum = X.some(mtOk), cmp = !!C && X.every(mtOk) && Y.every(mtOk), prontoT = X.every(mtFeito), pronto = D.every(mtFeito) && DC.every(mtFeito), T = mtSoma(X), A0 = mtSoma(Y);
   const dias = mtDiasDe(P.since, P.until), pd = mtPorDia(D, dias), cd = C ? mtDiasDe(C.since, C.until) : null, pc = C && DC.every(Array.isArray) ? mtPorDia(DC, cd) : null;
-  const gk = MT.gm.ads, gn = MT_GR.ads.find(x => x[0] === gk), tg = `${gn[1]} ${mtPor(dias.length)}`;
+  const gk = MT.gm.ads, din = gk === 'inv' || gk === 'val', gn = MT_GR.ads.find(x => x[0] === gk), tg = `${gn[1]} ${mtPor(dias.length)}`;
   const card = k => mtKpi('ads', k, algum ? MT_FA[k](T[k]) : X.includes(false) ? '-' : gmCarr, {a: T[k], b: cmp ? A0[k] : undefined, fb: MT_FA[k], gm: MT_GR.ads.some(x => x[0] === k), on: gk === k});
-  const graf = !pronto ? mtSk : pd.some(o => o[gk]) ? mtCols(pd.map(o => o[gk]), dias, {cv: pc && pc.map(o => o[gk]), cd, fmt: mtComUn(gk, MT_FA[gk]), eixo: gk === 'inv' ? v => 'R$ ' + mtFmt(v) : mtFmt,
-    fmed: gk === 'inv' ? mtBrl : mtMed, titulo: tg, rot: P.rot, crot: mtCmpTxt(P)}) : '<p class="vz">Nada desse número nos dias escolhidos.</p>';
-  const ult = T.con > 0 ? ['Conversas no WhatsApp', T.con, 'chamaram no WhatsApp', 'Do anúncio à conversa'] : T.seg > 0 ? ['Seguidores', T.seg, 'começaram a seguir', 'Do anúncio ao seguidor'] : ['', 0, '', 'Do anúncio ao clique'];
-  const fun = mtFunil([['Pessoas alcançadas', T.alc], ['Cliques no link', T.cli, 'clicaram no link'], ult.slice(0, 3)], 'ads');
+  const graf = !pronto ? mtSk : pd.some(o => o[gk]) ? mtCols(pd.map(o => o[gk]), dias, {cv: pc && pc.map(o => o[gk]), cd, fmt: mtComUn(gk, MT_FA[gk]), eixo: din ? v => 'R$ ' + mtFmt(v) : mtFmt,
+    fmed: din ? mtBrl : mtMed, titulo: tg, rot: P.rot, crot: mtCmpTxt(P)}) : '<p class="vz">Nada desse número nos dias escolhidos.</p>';
+  const vende = T.comp > T.con, ult = vende ? ['Compras', T.comp, 'compraram', 'Do anúncio à compra'] : T.con > 0 ? ['Conversas no WhatsApp', T.con, 'chamaram no WhatsApp', 'Do anúncio à conversa'] : T.seg > 0 ? ['Seguidores', T.seg, 'começaram a seguir', 'Do anúncio ao seguidor'] : ['', 0, '', 'Do anúncio ao clique'];
+  const fun = mtFunil([['Pessoas alcançadas', T.alc], ['Cliques no link', T.cli, 'clicaram no link'], ['Adições ao carrinho', vende ? T.car : 0, 'colocaram no carrinho'], ult.slice(0, 3)], 'ads');
   let corpo = mtFiltros(P, sel ? mtFiltro(cp, ids) : '') + mtKpis('ads', card) + `<div class="mtc" data-an="gad|${MT.fk}|${gk}|${pronto}" data-an-t="graf"><div class="mtc-h"><h3>${tg}</h3>${mtChips('ads', gk)}</div>${graf}</div>
 <div class="mt-du par"><div class="mtc" data-an="fad|${MT.fk}|${prontoT}" data-an-t="graf"><div class="mtc-h"><h3>${ult[3]}</h3><small>${esc(P.rot)}</small></div>${!prontoT ? mtSk : algum ? fun : '<p class="vz">Os números não vieram.</p>'}</div>
-<div class="mtc" data-an="sad|${MT.fk}|${gk}|${pronto}" data-an-t="graf"><div class="mtc-h"><h3>${gn[1]} por dia da semana</h3></div>${!pronto ? mtSk : mtSemana(pd.map(o => o[gk]), dias, gk === 'inv' ? mtBrl : mtMed, gk === 'inv' ? '' : MT_UN[gk][1])}</div></div>`;
+<div class="mtc" data-an="sad|${MT.fk}|${gk}|${pronto}" data-an-t="graf"><div class="mtc-h"><h3>${gn[1]} por dia da semana</h3></div>${!pronto ? mtSk : mtSemana(pd.map(o => o[gk]), dias, din ? mtBrl : mtMed, din ? '' : MT_UN[gk][1])}</div></div>`;
   if (sel) {
     const ls = mtCampLista(cp), sp = c => +c.insights?.spend || 0, gasto = ls.filter(c => sp(c) > 0), resto = gasto.slice(4).reduce((s, c) => s + sp(c), 0);
     const itens = [...gasto.slice(0, 4).map(c => ({n: c.name, v: sp(c), t: mtBrl(sp(c)), fora: ids.length && !ids.includes(c.id)})), ...(resto ? [{n: 'Outras campanhas', v: resto, t: mtBrl(resto), fora: ids.length && gasto.slice(4).every(c => !ids.includes(c.id))}] : [])];
     const lista = !mtFeito(cp) ? mtSk : cp === false ? `<p class="vz">${esc(MT.d[kc + 'E'])} <button class="u" data-a="mttent">Tentar de novo</button></p>`
-      : ls.length ? `<div class="mt-cps">${ls.slice(0, 10).map(c => { const n = c.insights ? mtAdN(c.insights) : {...MT_ZA}, at = c.effective_status === 'ACTIVE', q = n.con ? ['Conversas', n.con] : n.seg ? ['Seguidores', n.seg] : ['Cliques no link', n.cli], on = ids.includes(c.id);
+      : ls.length ? `<div class="mt-cps">${ls.slice(0, 10).map(c => { const n = c.insights ? mtAdN(c.insights) : {...MT_ZA}, at = c.effective_status === 'ACTIVE', q = mtRes(n), on = ids.includes(c.id);
         return `<button class="mt-cp${on ? ' on' : ''}${ids.length && !on ? ' fora' : ''}" data-a="mtc1" data-v="${esc(c.id)}" aria-pressed="${on}" title="${on ? 'Tirar do filtro' : 'Ver só os números desta campanha'}" data-an="cp|${P.k}|${MT.cli}|${esc(c.id)}"><span class="mt-ck">${on ? ic('check') : ''}</span><span class="mt-ic">${ic(mtObj(c.objective || ''))}</span><span><b>${esc(c.name)}</b><small><i class="dot" style="--e:${at ? '#15803d' : '#86868b'}"></i>${at ? 'Ativa' : 'Pausada'}</small></span><span><small>Investido</small><span class="num">${mtBrl(n.inv)}</span></span><span class="c4"><small>${q[0]}</small><span class="num">${mtFmt(q[1])}</span>${q[1] ? `<small>${mtRs(n.inv / q[1])} cada</small>` : ''}</span></button>`; }).join('')}</div>` : '<p class="vz">Nenhuma campanha com gasto nesse período.</p>';
     corpo += `<div class="mt-du"><div class="mtc" data-an="cps|${P.k}|${MT.cli}|${mtOk(cp)}"><div class="mtc-h"><h3>Campanhas</h3><small>toque pra filtrar</small></div>${MT.esc === sel.conta.igId ? `<div class="card gcx"><div><h3>Conta de anúncios</h3><p>Escolha qual conta de anúncios é de ${esc(sel.nome)}.</p></div>${mtEscolhe(sel)}</div>` : ''}${lista}<p class="fnota"><button class="u" data-a="mads" data-v="${esc(sel.conta.igId)}">Trocar a conta de anúncios</button></p></div>
 <div class="mtc" data-an="ro|${P.k}|${MT.cli}|${mtOk(cp)}|${ids.join(',')}" data-an-t="graf"><div class="mtc-h"><h3>Onde foi o investimento</h3></div>${!mtFeito(cp) ? mtSk : mtRosca(itens, mtBrl(gasto.reduce((s, c) => s + sp(c), 0)), 'investidos') || '<p class="vz">Nenhuma campanha com gasto nesse período.</p>'}</div></div>`;
@@ -763,8 +788,8 @@ function mtCmpPop(P) {
 }
 function mtKpPop() {
   const l = MT_KP[MT.aba], on = MT.kp[MT.aba], nome = MT_ABAS.find(x => x[0] === MT.aba)[1];
-  return `<div class="mt-ph"><b>Métricas de ${nome}</b><button class="u" data-a="mtkpd">Voltar ao padrão</button></div><p class="mt-ps">Marque o que aparece nos cartões. Fica guardado neste aparelho.</p><div class="mt-kl">${l.map(([k, rot, ico]) => { const o = on.includes(k);
-    return `<button class="${o ? 'on' : ''}" data-a="mtkp" data-v="${k}" aria-pressed="${o}"><span class="mt-ck">${o ? ic('check') : ''}</span><span class="mt-ic">${ic(ico)}</span><span>${rot}</span></button>`; }).join('')}</div><div class="mt-pp"><p>${on.length} de ${l.length} métricas</p><button class="bt pri" data-a="mtfecha">Pronto</button></div>`;
+  return `<div class="mt-ph"><b>Métricas de ${nome}</b><button class="u" data-a="mtkpd">Voltar ao padrão</button></div><p class="mt-ps">Marque o que aparece nos cartões. Fica guardado neste aparelho.</p><div class="mt-kl">${l.map(([k, rot, ico, , , gr, rec]) => { const o = on.includes(k);
+    return `${gr ? `<h4>${gr}${rec ? `<small>${rec}</small>` : ''}</h4>` : ''}<button class="${o ? 'on' : ''}" data-a="mtkp" data-v="${k}" aria-pressed="${o}"><span class="mt-ck">${o ? ic('check') : ''}</span><span class="mt-ic">${ic(ico)}</span><span>${rot}</span></button>`; }).join('')}</div><div class="mt-pp"><p>${on.length} de ${l.length} métricas</p><button class="bt pri" data-a="mtfecha">Pronto</button></div>`;
 }
 function mtCampPop(P) {
   const cp = MT.d[`cp|${MT.popAd}|${P.k}`], ls = mtCampLista(cp), pend = MT.pend;
