@@ -43,6 +43,9 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mtk:hover{transform:translateY(-2px);box-shadow:0 16px 32px -24px rgba(0,0,0,.45)}
 .mtk.cl{cursor:pointer}
 .mtk.on,.mtk.on:hover{box-shadow:0 0 0 2px var(--mt-a),0 16px 32px -26px var(--mt-a)}
+.mtk[data-mk]{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mtk.mv,.mtk.mv:hover{z-index:9;transform:none;scale:1.04;cursor:grabbing;box-shadow:0 0 0 2px var(--mv,transparent),0 26px 44px -18px rgba(0,0,0,.42);transition:scale .2s,box-shadow .2s}
+.mtk.on.mv{--mv:var(--mt-a)}
 .mtk-t{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:500;color:var(--g1);min-width:0}
 .mtk-t>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mt-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--s2,#ededf0);transition:color .25s,background .25s}
@@ -380,13 +383,18 @@ const MT_FA = {...Object.fromEntries(Object.keys(MT_ZA).map(k => [k, mtFmt])), i
    cartões, janelinha e contagem saem dela */
 const MT_VENDA = ['comp', 'val', 'roas', 'car'];
 const mtKpAuto = (aba, k) => aba === 'ads' && !!MT.vd[MT.cli] && MT_VENDA.includes(k);
-const mtKpOn = aba => MT_KP[aba].map(x => x[0]).filter(k => MT.kp[aba].includes(k) || (mtKpAuto(aba, k) && !MT.kp[aba].includes('-' + k)));
+/* a ordem que a pessoa arrastou, uma por aba. Métrica que ainda não está na lista guardada vai pro fim */
+const mtKpOrd = aba => { const o = MT.ord[aba] || [], p = k => o.indexOf(k) + 1 || 999; return MT_KP[aba].map(x => x[0]).sort((a, b) => p(a) - p(b)); };
+const mtKpOn = aba => mtKpOrd(aba).filter(k => MT.kp[aba].includes(k) || (mtKpAuto(aba, k) && !MT.kp[aba].includes('-' + k)));
 function mtKpLe() {
   let s = {}; try { s = JSON.parse(localStorage.getItem('fg_mt_kpis') || '{}') || {}; } catch (_) {}
   return Object.fromEntries(Object.entries(MT_KP).map(([a, l]) => { const v = Array.isArray(s[a]) ? s[a].filter(k => l.some(x => k === x[0] || k === '-' + x[0])) : []; return [a, v.some(k => k[0] !== '-') ? v : l.filter(x => x[3]).map(x => x[0])]; }));
 }
-const mtKpGrava = () => { try { localStorage.setItem('fg_mt_kpis', JSON.stringify(MT.kp)); } catch (_) {} };
+const mtKpGrava = () => { try { localStorage.setItem('fg_mt_kpis', JSON.stringify(MT.kp)); localStorage.setItem('fg_mt_ord', JSON.stringify(MT.ord)); } catch (_) {} };
 MT.kp = mtKpLe();
+try { MT.ord = JSON.parse(localStorage.getItem('fg_mt_ord')) || {}; } catch (_) { MT.ord = {}; }
+/* põe o cartão k logo depois do cartão ant (sem ant, ele vira o primeiro). Só ele muda: os que não estão na tela guardam a vez deles */
+function mtKpPoe(k, ant) { const l = mtKpOrd(MT.aba).filter(x => x !== k); l.splice(l.indexOf(ant) + 1, 0, k); MT.ord[MT.aba] = l; mtKpGrava(); }
 try { MT.pf = JSON.parse(localStorage.getItem('fg_mt_pdf')) || {}; } catch (_) { MT.pf = {}; }
 try { MT.sp = localStorage.getItem('fg_mt_sp') === '1'; } catch (_) {}
 
@@ -586,8 +594,8 @@ function mtKpi(aba, k, val, o = {}) {
   const rod = o.nota ? `<small class="mtk-n">${esc(o.nota)}</small>`
     : o.pill ? sp ? '' : pl(o.pill[0], o.pill[1], mtNota(Math.abs(o.pill[0])) + '%') + '<small class="mtk-n">no período</small>'
     : b === undefined || (!a && !b) ? '' : (p === null ? '' : pl(p, cl(p), p ? Math.abs(p).toLocaleString('pt-BR') + '%' : 'igual')) + `<small class="mtk-n">vs. ${esc(fb(b))}</small>`;
-  const ch = `${aba}|${k}|${MT.fk}${o.id ? '|' + o.id : ''}`;
-  return `<div class="mtk${o.gm ? ' cl' : ''}${o.on ? ' on' : ''}"${o.id ? '' : ` data-an="k|${ch}"`}${o.gm ? ` data-a="mtgm" data-v="${k}" role="button" tabindex="0" aria-pressed="${!!o.on}" title="Ver no gráfico"` : ''}><div class="mtk-t"><span class="mt-ic">${ic(ico)}</span><span>${rot}</span></div><b data-ck="mt|${ch}">${val}</b><div class="mtk-f">${rod}</div></div>`;
+  const ch = `${aba}|${k}|${MT.fk}${o.id ? '|' + o.id : ''}`, mk = !o.id && aba !== 'links'; // mk: cartão que dá pra arrastar
+  return `<div class="mtk${o.gm ? ' cl' : ''}${o.on ? ' on' : ''}"${o.id ? '' : ` data-an="k|${ch}"`}${mk ? ` data-mk="${k}" aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"` : ''}${mk || o.gm ? ` tabindex="0" title="${!mk ? 'Ver no gráfico' : o.gm ? 'Clique pra ver no gráfico, arraste pra mudar de lugar' : 'Arraste pra mudar de lugar'}"` : ''}${o.gm ? ` data-a="mtgm" data-v="${k}" role="button" aria-pressed="${!!o.on}"` : mk ? ` role="group" aria-label="${rot}"` : ''}><div class="mtk-t"><span class="mt-ic">${ic(ico)}</span><span>${rot}</span></div><b data-ck="mt|${ch}">${val}</b><div class="mtk-f">${rod}</div></div>`;
 }
 const mtKpis = (aba, card, tit = '') => `<div class="mtks">${tit && `<h3>${tit}</h3>`}${mtKpOn(aba).map(k => card(k)).join('')}</div>`;
 const mtChips = (aba, gk) => `<div class="mt-chips" role="group" aria-label="O que o gráfico mostra">${MT_GR[aba].map(([k, n]) => `<button class="${k === gk ? 'on' : ''}" data-a="mtgm" data-v="${k}" aria-pressed="${k === gk}">${n}</button>`).join('')}</div>`;
@@ -875,7 +883,7 @@ function mtCmpPop(P) {
 }
 function mtKpPop() {
   const l = MT_KP[MT.aba], on = mtKpOn(MT.aba), nome = MT_ABAS.find(x => x[0] === MT.aba)[1];
-  return `<div class="mt-ph"><b>Métricas de ${nome}</b><button class="u" data-a="mtkpd">Voltar ao padrão</button></div><p class="mt-ps">Marque o que aparece nos cartões. Fica guardado neste aparelho.</p><div class="ajl mt-sp"><div><b>Esconder porcentagens</b><small>Tira as porcentagens dos cartões de Métricas, de Links e do PDF.</small></div><input type="checkbox" class="sw" data-ch="mtsp" aria-label="Esconder porcentagens"${MT.sp ? ' checked' : ''}></div><div class="mt-kl">${l.map(([k, rot, ico, , , gr, rec]) => { const o = on.includes(k);
+  return `<div class="mt-ph"><b>Métricas de ${nome}</b><button class="u" data-a="mtkpd">Voltar ao padrão</button></div><p class="mt-ps">Marque o que aparece nos cartões. Pra mudar a ordem, ${matchMedia('(pointer:coarse)').matches ? 'segure um cartão na tela e arraste' : 'arraste os cartões na tela'}. Fica guardado neste aparelho.</p><div class="ajl mt-sp"><div><b>Esconder porcentagens</b><small>Tira as porcentagens dos cartões de Métricas, de Links e do PDF.</small></div><input type="checkbox" class="sw" data-ch="mtsp" aria-label="Esconder porcentagens"${MT.sp ? ' checked' : ''}></div><div class="mt-kl">${l.map(([k, rot, ico, , , gr, rec]) => { const o = on.includes(k);
     return `${gr ? `<h4>${gr}${rec ? `<small>${rec}</small>` : ''}</h4>` : ''}<button class="${o ? 'on' : ''}" data-a="mtkp" data-v="${k}" aria-pressed="${o}"><span class="mt-ck">${o ? ic('check') : ''}</span><span class="mt-ic">${ic(ico)}</span><span>${rot}</span></button>`; }).join('')}</div><div class="mt-pp"><p>${on.length} de ${l.length} métricas</p><button class="bt pri" data-a="mtfecha">Pronto</button></div>`;
 }
 function mtCampPop(P) {
@@ -978,10 +986,77 @@ addEventListener('pointermove', mtDica, {passive: true});
 addEventListener('pointerdown', mtDica, {passive: true});
 addEventListener('keydown', e => {
   if (!mtTela()) return;
-  if (e.key === 'Escape' && MT.pop) { MT.pop = ''; pjScheduleRender(); }
+  if (e.key === 'Escape' && _mv?.on) return mtSolta();
+  if (e.shiftKey && /^Arrow(Left|Right)$/.test(e.key) && e.target.matches?.(MT_MK)) {
+    const k = e.target.dataset.mk, l = mtKpOn(MT.aba), i = l.indexOf(k), j = i + (e.key === 'ArrowRight' ? 1 : -1);
+    e.preventDefault(); if (l[j]) { l.splice(i, 1); mtKpPoe(k, l[j - 1]); pjScheduleRender(); }
+  } else if (e.key === 'Escape' && MT.pop) { MT.pop = ''; pjScheduleRender(); }
   else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.mtk.cl')) { e.preventDefault(); e.target.click(); }
 });
 ['scroll', 'resize'].forEach(t => addEventListener(t, () => { if (MT.pop && mtTela()) mtPos(sec(document.body.dataset.v)); }, {passive: true}));
+/* arrastar um cartão muda ele de lugar. Com o mouse é clicar e puxar; com o dedo, segurar um instante e puxar, e encostar e rolar continua
+   rolando a tela. O cartão já troca de lugar enquanto anda e os outros deslizam; a ordem só é guardada quando solta, e o Esc desiste.
+   _arrastando segura o redesenho: número que chega no meio não troca o cartão que está na mão */
+const MT_MK = '.mt-c .mtk[data-mk]', mtMks = () => [...sec('metricas').querySelectorAll(MT_MK)];
+let _mv = null;
+function mtPega() {
+  const m = _mv; clearTimeout(m.t);
+  if (!m.el.isConnected) { _mv = null; return; } // a tela foi redesenhada antes de o cartão levantar
+  m.on = _arrastando = true; m.ox = m.el.offsetLeft; m.oy = m.el.offsetTop; m.yi = m.y; m.i = mtMks().indexOf(m.el);
+  m.el.classList.add('mv'); mtQuadro();
+}
+function mtAnda() {
+  const m = _mv, el = m.el, g = el.parentNode, cs = mtMks(), dx = m.x + scrollX - m.x0, dy = m.y + scrollY - m.y0;
+  const x = Math.min(m.ox + dx + el.offsetWidth / 2, g.offsetLeft + g.offsetWidth - 1), y = m.oy + dy + el.offsetHeight / 2;
+  const alvo = cs.find(c => y < c.offsetTop + c.offsetHeight + 7 && x < c.offsetLeft + c.offsetWidth + 7) || cs.at(-1); // a vaga onde está o meio do cartão; no vazio do fim, a última
+  if (alvo !== el) {
+    const de = cs.map(c => c.getBoundingClientRect());
+    alvo[cs.indexOf(alvo) > cs.indexOf(el) ? 'after' : 'before'](el);
+    if (!calmo()) cs.forEach((c, i) => { if (c === el) return;
+      c.getAnimations().forEach(a => { if (a.id === 'mv') a.cancel(); });
+      const r = c.getBoundingClientRect(), a = de[i].left - r.left, b = de[i].top - r.top;
+      if (a || b) c.animate([{translate: `${a}px ${b}px`}, {translate: '0 0'}], {id: 'mv', duration: 260, easing: MT_EZ}); });
+  }
+  el.style.translate = `${dx + m.ox - el.offsetLeft}px ${dy + m.oy - el.offsetTop}px`;
+}
+function mtQuadro() { // a cada quadro: perto do topo ou do pé da janela a página rola sozinha, até onde tem cartão, e o cartão acompanha
+  const m = _mv; if (!m?.on) return;
+  const g = m.el.parentNode.getBoundingClientRect(), pe = innerHeight - 120, v = m.y < 120 && m.y < m.yi - 8 && g.top < 120 ? m.y - 120 : m.y > pe && m.y > m.yi + 8 && g.bottom > pe ? m.y - pe : 0;
+  if (v) scrollBy({top: v / 9, behavior: 'instant'});
+  mtAnda(); requestAnimationFrame(mtQuadro);
+}
+function mtSolta(vale) {
+  const m = _mv; if (!m || m.solto) return;
+  clearTimeout(m.t); if (!m.on) { _mv = null; return; }
+  if (vale) mtAnda();
+  const el = m.el, cs = mtMks(), i = cs.indexOf(el), t = el.style.translate, fim = () => { _mv = null; _arrastando = false; pjScheduleRender(); };
+  m.on = false; m.solto = true; el.style.translate = ''; el.classList.remove('mv');
+  const nada = e => { e.stopPropagation(); e.preventDefault(); }; // o clique que vem junto com o soltar não troca o gráfico
+  addEventListener('click', nada, {capture: true, once: true}); setTimeout(() => removeEventListener('click', nada, true), 300);
+  if (vale && i !== m.i) mtKpPoe(el.dataset.mk, cs[i - 1]?.dataset.mk);
+  vale && !calmo() ? el.animate([{translate: t, scale: 1.04, zIndex: 9}, {translate: '0 0', scale: 1, zIndex: 9}], {duration: 220, easing: MT_EZ}).finished.then(fim, fim) : fim();
+}
+if (sec('metricas')) {
+  const s = sec('metricas');
+  s.addEventListener('pointerdown', e => {
+    const el = !_mv && !e.button && e.target.closest(MT_MK), dedo = e.pointerType !== 'mouse'; if (!el) return;
+    _mv = {el, dedo, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX + scrollX, y0: e.clientY + scrollY, t: dedo ? setTimeout(mtPega, 350) : 0};
+  });
+  s.addEventListener('touchmove', e => { if (_mv?.on) e.preventDefault(); }, {passive: false}); // com o cartão na mão, a página não rola junto com o dedo
+  s.addEventListener('contextmenu', e => { if (_mv?.dedo) e.preventDefault(); });
+}
+addEventListener('pointermove', e => {
+  const m = _mv; if (!m || m.solto || e.pointerId !== m.id) return;
+  if (!m.dedo && !e.buttons) return mtSolta(true); // o botão do mouse foi solto fora da janela
+  m.x = e.clientX; m.y = e.clientY;
+  if (!m.on) {
+    if (Math.hypot(m.x + scrollX - m.x0, m.y + scrollY - m.y0) < (m.dedo ? 10 : 6)) return;
+    if (m.dedo) return mtSolta(); // o dedo andou antes de o cartão levantar: está rolando a tela
+    mtPega();
+  }
+});
+addEventListener('pointerup', e => { if (e.pointerId === _mv?.id) mtSolta(true); });
+addEventListener('pointercancel', e => { if (e.pointerId === _mv?.id) mtSolta(); });
 /* a Links (links.js) usa estas mesmas peças: ao entrar em uma das duas, ou sair, tudo entra de novo com movimento e sem janelinha aberta */
 function mtEntrou(v) { if (MT.tela === v) return; MT.tela = v; MT.vistos.clear(); MT.ind = {}; MT.pop = ''; }
 for (const v of ['metricas', 'links']) if (sec(v)) new MutationObserver(() => { if (!mtTela()) { mtEntrou(''); _mtIO?.disconnect(); } }).observe(sec(v), {attributes: true, attributeFilter: ['hidden']});
@@ -1070,7 +1145,7 @@ A.mtkp = v => {
 };
 CH.mtsp = (_, el) => { MT.sp = el.checked; try { localStorage.setItem('fg_mt_sp', MT.sp ? '1' : ''); } catch (_) {} pjScheduleRender(); };
 A.mtpf = k => { MT.pf[k] = !(MT.pf[k] ?? !k.endsWith('.rk')); try { localStorage.setItem('fg_mt_pdf', JSON.stringify(MT.pf)); } catch (_) {} pjScheduleRender(); };
-A.mtkpd = () => { MT.kp[MT.aba] = MT_KP[MT.aba].filter(x => x[3]).map(x => x[0]); mtKpGrava(); pjScheduleRender(); };
+A.mtkpd = () => { delete MT.ord[MT.aba]; MT.kp[MT.aba] = MT_KP[MT.aba].filter(x => x[3]).map(x => x[0]); mtKpGrava(); pjScheduleRender(); };
 /* filtro de campanha: na janelinha marca e aplica; na lista, cada toque já aplica */
 A.mtcp = v => { const i = MT.pend.indexOf(v); if (i < 0) MT.pend.push(v); else MT.pend.splice(i, 1); pjScheduleRender(); };
 A.mtcpt = v => { MT.pend = v ? mtCampLista(MT.d[`cp|${MT.popAd}|${mtP().k}`]).filter(c => c.effective_status === 'ACTIVE').map(c => c.id) : []; pjScheduleRender(); };

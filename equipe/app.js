@@ -162,7 +162,7 @@ function pjRenderMain() { pjScheduleRender(); } function pjRenderSidebar() { pjS
 function mantemFoco(raiz, fn) {
   const f = document.activeElement, d = f?.dataset || {}, a = (k, v) => `[data-${k}="${CSS.escape(v)}"]`, v = d.v != null ? a('v', d.v) : '';
   const alvo = !raiz || !f || f === raiz || !raiz.contains(f) ? null
-    : d.ch ? a('ch', d.ch) + v : d.in ? a('in', d.in) : d.a ? a('a', d.a) + v : f.id ? '#' + CSS.escape(f.id)
+    : d.ch ? a('ch', d.ch) + v : d.in ? a('in', d.in) : d.a ? a('a', d.a) + v : d.mk ? a('mk', d.mk) : f.id ? '#' + CSS.escape(f.id)
     : f.name && f.form?.dataset.f ? `form${a('f', f.form.dataset.f)} [name="${CSS.escape(f.name)}"]` : null;
   let s0, s1; try { s0 = f.selectionStart; s1 = f.selectionEnd; } catch (_) {}
   const rolagens = () => [...(raiz || document).querySelectorAll('[data-sc]')], sc = rolagens().map(x => [x.scrollTop, x.scrollLeft]);
