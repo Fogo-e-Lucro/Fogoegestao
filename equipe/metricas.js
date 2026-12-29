@@ -268,7 +268,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 /* estado de leitura em MT.d[chave]: undefined = não pediu, null = lendo, false = falhou (erro em d[chave+'E']) */
 const MT = {aba: 'ig', per: 30, ini: '', fim: '', cli: '', st: undefined, erro: '', contas: [], d: {}, ger: 0, esc: '', logando: false, aviso: '', sdk: false,
   pop: '', popN: 0, popAd: '', cal: null, pend: [], camps: {}, cpNome: {}, gm: {ads: 'inv', google: 'views'}, kp: null, fk: '', vistos: new Set(), ind: {},
-  cmp: 'ant', cmpIni: '', cmpP: null};
+  cmp: 'ant', cmpIni: '', cmpP: null, vd: {}};
 const MT_ABAS = [['ig', 'Instagram', 'instagram-logo'], ['ads', 'Anúncios', 'megaphone'], ['google', 'Google', 'google-logo']];
 /* o que cada aba sabe mostrar: [chave, nome, ícone, aparece de início, 0 = quanto mais melhor / 1 = quanto menos melhor / 2 = neutro,
    grupo que começa nela, recado do grupo] */
@@ -279,7 +279,7 @@ const MT_KP = {
     ['comments', 'Comentários', 'chat-circle', 0, 0], ['shares', 'Compartilhamentos', 'paper-plane-tilt', 0, 0], ['saves', 'Salvamentos', 'bookmark-simple', 0, 0]],
   ads: [['inv', 'Investido', 'megaphone', 1, 2, 'Investimento e alcance'], ['alc', 'Pessoas alcançadas', 'target', 1, 0], ['imp', 'Impressões', 'eye', 0, 0],
     ['cpm', 'Custo por mil impressões', 'tag', 0, 1], ['freq', 'Frequência', 'repeat', 0, 2],
-    ['comp', 'Compras', 'shopping-bag', 0, 0, 'Vendas', 'Só contam se o cardápio do cliente avisa a Meta de cada pedido.'], ['val', 'Valor das compras', 'coins', 0, 0],
+    ['comp', 'Compras', 'shopping-bag', 0, 0, 'Vendas', 'Só contam se o cardápio do cliente avisa a Meta de cada pedido. Em quem já vendeu, compras, valor, retorno e carrinho vêm marcados.'], ['val', 'Valor das compras', 'coins', 0, 0],
     ['roas', 'Retorno (ROAS)', 'trend-up', 0, 0], ['cpa', 'Custo por compra', 'tag', 0, 1], ['tkt', 'Valor médio da compra', 'receipt', 0, 0],
     ['car', 'Adições ao carrinho', 'shopping-cart-simple', 0, 0], ['cpcar', 'Custo por adição ao carrinho', 'tag', 0, 1],
     ['chk', 'Finalizações iniciadas', 'credit-card', 0, 0], ['cpchk', 'Custo por finalização', 'tag', 0, 1], ['vcon', 'Itens vistos no cardápio', 'fork-knife', 0, 0],
@@ -346,10 +346,15 @@ const mtErro = e => { const m = String(e?.message || e || '');
 const MT_FA = {...Object.fromEntries(Object.keys(MT_ZA).map(k => [k, mtFmt])), inv: mtBrl, val: mtBrl, ctr: v => mtNota(v) + '%', freq: v => v ? mtNota(v) : '-', roas: v => v ? v.toFixed(2).replace('.', ',') + 'x' : '-',
   ...Object.fromEntries(['cpc', 'cpv', 'cpm', 'cpa', 'tkt', 'cpcar', 'cpchk', 'cpcad', 'cppag', 'cpv15', 'cpseg', 'cpvis'].map(k => [k, v => v ? mtRs(v) : '-']))};
 
-/* métricas escolhidas, guardadas no aparelho */
+/* métricas escolhidas, guardadas no aparelho. As de venda (MT_VENDA) aparecem sozinhas no cliente que teve compra pelo anúncio (MT.vd);
+   quem desmarca uma delas guarda '-car', e a escolha não vira cartão zerado nos clientes que não vendem. mtKpOn é a única regra:
+   cartões, janelinha e contagem saem dela */
+const MT_VENDA = ['comp', 'val', 'roas', 'car'];
+const mtKpAuto = (aba, k) => aba === 'ads' && !!MT.vd[MT.cli] && MT_VENDA.includes(k);
+const mtKpOn = aba => MT_KP[aba].map(x => x[0]).filter(k => MT.kp[aba].includes(k) || (mtKpAuto(aba, k) && !MT.kp[aba].includes('-' + k)));
 function mtKpLe() {
   let s = {}; try { s = JSON.parse(localStorage.getItem('fg_mt_kpis') || '{}') || {}; } catch (_) {}
-  return Object.fromEntries(Object.entries(MT_KP).map(([a, l]) => { const v = Array.isArray(s[a]) ? s[a].filter(k => l.some(x => x[0] === k)) : []; return [a, v.length ? v : l.filter(x => x[3]).map(x => x[0])]; }));
+  return Object.fromEntries(Object.entries(MT_KP).map(([a, l]) => { const v = Array.isArray(s[a]) ? s[a].filter(k => l.some(x => k === x[0] || k === '-' + x[0])) : []; return [a, v.some(k => k[0] !== '-') ? v : l.filter(x => x[3]).map(x => x[0])]; }));
 }
 const mtKpGrava = () => { try { localStorage.setItem('fg_mt_kpis', JSON.stringify(MT.kp)); } catch (_) {} };
 MT.kp = mtKpLe();
@@ -550,7 +555,7 @@ function mtKpi(aba, k, val, o = {}) {
     : b === undefined || (!a && !b) ? '' : (p === null ? '' : pl(p, cl(p), p ? Math.abs(p).toLocaleString('pt-BR') + '%' : 'igual')) + `<small class="mtk-n">vs. ${esc(fb(b))}</small>`;
   return `<div class="mtk${o.gm ? ' cl' : ''}${o.on ? ' on' : ''}" data-an="k|${aba}|${k}|${MT.fk}"${o.gm ? ` data-a="mtgm" data-v="${k}" role="button" tabindex="0" aria-pressed="${!!o.on}" title="Ver no gráfico"` : ''}><div class="mtk-t"><span class="mt-ic">${ic(ico)}</span><span>${rot}</span></div><b data-ck="mt|${aba}|${k}|${MT.fk}">${val}</b><div class="mtk-f">${rod}</div></div>`;
 }
-const mtKpis = (aba, card) => `<div class="mtks">${MT_KP[aba].filter(x => MT.kp[aba].includes(x[0])).map(x => card(x[0])).join('')}</div>`;
+const mtKpis = (aba, card) => `<div class="mtks">${mtKpOn(aba).map(k => card(k)).join('')}</div>`;
 const mtChips = (aba, gk) => `<div class="mt-chips" role="group" aria-label="O que o gráfico mostra">${MT_GR[aba].map(([k, n]) => `<button class="${k === gk ? 'on' : ''}" data-a="mtgm" data-v="${k}" aria-pressed="${k === gk}">${n}</button>`).join('')}</div>`;
 /* lista "por cliente": posição, número com barra (o primeiro no laranja) e o segundo número */
 const mtRank = ls => `<div class="mt-rk">${ls.map((l, i) => `<a class="mt-rr" href="${l.href}"${l.v ? ` data-a="mcli" data-v="${esc(l.v)}"` : ''} data-an="rr|${MT.fk}|${esc(l.id)}"><span class="mt-pos${!i && l.ok ? ' p1' : ''}">${i + 1}</span>${l.av}<div><b>${esc(l.nome)}</b><small>${l.sub}</small></div><div><small>${l.k1}</small><span class="num">${l.n1}</span>${mtHb(l.w, `hb|${MT.fk}|${l.id}|${l.ok}`, !i && l.ok ? ' ac' : '')}</div><div class="c4"><small>${l.k2}</small><span class="num">${l.n2}</span></div>${l.k3 ? `<div class="c4"><small>${l.k3}</small><span class="num">${l.n3}</span></div>` : ''}<span class="mt-cv">${ic('caret-right')}</span></a>`).join('')}</div>`;
@@ -685,6 +690,7 @@ function mtVAds(ents, sel, P) {
   if (sel) { const adId = mapa[sel.conta.igId]; kc = `cp|${adId}|${P.k}`; cp = mtLe(kc, () => mtrFetchCampaigns(adId, getSpToken(), P.since, P.until)); ids = mtCampSel(adId); MT.fk += '|' + ids.join(','); }
   const C = P.ant, ks = (r, dia) => r ? com.map(e => mtAdK(mapa[e.conta.igId], r, ids, dia)) : [], kt = ks(P, 0), kd = ks(P, 1), ka = ks(C, 0), kad = ks(C, 1);
   const [X, D, Y, DC] = [kt, kd, ka, kad].map(l => l.map(k => MT.d[k]));
+  com.forEach((e, i) => { if ([X[i], Y[i]].some(r => mtOk(r) && mtAdN(r).comp)) MT.vd[e.id] = 1; });
   const algum = X.some(mtOk), cmp = !!C && X.every(mtOk) && Y.every(mtOk), prontoT = X.every(mtFeito), pronto = D.every(mtFeito) && DC.every(mtFeito), T = mtSoma(X), A0 = mtSoma(Y);
   const dias = mtDiasDe(P.since, P.until), pd = mtPorDia(D, dias), cd = C ? mtDiasDe(C.since, C.until) : null, pc = C && DC.every(Array.isArray) ? mtPorDia(DC, cd) : null;
   const gk = MT.gm.ads, din = gk === 'inv' || gk === 'val', gn = MT_GR.ads.find(x => x[0] === gk), tg = `${gn[1]} ${mtPor(dias.length)}`;
@@ -706,9 +712,9 @@ function mtVAds(ents, sel, P) {
 <div class="mtc" data-an="ro|${P.k}|${MT.cli}|${mtOk(cp)}|${ids.join(',')}" data-an-t="graf"><div class="mtc-h"><h3>Onde foi o investimento</h3></div>${!mtFeito(cp) ? mtSk : mtRosca(itens, mtBrl(gasto.reduce((s, c) => s + sp(c), 0)), 'investidos') || '<p class="vz">Nenhuma campanha com gasto nesse período.</p>'}</div></div>`;
   } else {
     const inv = i => mtOk(X[i]) ? mtAdN(X[i]).inv : -1, ord = com.map((e, i) => i).sort((a, b) => inv(b) - inv(a) || com[a].nome.localeCompare(com[b].nome)), mx = Math.max(1, ...com.map((e, i) => inv(i)));
-    corpo += `<div class="mt-sep"><b>Por cliente</b><span>${esc(P.rot)}</span></div>` + mtRank(ord.map(i => { const e = com[i], x = X[i], n = mtOk(x) ? mtDer(mtAdN(x)) : null;
+    corpo += `<div class="mt-sep"><b>Por cliente</b><span>${esc(P.rot)}</span></div>` + mtRank(ord.map(i => { const e = com[i], x = X[i], n = mtOk(x) ? mtDer(mtAdN(x)) : null, vd = n && n.comp > n.con;
       return {id: e.id, v: e.id, href: '#metricas', av: mtAv(e, 44), nome: e.nome, ok: !!n, sub: n ? mtFmt(n.alc) + ' pessoas alcançadas' : x === false ? 'Não veio' : 'Buscando',
-        k1: 'Investido', n1: n ? mtBrl(n.inv) : '-', w: n ? n.inv / mx : 0, k2: 'Custo por conversa', n2: n && n.con ? mtRs(n.cpv) : '-'}; }))
+        k1: 'Investido', n1: n ? mtBrl(n.inv) : '-', w: n ? n.inv / mx : 0, k2: vd ? 'Custo por compra' : 'Custo por conversa', n2: vd ? mtRs(n.cpa) : n && n.con ? mtRs(n.cpv) : '-'}; }))
       + (sem.length ? `<p class="vz">Sem conta de anúncios ligada: ${esc(sem.map(e => e.nome).join(', '))}. Escolha o cliente pra ligar a conta.</p>` : '');
   }
   return corpo + mtPend([...kt, ...kd, ...ka, ...kad], 'na Meta');
@@ -787,7 +793,7 @@ function mtCmpPop(P) {
   return `<div class="mt-ph"><b>Comparar com</b></div><p class="mt-ps">Os cartões e os gráficos mostram a diferença pro período escolhido aqui, sempre com ${nd}.</p><div class="mt-cg"><div class="mt-op" role="radiogroup" aria-label="Comparar com">${op}</div>${cal}</div><div class="mt-pp"><p>${esc(txt)}</p><button class="bt sec" data-a="mtfecha">Cancelar</button><button class="bt pri" data-a="mtcmpok"${c.m !== 'datas' || c.ini ? '' : ' disabled'}>Aplicar</button></div>`;
 }
 function mtKpPop() {
-  const l = MT_KP[MT.aba], on = MT.kp[MT.aba], nome = MT_ABAS.find(x => x[0] === MT.aba)[1];
+  const l = MT_KP[MT.aba], on = mtKpOn(MT.aba), nome = MT_ABAS.find(x => x[0] === MT.aba)[1];
   return `<div class="mt-ph"><b>Métricas de ${nome}</b><button class="u" data-a="mtkpd">Voltar ao padrão</button></div><p class="mt-ps">Marque o que aparece nos cartões. Fica guardado neste aparelho.</p><div class="mt-kl">${l.map(([k, rot, ico, , , gr, rec]) => { const o = on.includes(k);
     return `${gr ? `<h4>${gr}${rec ? `<small>${rec}</small>` : ''}</h4>` : ''}<button class="${o ? 'on' : ''}" data-a="mtkp" data-v="${k}" aria-pressed="${o}"><span class="mt-ck">${o ? ic('check') : ''}</span><span class="mt-ic">${ic(ico)}</span><span>${rot}</span></button>`; }).join('')}</div><div class="mt-pp"><p>${on.length} de ${l.length} métricas</p><button class="bt pri" data-a="mtfecha">Pronto</button></div>`;
 }
@@ -957,7 +963,14 @@ A.mtcdia = v => { MT.cmpP.ini = v; pjScheduleRender(); };
 A.mtcmes = v => { MT.cmpP.mes = mtMaisMes(MT.cmpP.mes, +v); pjScheduleRender(); };
 A.mtcmpok = () => { const c = MT.cmpP; if (!c || (c.m === 'datas' && !c.ini)) return; MT.cmp = c.m; if (c.m === 'datas') MT.cmpIni = c.ini; MT.pop = ''; pjScheduleRender(); };
 /* métricas escolhidas */
-A.mtkp = v => { const l = MT.kp[MT.aba], i = l.indexOf(v); if (i < 0) l.push(v); else if (l.length > 1) l.splice(i, 1); else return toast('Deixe pelo menos uma métrica marcada.', 2600, 'warn'); mtKpGrava(); pjScheduleRender(); };
+A.mtkp = v => {
+  const a = MT.aba, on = mtKpOn(a), fica = on.filter(k => k !== v), quer = !on.includes(v);
+  if (!fica.length) return toast('Deixe pelo menos uma métrica marcada.', 2600, 'warn');
+  let l = MT.kp[a].filter(k => k !== v && k !== '-' + v);
+  if (quer !== mtKpAuto(a, v)) l.push(quer ? v : '-' + v); // só guarda o que é diferente do que já viria sozinho
+  if (!l.some(k => k[0] !== '-')) l = [...fica, ...l]; // sobraram só as que vieram sozinhas: viram escolha, a lista guardada nunca fica vazia
+  MT.kp[a] = l; mtKpGrava(); pjScheduleRender();
+};
 A.mtkpd = () => { MT.kp[MT.aba] = MT_KP[MT.aba].filter(x => x[3]).map(x => x[0]); mtKpGrava(); pjScheduleRender(); };
 /* filtro de campanha: na janelinha marca e aplica; na lista, cada toque já aplica */
 A.mtcp = v => { const i = MT.pend.indexOf(v); if (i < 0) MT.pend.push(v); else MT.pend.splice(i, 1); pjScheduleRender(); };
