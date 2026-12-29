@@ -171,11 +171,14 @@ function mantemFoco(raiz, fn) {
   const n = alvo && raiz.querySelector(alvo);
   if (n && n !== document.activeElement) { n.focus({preventScroll: true}); try { n.setSelectionRange(s0, s1); } catch (_) {} }
 }
+/* lista que pode estar aberta agora: redesenhar fecharia ela. Escolheu, ela fechou, e a tela muda na hora em vez de esperar um clique fora */
+let _lista = null;
+for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, e => { _lista = e.target.tagName === 'SELECT' ? e.target : null; }, true);
 function redesenha() {
   const v = document.body.dataset.v;
   if (document.body.dataset.auth !== 'dentro' || _arrastando || !R[v]) return;
   const s = sec(v), f = document.activeElement;
-  if (f?.tagName === 'SELECT' && s?.contains(f)) f.addEventListener('blur', pjScheduleRender, {once: true}); // não fecha o select aberto
+  if (f && f === _lista && s?.contains(f)) f.addEventListener('blur', pjScheduleRender, {once: true}); // não fecha a lista aberta
   else { mantemFoco(s, () => R[v](S.rotaArg)); contaNum(s); }
   const g = $('#gav'); if (!g.hidden && g.dataset.t) tarefaParcial();
   pjUpdateNotifBell();
@@ -356,7 +359,8 @@ document.addEventListener('keydown', e => {
   const el = e.target.closest?.('[data-a][tabindex]');
   if (el && el === e.target && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); el.click(); }
 });
-document.addEventListener('change', e => { const el = e.target.closest('[data-ch]'); if (el && CH[el.dataset.ch]) CH[el.dataset.ch](el.value, el); });
+document.addEventListener('change', e => { if (e.target === _lista) { _lista = null; if (matchMedia('(pointer: coarse)').matches) e.target.blur(); } // no celular solta o foco, pra lista não abrir de novo
+  const el = e.target.closest('[data-ch]'); if (el && CH[el.dataset.ch]) CH[el.dataset.ch](el.value, el); });
 document.addEventListener('input', e => { const el = e.target.closest('[data-in]'); if (el && IN[el.dataset.in]) IN[el.dataset.in](el.value, el); });
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-f]'); if (!f || !SUB[f.dataset.f]) return; e.preventDefault(); SUB[f.dataset.f](new FormData(f)); });
 document.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-tk]'), l = !c && e.target.closest?.('[data-lead]'), id = c ? 'tk:' + c.dataset.tk : l ? 'ld:' + l.dataset.lead : ''; if (id) { _arrastando = true; e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; } });

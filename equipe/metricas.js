@@ -108,6 +108,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-sk{height:220px;margin-top:14px;border-radius:16px;background:var(--s1,#f2f2f5);animation:pulsa 1.4s ease-in-out infinite alternate}
 .mt-du{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
 .mt-du.par{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mt-du>[data-an^="ro|"]{align-self:start}
 .mt-ro{display:flex;align-items:center;gap:20px 26px;flex-wrap:wrap;margin-top:14px}
 .mt-ro svg{width:172px;height:172px;flex:none;overflow:visible}
 .mt-ro .fd{fill:none;stroke:var(--s1,#f2f2f5);stroke-width:18}
@@ -120,7 +121,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-leg div{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13.5px;transition:opacity .25s}
 .mt-leg div.fora{opacity:.45}
 .mt-leg i{width:10px;height:10px;border-radius:3px;background:var(--c)}
-.mt-leg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-leg span{line-height:1.3;overflow-wrap:anywhere}
 .mt-leg b{font-weight:650;font-variant-numeric:tabular-nums}
 .mt-leg small{color:var(--g1);font-weight:500;margin-left:6px}
 .mt-hb{height:10px;border-radius:99px;background:var(--s1,#f2f2f5);overflow:hidden}
@@ -171,8 +172,8 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-rr>div{min-width:0}
 .mt-pos{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--g1);background:var(--s2,#ececf0)}
 .mt-pos.p1{color:#fff;background:var(--mt-a)}
-.mt-rr b{display:block;font-size:15.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mt-rr small{display:block;font-size:12.5px;color:var(--g1);margin-top:2px}
+.mt-rr b{display:block;font-size:15.5px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+.mt-rr small{display:block;font-size:12.5px;color:var(--g1);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
 .mt-rr .num{display:block;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:1px}
 .mt-rr .mt-hb{margin-top:7px;height:7px}
 .mt-rr .mt-hb>span{background:var(--mt-p4)}
@@ -187,7 +188,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-cp:hover{background:var(--s1,#f7f7f9)}
 .mt-cp.fora{opacity:.5}
 .mt-cp>span{min-width:0}
-.mt-cp b{display:block;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-cp b{display:block;font-size:14.5px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .mt-cp small{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--g1);margin-top:2px}
 .mt-cp .num{display:block;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
 .mt-ck{width:22px;height:22px;border-radius:7px;border:2px solid var(--lb,#c9c9ce);display:grid;place-items:center;color:var(--inv,#fff);transition:background .2s,border-color .2s}
@@ -207,7 +208,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-po-i b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;font-weight:600;line-height:1.3}
 .mt-po-i small{display:block;font-size:12px;opacity:.8;margin-top:4px}
 .mt-veu{position:fixed;inset:0;z-index:80}
-.mt-pop{position:fixed;z-index:81;top:120px;right:24px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border:1px solid var(--ln);border-radius:22px;box-shadow:0 30px 70px -20px rgba(0,0,0,.35);padding:16px;transform-origin:top right}
+.mt-pop{outline:0;position:fixed;z-index:81;top:120px;right:24px;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border:1px solid var(--ln);border-radius:22px;box-shadow:0 30px 70px -20px rgba(0,0,0,.35);padding:16px;transform-origin:top right}
 .mt-pop.cal{width:min(720px,calc(100vw - 24px))}
 .mt-pop.camp{width:min(460px,calc(100vw - 24px))}
 .mt-pop.cmp{width:min(400px,calc(100vw - 24px))}
@@ -228,7 +229,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-kl h4{grid-column:1/-1;font-size:14px;font-weight:700;padding:14px 8px 4px}.mt-kl h4:first-child{padding-top:2px}.mt-kl h4 small{display:block;font-size:12.5px;font-weight:500;color:var(--g1);margin-top:1px}
 .mt-kl .mt-ic{transition:opacity .25s}
 .mt-kl button:not(.on) .mt-ic{opacity:.45}
-.mt-cl b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-cl b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .mt-cl small{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--g1);margin-top:2px}
 .mt-cl .num{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--g1)}
 .mt-op button{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:3px 12px;padding:10px;border-radius:12px;text-align:left;font-size:14.5px;font-weight:500;transition:background .15s}
@@ -273,7 +274,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-topo .mbar{width:100%}.mt-seg{width:100%}.mt-seg button{flex:1 0 auto;justify-content:center}
 .mtks{gap:10px}.mtk{padding:14px}.mtk-t{align-items:flex-start;gap:8px}.mtk-t>span:last-child{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;padding-top:1px}.mt-ic{width:28px;height:28px;border-radius:9px}.mt-ic i{font-size:15px}
 .mtk b{font-size:23px;margin-top:12px}.mt-pp p{flex-basis:100%}.mt-pp .bt{flex:1;justify-content:center}.mt-pop>.mt-pp{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
-.mtc{padding:16px 14px 14px}.mt-cs{margin:12px -14px 0}.mt-cs section{padding:0 14px}.mt-fm>div{grid-template-columns:132px minmax(0,1fr) 56px}.mt-fb{font-size:13.5px}
+.mtc{padding:16px 14px 14px}.mt-cs{margin:12px -14px 0}.mt-cs section{padding:0 14px}.mt-fm>div{grid-template-columns:160px minmax(0,1fr) 52px;font-size:13px}.mt-fb{font-size:13.5px}
 .mt-sem{gap:4px}.mt-sem small{font-size:10.5px}.mt-fe b{font-size:18px}
 .mt-rr{grid-template-columns:24px 40px minmax(0,1fr) auto;gap:12px;padding:12px 14px}.mt-rr .mt-cv{display:none}
 .mt-cp{grid-template-columns:22px minmax(0,1fr) auto}.mt-cp .mt-ic,.mt-cp .c4{display:none}
@@ -343,10 +344,11 @@ const MT_CMP = [['ant', 'O período anterior'], ['mes', 'O mesmo período do mê
 const MT_WDL = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 const MT_AC = 'linear-gradient(135deg,var(--mt-a1),var(--mt-a))'; // o laranja da marca, nas legendas
 
-const mtFmt = n => { n = Math.round(n || 0); return Math.abs(n) >= 10000 ? (n / 1000).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + ' mil' : n.toLocaleString('pt-BR'); };
+const mtMil = n => Math.abs(n) >= 999950 ? (n / 1e6).toLocaleString('pt-BR', {maximumFractionDigits: 2}) + ' mi' : (n / 1000).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + ' mil';
+const mtFmt = n => { n = Math.round(n || 0); return Math.abs(n) >= 10000 ? mtMil(n) : n.toLocaleString('pt-BR'); };
 const mtNota = v => Number(v).toFixed(1).replace('.', ',');
-const mtBrl = v => v >= 10000 ? 'R$ ' + (v / 1000).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + ' mil' : 'R$ ' + Math.round(v).toLocaleString('pt-BR');
-const mtRs = v => 'R$ ' + v.toFixed(2).replace('.', ',');
+const mtBrl = v => 'R$ ' + (v >= 10000 ? mtMil(v) : Math.round(v).toLocaleString('pt-BR'));
+const mtRs = v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 /* média: com uma casa quando o número é pequeno (3,4 conversas por dia) */
 const mtMed = v => Math.abs(v) < 10 && Math.round(v) !== v ? v.toLocaleString('pt-BR', {maximumFractionDigits: 1}) : mtFmt(v);
 const mtPct = v => v.toLocaleString('pt-BR', {maximumFractionDigits: v < 1 ? 2 : v < 10 ? 1 : 0}) + '%';
@@ -373,6 +375,8 @@ const mtTokOk = () => { try { const e = +localStorage.getItem('metaTokenExpiry')
 const mtErro = e => { const m = String(e?.message || e || '');
   return /failed to fetch|networkerror|load failed/i.test(m) ? 'Sem conexão com a Meta. Confira a internet e tente de novo.'
     : /available for the last 2 years/i.test(m) ? 'O Instagram só guarda os números dos últimos 2 anos. Escolha datas mais novas pra comparar.'
+    : /limit reached|too many calls|rate limit/i.test(m) ? 'A Meta pediu uma pausa nas consultas. Espere alguns minutos e tente de novo.'
+    : /unknown error|unexpected error|temporarily|json/i.test(m) ? 'A Meta está instável agora. Tente de novo daqui a pouco.'
     : /token|session|oauth|expired|permission/i.test(m) ? 'A Meta recusou o acesso: ' + m + ' Se continuar, conecte de novo.' : 'A Meta respondeu: ' + m; };
 /* formato de cada número dos anúncios */
 const MT_FA = {...Object.fromEntries(Object.keys(MT_ZA).map(k => [k, mtFmt])), inv: mtBrl, val: mtBrl, ctr: v => mtNota(v) + '%', freq: v => v ? mtNota(v) : '-', roas: v => v ? v.toFixed(2).replace('.', ',') + 'x' : '-',
@@ -794,7 +798,7 @@ function mtVAds(ents, sel, P) {
     const ls = mtCampLista(cp), sp = c => +c.insights?.spend || 0, gasto = ls.filter(c => sp(c) > 0), resto = gasto.slice(4).reduce((s, c) => s + sp(c), 0);
     const itens = [...gasto.slice(0, 4).map(c => ({n: c.name, v: sp(c), t: mtBrl(sp(c)), fora: ids.length && !ids.includes(c.id)})), ...(resto ? [{n: 'Outras campanhas', v: resto, t: mtBrl(resto), fora: ids.length && gasto.slice(4).every(c => !ids.includes(c.id))}] : [])];
     const lista = !mtFeito(cp) ? mtSk : cp === false ? `<p class="vz">${esc(MT.d[kc + 'E'])} <button class="u" data-a="mttent">Tentar de novo</button></p>`
-      : ls.length ? `<div class="mt-cps">${ls.slice(0, 10).map(c => { const n = c.insights ? mtAdN(c.insights) : {...MT_ZA}, at = c.effective_status === 'ACTIVE', q = mtRes(n), on = ids.includes(c.id);
+      : ls.length ? `<div class="mt-cps">${ls.map(c => { const n = c.insights ? mtAdN(c.insights) : {...MT_ZA}, at = c.effective_status === 'ACTIVE', q = mtRes(n), on = ids.includes(c.id);
         return `<button class="mt-cp${on ? ' on' : ''}${ids.length && !on ? ' fora' : ''}" data-a="mtc1" data-v="${esc(c.id)}" aria-pressed="${on}" title="${on ? 'Tirar do filtro' : 'Ver só os números desta campanha'}" data-an="cp|${P.k}|${MT.cli}|${esc(c.id)}"><span class="mt-ck">${on ? ic('check') : ''}</span><span class="mt-ic">${ic(mtObj(c.objective || ''))}</span><span><b>${esc(c.name)}</b><small><i class="dot" style="--e:${at ? '#15803d' : '#86868b'}"></i>${at ? 'Ativa' : 'Pausada'}</small></span><span><small>Investido</small><span class="num">${mtBrl(n.inv)}</span></span><span class="c4"><small>${q[0]}</small><span class="num">${mtFmt(q[1])}</span>${q[1] ? `<small>${mtRs(n.inv / q[1])} cada</small>` : ''}</span></button>`; }).join('')}</div>` : '<p class="vz">Nenhuma campanha com gasto nesse período.</p>';
     corpo += `<div class="mt-du"><div class="mtc" data-an="cps|${P.k}|${MT.cli}|${mtOk(cp)}"><div class="mtc-h"><h3>Campanhas</h3><small>toque pra filtrar</small></div>${MT.esc === sel.conta.igId ? `<div class="card gcx"><div><h3>Conta de anúncios</h3><p>Escolha qual conta de anúncios é de ${esc(sel.nome)}.</p></div>${mtEscolhe(sel)}</div>` : ''}${lista}<p class="fnota"><button class="u" data-a="mads" data-v="${esc(sel.conta.igId)}">Trocar a conta de anúncios</button></p></div>
 <div class="mtc" data-an="ro|${P.k}|${MT.cli}|${mtOk(cp)}|${ids.join(',')}" data-an-t="graf"><div class="mtc-h"><h3>Onde foi o investimento</h3></div>${!mtFeito(cp) ? mtSk : mtRosca(itens, mtBrl(gasto.reduce((s, c) => s + sp(c), 0)), 'investidos') || '<p class="vz">Nenhuma campanha com gasto nesse período.</p>'}</div></div>`;
@@ -863,8 +867,8 @@ function mtCal() {
   const pre = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['7', 'Últimos 7 dias'], ['14', 'Últimos 14 dias'], ['30', 'Últimos 30 dias'], ['mes', 'Este mês'], ['mesp', 'Mês passado'], ['90', 'Últimos 90 dias']];
   const ante = c.m <= lim.slice(0, 7), prox = seg >= hoje.slice(0, 7);
   const cls = v => [v === c.a && 'ini', fim && v === fim && 'fim', c.a && c.b && v > c.a && v < c.b && 'meio'].filter(Boolean).join(' ');
-  const fora = v => v > hoje || v < lim || (c.a && !c.b && Math.abs(mtDias(c.a, v)) > 90);
-  const txt = c.a && c.b ? `${mtRotD(c.a, c.b)} · ${mtDias(c.a, c.b)} dias` : c.a ? `${mtRotD(c.a, c.a)}. Toque no último dia ou aplique só este.` : 'Toque no primeiro dia. Até 90 dias.';
+  const fora = v => v > hoje || v < lim || (c.a && !c.b && mtDias(...[c.a, v].sort()) > 90);
+  const txt = c.a && c.b ? `${mtRotD(c.a, c.b)} · ${mtDias(c.a, c.b)} dia${c.a === c.b ? '' : 's'}` : c.a ? `${mtRotD(c.a, c.a)} · toque no último dia ou aplique só este` : 'Toque no primeiro dia. Até 90 dias.';
   return `<div class="mt-cal"><div class="mt-pre">${pre.map(([k, n]) => `<button data-a="mtpre" data-v="${k}"${String(MT.per) === k && !MT.ini && !c.a ? ' class="on"' : ''}>${n}</button>`).join('')}</div><div><div class="mt-ms" data-an="cal|${MT.popN}|${c.m}" data-an-t="dias">${mtMes(c.m, cls, fora, 'mtdia', mtNav('mtmes', -1, ante), vz)}${mtMes(seg, cls, fora, 'mtdia', mtNav('mtmes', -1, ante, 'so') + vz, mtNav('mtmes', 1, prox))}</div><i hidden data-an="rg|${MT.popN}|${c.a}|${c.b}" data-an-t="faixa"></i><div class="mt-pp"><p>${esc(txt)}</p><button class="bt sec" data-a="mtfecha">Cancelar</button><button class="bt pri" data-a="mtcalok"${c.a ? '' : ' disabled'}>Aplicar</button></div></div></div>`;
 }
 /* comparar com: as opções mostram as datas que entram; em "Outras datas" a pessoa toca o primeiro dia e o fim sai do tamanho do período */
@@ -906,16 +910,24 @@ const mtLeHtml = h => new DOMParser().parseFromString(h, 'text/html');
 function mtPdfPop(corpo) {
   const ps = mtPartes(mtLeHtml(corpo)), n = ps.filter(p => p.vai).length;
   return `<div class="mt-ph"><b>O que vai no PDF</b></div>` + (ps.length ? `<p class="mt-ps">Marque o que entra na folha. Os cartões saem com as métricas marcadas em <button class="u" data-a="mtpop" data-v="kp">Escolher métricas</button></p><div class="mt-kl">${ps.map(p =>
-    `<button class="${p.vai ? 'on' : ''}" data-a="mtpf" data-v="${p.id}" aria-pressed="${p.vai}"><span class="mt-ck">${p.vai ? ic('check') : ''}</span><span class="mt-ic">${ic(MT_PI[p.k] || 'chart-bar')}</span><span>${esc(p.n)}</span></button>`).join('')}</div><div class="mt-pp"><p>${n} de ${ps.length} partes</p><button class="bt pri" data-a="mtpdf"${n ? '' : ' disabled'}>${ic('file-pdf')}Gerar PDF</button></div>`
+    `<button class="${p.vai ? 'on' : ''}" data-a="mtpf" data-v="${p.id}" aria-pressed="${p.vai}"><span class="mt-ck">${p.vai ? ic('check') : ''}</span><span class="mt-ic">${ic(MT_PI[p.k] || 'chart-bar')}</span><span>${esc(p.n)}</span></button>`).join('')}</div><div class="mt-pp"><p>${n} de ${ps.length} partes</p><button class="bt sec" data-a="mtfecha">Fechar</button><button class="bt pri" data-a="mtpdf"${n ? '' : ' disabled'}>${ic('file-pdf')}Gerar PDF</button></div>`
     : '<p class="vz">Ainda não tem número pra exportar aqui.</p>');
 }
 function mtPop(P, corpo) {
   const t = MT.pop, html = t === 'cal' && MT.cal ? mtCal() : t === 'kp' ? mtKpPop() : t === 'pdf' ? mtPdfPop(corpo) : t === 'camp' && MT.popAd ? mtCampPop(P) : t === 'cmp' && MT.cmpP ? mtCmpPop(P) : '';
-  return html ? `<div class="mt-veu" data-a="mtfecha"></div><div class="mt-pop ${t}" role="dialog" aria-modal="true" aria-label="${{cal: 'Escolher datas', kp: 'Escolher métricas', camp: 'Filtrar por campanha', cmp: 'Comparar com', pdf: 'O que vai no PDF'}[t]}" data-an="pop|${t}|${MT.popN}" data-an-t="pop">${html}</div>` : '';
+  return html ? `<div class="mt-veu" data-a="mtfecha"></div><div class="mt-pop ${t}" id="mt-pop" tabindex="-1" role="dialog" aria-modal="true" aria-label="${{cal: 'Escolher datas', kp: 'Escolher métricas', camp: 'Filtrar por campanha', cmp: 'Comparar com', pdf: 'O que vai no PDF'}[t]}" data-an="pop|${t}|${MT.popN}" data-an-t="pop">${html}</div>` : '';
+}
+/* abriu, o foco entra na janelinha; fechou, volta pro botão que a abriu. Espera o mantemFoco, que ainda vai devolver o foco pro botão */
+let _popN = 0, _popK = '';
+function mtFoco(s, p) {
+  if (p ? MT.popN === _popN : !_popK) return;
+  const k = _popK; _popN = MT.popN; _popK = p ? MT.pop : '';
+  queueMicrotask(() => (p || document.activeElement === document.body && s.querySelector(`[data-pop="${k}"]`) || null)?.focus({preventScroll: true}));
 }
 /* a janelinha abre embaixo do botão que a chamou, alinhada pela esquerda quando cabe (no celular, sobe de baixo) */
 function mtPos(s) {
   const p = s?.querySelector('.mt-pop'), b = p && s.querySelector(`[data-pop="${MT.pop}"]`);
+  mtFoco(s, p);
   if (!p || !b || innerWidth <= 640) return;
   const r = b.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight, x = r.left + w <= innerWidth - 12 ? r.left : r.right - w;
   p.style.top = Math.max(12, Math.min(r.bottom + 10, innerHeight - h - 12)) + 'px';
