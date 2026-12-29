@@ -8,7 +8,7 @@
    google_dados.js, sem redeclarar nada. Todo nome novo começa com mt/MT. A Postagens usa mtCliDe e mtUser, e o pessoas.js usa
    mtGuardaToken: os três ficam com o mesmo nome e o mesmo jeito de chamar.
    Nada é lido antes de abrir a tela. Grava só o instantâneo diário de seguidores (ig_follower_history), que o mtrFetchIg já faz,
-   igual ao app de hoje. No navegador: as métricas escolhidas (fg_mt_kpis), o que vai no PDF (fg_mt_pdf), se as porcentagens estão escondidas (fg_mt_sp, chave em Ajustes) e a conta de anúncios de cada Instagram (mtrAdDoIg).
+   igual ao app de hoje. No navegador: as métricas escolhidas (fg_mt_kpis), o que vai no PDF (fg_mt_pdf), se as porcentagens estão escondidas (fg_mt_sp, chave em Escolher métricas) e a conta de anúncios de cada Instagram (mtrAdDoIg).
    Nenhuma escrita na Meta, nenhuma análise por IA.
    Atalho de 7, 30 ou 90 dias = os N dias completos antes de hoje, como o "últimos 30 dias" do Gerenciador de Anúncios. */
 
@@ -218,6 +218,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
 .mt-ph b{font-size:16px;font-weight:650}
 .mt-ph .u{font-size:13.5px}
 .mt-ps{font-size:13px;color:var(--g1);margin-bottom:10px}
+.mt-sp{border-bottom:1px solid var(--ln2);margin-bottom:10px}
 .mt-kl,.mt-cl,.mt-op{display:grid;gap:2px}
 .mt-kl button,.mt-cl button{display:grid;grid-template-columns:22px 32px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px;border-radius:12px;text-align:left;font-size:14px;font-weight:500;transition:background .15s}
 .mt-kl button:hover,.mt-cl button:hover,.mt-op button:hover{background:var(--s1,#f2f2f5)}
@@ -576,12 +577,12 @@ const mtHb = (w, key, cls = '') => `<div class="mt-hb${cls}" data-an="${key}" da
 const mtLista = (itens, key) => { const mx = Math.max(1, ...itens.map(x => x.v)); return `<div class="mt-fm">${itens.map((x, i) => `<div><span><span class="mt-ic">${ic(x.ico)}</span>${esc(x.n)}</span>${mtHb(x.v / mx, `hb|${key}|${MT.fk}|${i}`, i ? '' : ' ac')}<b>${x.t}</b></div>`).join('')}</div>`; };
 const mtSk = '<div class="mt-sk" role="img" aria-label="Carregando"></div>';
 
-/* cartão de número: ícone, número contando e a comparação com o outro período. MT.sp (chave em Ajustes) esconde a porcentagem
-   aqui, então vale nas três abas, em Links e no PDF. Só vale pra administrador: quem não abre Ajustes não teria como trazer de volta */
+/* cartão de número: ícone, número contando e a comparação com o outro período. MT.sp (chave em Escolher métricas) esconde a
+   porcentagem aqui, então vale nas três abas, em Links e no PDF. Quem só tem Links não alcança a chave, então vê sempre */
 function mtKpi(aba, k, val, o = {}) {
   const [, rot, ico, , md] = MT_KP[aba].find(x => x[0] === k), a = o.a, b = o.b, fb = o.fb || mtFmt;
   const p = b > 0 && !(md === 1 && !a) ? Math.round((a - b) / b * 100) : null, cl = c => !c || md === 2 ? '' : (md === 1 ? c < 0 : c > 0) ? 'bom' : 'ruim';
-  const sp = MT.sp && userIsAdmin(), pl = (n, c, t) => sp ? '' : `<span class="mtk-d${c ? ' ' + c : ''}">${n ? ic(n > 0 ? 'arrow-up' : 'arrow-down') : ''}${t}</span>`;
+  const sp = MT.sp && pode('metricas'), pl = (n, c, t) => sp ? '' : `<span class="mtk-d${c ? ' ' + c : ''}">${n ? ic(n > 0 ? 'arrow-up' : 'arrow-down') : ''}${t}</span>`;
   const rod = o.nota ? `<small class="mtk-n">${esc(o.nota)}</small>`
     : o.pill ? sp ? '' : pl(o.pill[0], o.pill[1], mtNota(Math.abs(o.pill[0])) + '%') + '<small class="mtk-n">no período</small>'
     : b === undefined || (!a && !b) ? '' : (p === null ? '' : pl(p, cl(p), p ? Math.abs(p).toLocaleString('pt-BR') + '%' : 'igual')) + `<small class="mtk-n">vs. ${esc(fb(b))}</small>`;
@@ -874,7 +875,7 @@ function mtCmpPop(P) {
 }
 function mtKpPop() {
   const l = MT_KP[MT.aba], on = mtKpOn(MT.aba), nome = MT_ABAS.find(x => x[0] === MT.aba)[1];
-  return `<div class="mt-ph"><b>Métricas de ${nome}</b><button class="u" data-a="mtkpd">Voltar ao padrão</button></div><p class="mt-ps">Marque o que aparece nos cartões. Fica guardado neste aparelho.</p><div class="mt-kl">${l.map(([k, rot, ico, , , gr, rec]) => { const o = on.includes(k);
+  return `<div class="mt-ph"><b>Métricas de ${nome}</b><button class="u" data-a="mtkpd">Voltar ao padrão</button></div><p class="mt-ps">Marque o que aparece nos cartões. Fica guardado neste aparelho.</p><div class="ajl mt-sp"><div><b>Esconder porcentagens</b><small>Tira as porcentagens dos cartões de Métricas, de Links e do PDF.</small></div><input type="checkbox" class="sw" data-ch="mtsp" aria-label="Esconder porcentagens"${MT.sp ? ' checked' : ''}></div><div class="mt-kl">${l.map(([k, rot, ico, , , gr, rec]) => { const o = on.includes(k);
     return `${gr ? `<h4>${gr}${rec ? `<small>${rec}</small>` : ''}</h4>` : ''}<button class="${o ? 'on' : ''}" data-a="mtkp" data-v="${k}" aria-pressed="${o}"><span class="mt-ck">${o ? ic('check') : ''}</span><span class="mt-ic">${ic(ico)}</span><span>${rot}</span></button>`; }).join('')}</div><div class="mt-pp"><p>${on.length} de ${l.length} métricas</p><button class="bt pri" data-a="mtfecha">Pronto</button></div>`;
 }
 function mtCampPop(P) {
@@ -1067,7 +1068,7 @@ A.mtkp = v => {
   if (!l.some(k => k[0] !== '-')) l = [...fica, ...l]; // sobraram só as que vieram sozinhas: viram escolha, a lista guardada nunca fica vazia
   MT.kp[a] = l; mtKpGrava(); pjScheduleRender();
 };
-CH.mtsp = (_, el) => { MT.sp = el.checked; try { localStorage.setItem('fg_mt_sp', MT.sp ? '1' : ''); } catch (_) {} };
+CH.mtsp = (_, el) => { MT.sp = el.checked; try { localStorage.setItem('fg_mt_sp', MT.sp ? '1' : ''); } catch (_) {} pjScheduleRender(); };
 A.mtpf = k => { MT.pf[k] = !(MT.pf[k] ?? !k.endsWith('.rk')); try { localStorage.setItem('fg_mt_pdf', JSON.stringify(MT.pf)); } catch (_) {} pjScheduleRender(); };
 A.mtkpd = () => { MT.kp[MT.aba] = MT_KP[MT.aba].filter(x => x[3]).map(x => x[0]); mtKpGrava(); pjScheduleRender(); };
 /* filtro de campanha: na janelinha marca e aplica; na lista, cada toque já aplica */
