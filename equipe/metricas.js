@@ -13,7 +13,7 @@
    Atalho de 7, 30 ou 90 dias = os N dias completos antes de hoje, como o "últimos 30 dias" do Gerenciador de Anúncios. */
 
 document.head.insertAdjacentHTML('beforeend', `<style id="mt-css">
-:is([data-view="metricas"],[data-view="links"]){--mt-ct:#56565b;--mt-a:#f5330b;--mt-a1:#ff8a3d;--mt-k:#2c2c30;--mt-n:#c9c9cf;--mt-cmp:#e4e4e8;--mt-pl:#fff;--mt-p1:#f5330b;--mt-p2:#2c2c30;--mt-p3:#78787f;--mt-p4:#adadb4;--mt-p5:#d8d8dd}
+:is([data-view="metricas"],[data-view="links"],.mt-papel){--mt-ct:#56565b;--mt-a:#f5330b;--mt-a1:#ff8a3d;--mt-k:#2c2c30;--mt-n:#c9c9cf;--mt-cmp:#e4e4e8;--mt-pl:#fff;--mt-p1:#f5330b;--mt-p2:#2c2c30;--mt-p3:#78787f;--mt-p4:#adadb4;--mt-p5:#d8d8dd}
 :root[data-tema="escuro"] :is([data-view="metricas"],[data-view="links"]){--mt-ct:var(--g1);--mt-k:#e4e4e7;--mt-n:#55555c;--mt-cmp:#34343a;--mt-pl:#48484e;--mt-p2:#e4e4e7;--mt-p3:#a1a1a8;--mt-p4:#6e6e76;--mt-p5:#48484e}
 .mt-topo .mbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
 .mt-seg{position:relative;display:flex;background:var(--s2,#e8e8ed);border-radius:999px;padding:3px;isolation:isolate;max-width:100%;overflow-x:auto;scrollbar-width:none}
@@ -333,7 +333,8 @@ const MT_UN = {con: ['conversa', 'conversas'], cli: ['clique', 'cliques'], alc: 
   callClicks: ['ligação', 'ligações'], comp: ['compra', 'compras'], car: ['adição', 'adições'], directionRequests: ['pedido de rota', 'pedidos de rota'], websiteClicks: ['clique no site', 'cliques no site']};
 const mtComUn = (k, f) => v => f(v) + (MT_UN[k] ? ' ' + MT_UN[k][Math.round(v) === 1 ? 0 : 1] : '');
 /* tamanho do desenho em pixels de tela, pra letra do eixo sair no tamanho certo. fr = parte da largura que o cartão ocupa no computador */
-const mtTam = (fr = 1) => { const m = innerWidth <= 640, c = Math.min(innerWidth, 1440) - (m ? 32 : 80), w = Math.max(280, Math.round((innerWidth > 900 ? c * fr : c) - (m ? 28 : 44)));
+const mtTam = (fr = 1) => { if (MT.pdf) return [667, MT.pdf]; // folha A4: o gráfico ocupa a largura toda, igual no computador e no celular
+  const m = innerWidth <= 640, c = Math.min(innerWidth, 1440) - (m ? 32 : 80), w = Math.max(280, Math.round((innerWidth > 900 ? c * fr : c) - (m ? 28 : 44)));
   return [w, Math.round(Math.min(290, Math.max(200, w * .3)))]; };
 const mtHoje = () => mtrFmtLocalDate(new Date());
 const mtDias = (a, b) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / 864e5) + 1;
@@ -735,6 +736,7 @@ function mtVGoogle(ents, sel, P) {
     return {x, ini, fim, c, xc: mtOk(xc) ? xc : null, a: gmbSomar(x, ini, fim), b: c && mtOk(xc) ? gmbSomar(xc, c.since, c.until) : null}; });
   const tem = V.filter(Boolean), cmp = tem.length === L.length && tem.every(y => y.b), pronto = [...ks, ...kc].every(k => mtFeito(MT.d[k])), t = (k, w) => tem.reduce((s, y) => s + (y[w] ? y[w][k] : 0), 0);
   const j0 = tem[0], dias = j0 ? mtDiasDe(j0.ini, j0.fim) : [], cd = j0?.c ? mtDiasDe(j0.c.since, j0.c.until) : null;
+  if (MT.pdf && j0) Object.assign(P, {rot: mtRotD(j0.ini, j0.fim), since: j0.ini, until: j0.fim, ant: j0.c}); // no papel, as datas de verdade
   const doDia = (w, d) => { const o = {}; tem.forEach(y => { const x = w ? y.xc : y.x; if (!x) return; const s = gmbSomar(x, d, d); for (const k in s) o[k] = (o[k] || 0) + s[k]; }); return o; };
   const pd = dias.map(d => doDia(0, d)), pc = cd && cmp ? cd.map(d => doDia(1, d)) : null;
   const gk = MT.gm.google, gn = MT_GR.google.find(x => x[0] === gk), tg = `${gn[1]} ${mtPor(dias.length)}`, vw = gk === 'views';
@@ -912,7 +914,7 @@ R.metricas = () => {
   const per = [7, 30, 90].map(d => { const on = !MT.ini && MT.per === d; return `<button class="${on ? 'on' : ''}" role="tab" aria-selected="${on}" data-a="mp" data-v="${d}">${d} dias</button>`; }).join('')
     + `<button class="${MT.ini ? 'on' : ''}" data-a="mtpop" data-v="cal" data-pop="cal" aria-haspopup="dialog" aria-expanded="${MT.pop === 'cal'}">${ic('calendar-blank')}${MT.ini ? esc(P.rot) : 'Escolher datas'}</button>`;
   const s = sec('metricas');
-  s.innerHTML = `<div class="topo mt-topo"><div><h2>Métricas</h2><p>${esc(sel ? sel.nome : 'Todos os clientes')} · ${esc(P.rot)}</p></div>${pronto ? `<div class="mbar"><select class="slc" data-ch="mc" aria-label="Cliente"><option value="">Todos os clientes</option>${opts(ents.map(e => [e.id, e.nome]), sel?.id)}</select><div class="mt-seg" data-ind="per" role="tablist" aria-label="Período">${per}<i class="mt-ind" aria-hidden="true"></i></div><button class="bt sec" data-a="mtpop" data-v="kp" data-pop="kp" aria-haspopup="dialog" aria-expanded="${MT.pop === 'kp'}">${ic('sliders-horizontal')}Escolher métricas</button><button class="bt sec" data-a="mtatu">${ic('arrows-clockwise')}Atualizar</button></div>` : ''}</div>
+  s.innerHTML = `<div class="topo mt-topo"><div><h2>Métricas</h2><p>${esc(sel ? sel.nome : 'Todos os clientes')} · ${esc(P.rot)}</p></div>${pronto ? `<div class="mbar"><select class="slc" data-ch="mc" aria-label="Cliente"><option value="">Todos os clientes</option>${opts(ents.map(e => [e.id, e.nome]), sel?.id)}</select><div class="mt-seg" data-ind="per" role="tablist" aria-label="Período">${per}<i class="mt-ind" aria-hidden="true"></i></div><button class="bt sec" data-a="mtpop" data-v="kp" data-pop="kp" aria-haspopup="dialog" aria-expanded="${MT.pop === 'kp'}">${ic('sliders-horizontal')}Escolher métricas</button><button class="bt sec" data-a="mtatu">${ic('arrows-clockwise')}Atualizar</button><button class="bt sec" data-a="mtpdf">${ic('file-pdf')}Exportar PDF</button></div>` : ''}</div>
 <div class="abas-w"><div class="abas mt-abas" data-ind="aba" role="tablist">${MT_ABAS.map(([k, n, i]) => `<button class="${MT.aba === k ? 'on' : ''}" role="tab" aria-selected="${MT.aba === k}" data-a="mab" data-v="${k}">${ic(i)}${n}</button>`).join('')}<i class="mt-ind" aria-hidden="true"></i></div></div>
 <div class="mt-c">${corpo}</div>${pronto ? mtPop(P) : ''}`;
   mtPos(s); mtAnima(s); mtHist();
@@ -978,3 +980,112 @@ A.mtcpt = v => { MT.pend = v ? mtCampLista(MT.d[`cp|${MT.popAd}|${mtP().k}`]).fi
 A.mtcpok = () => { MT.camps[MT.popAd] = [...MT.pend]; MT.pop = ''; pjScheduleRender(); };
 A.mtcx = v => { const ad = mtAdDoSel(); if (!ad) return; MT.camps[ad] = v ? mtCampSel(ad).filter(x => x !== v) : []; pjScheduleRender(); };
 A.mtc1 = v => { const ad = mtAdDoSel(); if (!ad) return; const l = mtCampSel(ad); MT.camps[ad] = l.includes(v) ? l.filter(x => x !== v) : [...l, v]; pjScheduleRender(); };
+
+/* ---------- exportar em PDF ---------- */
+/* quem faz o PDF é a impressão do navegador ("Salvar como PDF"). As mesmas visões da tela entram numa folha à parte (.mt-papel), que só
+   existe no papel: sai o que está na tela (cliente, aba, datas, métricas marcadas, gráfico e campanhas escolhidas), sem nenhum pedido novo
+   à Meta ou ao Google. O estilo mora dentro da folha, então a regra da página não mexe na impressão do resto do app */
+const MT_PCSS = `@media screen{.mt-papel{display:none}}
+@page{size:A4;margin:12mm 0 14mm;@top-left{content:""}@bottom-left{content:"Fogo & Lucro";font:500 9px 'Instrument Sans',sans-serif;color:#6e6e73;padding-left:12mm}@bottom-right{content:"Página " counter(page) " de " counter(pages);font:500 9px 'Instrument Sans',sans-serif;color:#6e6e73;padding-right:12mm}}
+@page :first{margin-top:0}
+@media print{
+html,body{display:block!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important;color-scheme:light!important}
+body>:not(.mt-papel):not(.mt-defs){display:none!important}
+.mt-papel{--ink:#1d1d1f;--g1:#6e6e73;--g2:#86868b;--ln:#e3e3e6;--ln2:#ededf0;--card:#fff;--text2:#6e6e73;--ok:#15803d;--ri:#dc2626;--s1:initial;--s2:initial;--inv:initial;--lb:initial;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.mt-papel :is(.mt-fil,.mt-chips,.mt-tip,.mt-cv,.mt-ck,.u,.gcx,.mt-cp.fora,.mt-rk~.vz,.mtc-h:has(~.mt-cps) small){display:none!important}
+.mt-pt{padding:10mm 12mm 7mm;color:#fff;background:linear-gradient(165deg,#ff4a1c,#f5330b 40%,#c92505)}
+.mt-p1{display:flex;align-items:center;gap:14px}
+.mt-p1 :is(.av,.pa){flex:none;box-shadow:0 0 0 2px #fff}
+.mt-p1 h1{font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.12;margin:0}
+.mt-p1 p{font-size:14.5px;font-weight:500;margin:3px 0 0}
+.mt-p1>img:last-child{height:54px;width:auto;margin-left:auto;flex:none}
+.mt-p2{display:flex;flex-wrap:wrap;gap:8px 34px;margin-top:18px;padding-top:12px;border-top:1px solid rgba(255,255,255,.4)}
+.mt-p2 small{display:block;font-size:11.5px;font-weight:500}
+.mt-p2 b{display:block;font-size:13.5px;font-weight:650;margin-top:1px}
+.mt-papel .mt-c{display:block;margin:0;padding:4px 12mm 0}
+.mt-papel :is(.mt-c,.mt-du)>*{break-inside:avoid}
+.mt-papel :is(.mt-c,.mt-du)>*+*{margin-top:12px}
+.mt-papel .mt-c>:is(.mt-du:not(.par),.mt-du:has(.gn),.mt-rk){break-inside:auto}
+.mt-papel :is(.mtk,.mtc,.mt-rk){border:1px solid var(--ln);border-radius:14px;box-shadow:none}
+.mt-papel .mtks{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mt-papel .mtk{padding:12px}
+.mt-papel .mtk-t{align-items:center;gap:8px;font-size:12px;line-height:1.2;min-height:29px}
+.mt-papel .mtk-t>span:last-child{white-space:normal;padding:0}
+.mt-papel .mt-ic{width:26px;height:26px;border-radius:8px;color:#fff;background:var(--mt-a)}
+.mt-papel .mtk .mt-ic{background:var(--mt-a)}
+.mt-papel .mt-ic i{font-size:14px}
+.mt-papel .mtk b{font-size:21px;margin-top:9px}
+.mt-papel .mtk-f{padding-top:6px;min-height:0;gap:4px 6px}
+.mt-papel .mtk-d{font-size:11px;padding:1px 7px 1px 5px}
+.mt-papel .mtk-n{font-size:11px}
+.mt-papel .mtc{padding:15px 17px 14px}
+.mt-papel .mtc-h h3{font-size:15px}
+.mt-papel .mtc-h>small{font-size:12px}
+.mt-papel .mt-du{display:block}
+.mt-papel .mt-du.par:not(:has(.gn)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mt-papel .mt-du.par:not(:has(.gn))>*{margin:0}
+.mt-papel .mt-du.par>:only-child{grid-column:1/-1}
+.mt-papel .mt-fun{margin-top:8px}
+.mt-papel .mt-fe{gap:5px}
+.mt-papel .mt-fe span{font-size:12.5px}
+.mt-papel .mt-fe b{font-size:15px}
+.mt-papel .mt-fe .sx{height:20px;border-radius:7px}
+.mt-papel .mt-tx{padding:4px 0;font-size:12px}
+.mt-papel .mt-sem{gap:8px;margin-top:14px}
+.mt-papel .mt-sem :is(small,span){font-size:11px}
+.mt-papel .mt-ins{font-size:12.5px;margin-top:12px;padding-top:10px}
+.mt-papel .mt-ro{flex-wrap:nowrap;gap:28px}
+.mt-papel .mt-ro svg{width:140px;height:140px}
+.mt-papel .mt-leg div{font-size:12.5px}
+.mt-papel .mt-leg span{white-space:normal}
+.mt-papel .mt-fm{gap:12px;margin-top:14px}
+.mt-papel .mt-fm>div{grid-template-columns:158px minmax(0,1fr) 42px;font-size:12.5px}
+.mt-papel .mtc p.sb{font-size:12px}
+.mt-papel .mt-sps{gap:20px;margin-top:14px}
+.mt-papel .mt-sl b{font-size:18px}
+.mt-papel .mt-rr{grid-template-columns:26px 40px minmax(0,1.3fr) minmax(0,1fr) minmax(0,.8fr);gap:14px;padding:9px 16px;break-inside:avoid}
+.mt-papel :is(.mt-rr,.mt-cp) .c4{display:block}
+.mt-papel .mt-rr b{font-size:14px}
+.mt-papel .mt-rr .num{font-size:14.5px}
+.mt-papel .mt-sep{break-after:avoid;margin:18px 0 0}
+.mt-papel .mt-cp{width:100%;grid-template-columns:26px minmax(0,1.9fr) minmax(0,.6fr) minmax(0,.9fr);padding:9px 0;border-radius:0;break-inside:avoid;opacity:1}
+.mt-papel .mt-cp .mt-ic{display:grid}
+.mt-papel .mt-cp b{font-size:12.5px;white-space:normal}
+.mt-papel .mt-cp .num{font-size:13.5px}
+.mt-papel .mt-posts{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mt-papel .mt-po{border-radius:12px}
+.mt-papel .mt-pl,.mt-papel .mt-po-n{top:7px;height:20px;padding:0 7px;gap:3px;font-size:10px}
+.mt-papel .mt-pl{left:7px}
+.mt-papel .mt-po-n{right:7px}
+.mt-papel .fnota{font-size:11.5px}
+}`;
+const MT_REL = {ig: 'Relatório do Instagram', ads: 'Relatório de anúncios', google: 'Relatório do Google'};
+const mtDExt = (a, b) => new Intl.DateTimeFormat('pt-BR', {day: 'numeric', month: 'long', year: 'numeric'}).formatRange(new Date(a + 'T12:00:00'), new Date(b + 'T12:00:00')).replace(/\s*[-\u2013]\s*/, ' a ');
+let _mtTit = '';
+const mtPapelSai = () => { document.querySelector('.mt-papel')?.remove(); if (_mtTit) { document.title = _mtTit; _mtTit = ''; } };
+A.mtpdf = async () => {
+  mtPapelSai();
+  const ents = mtEnts(), sel = ents.find(e => e.id === MT.cli) || null, P = mtP(), fk = MT.fk, h = mtHoje(), ids = MT.aba === 'ads' ? mtCampSel(mtAdDoSel()) : [];
+  P.rot = mtRotD(P.since, P.until);
+  const monta = alt => { MT.pdf = alt; try { return (MT.aba === 'google' ? mtVGoogle : MT.aba === 'ig' ? mtVIg : mtVAds)(ents, sel, P); } finally { MT.pdf = 0; MT.fk = fk; } };
+  let corpo = monta(200);
+  const fil = Math.ceil((corpo.split('mtk-t').length - 1) / 4);
+  if ((MT.aba === 'ads' && fil === 3) || (MT.aba === 'google' && fil === 1)) corpo = monta(300); // nesses dois casos sobra espaço na 1ª página: o gráfico cresce e ela fica cheia
+  const nome = sel ? sel.nome : 'Todos os clientes', per = mtDExt(P.since, P.until), el = document.createElement('div');
+  const faixa = [['Período', per], P.ant && ['Comparado com', mtDExt(P.ant.since, P.ant.until)], ['Feito em', mtDExt(h, h)], ids.length && [ids.length > 1 ? 'Só estas campanhas' : 'Só esta campanha', ids.map(i => MT.cpNome[i] || 'Campanha').join(', ')]];
+  el.className = 'mt-papel';
+  el.innerHTML = `<style>${MT_PCSS}</style><div class="mt-pt"><div class="mt-p1">${sel ? mtAv(sel, 54) : ''}<div><h1>${esc(nome)}</h1><p>${MT_REL[MT.aba]}</p></div><img src="logo-fogo-lucro.webp" alt="Fogo &amp; Lucro"></div><div class="mt-p2">${faixa.filter(Boolean).map(([a, b]) => `<div><small>${a}</small><b>${esc(b)}</b></div>`).join('')}</div></div><div class="mt-c">${corpo.replace(/ El(es entram|e entra) aqui quando chegar(em)?\./, '')}</div>`;
+  if (el.querySelector('.mt-sk,.carr,.spn')) return toast('Os números ainda estão chegando. Espere um instante e exporte de novo.', 3200, 'warn');
+  if (!el.querySelector('.mtks')) return toast('Ainda não tem número pra exportar aqui.', 2600, 'warn');
+  if (!el.querySelector('.gn')) el.querySelector('[data-an^="nota|"]')?.remove(); // nota sem gráfico ainda: o recado é só pra tela
+  el.querySelectorAll('a.mt-rr').forEach(a => a.removeAttribute('href'));
+  document.body.append(el);
+  const im = [...el.querySelectorAll('img')]; im.forEach(i => { i.loading = 'eager'; });
+  await Promise.race([Promise.all(im.map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 2500))]);
+  if (!el.isConnected) return; // tocou de novo enquanto as fotos chegavam: vale a última folha
+  _mtTit = document.title; document.title = `${MT_REL[MT.aba]}, ${nome}, ${per}`; // vira o nome do arquivo
+  toast(/iP(hone|ad)/.test(navigator.userAgent) ? 'Toque em compartilhar pra salvar o PDF.' : 'No destino da impressão, escolha Salvar como PDF.', 5000);
+  await new Promise(r => setTimeout(r, 300)); // o aviso aparece antes de a janela da impressão cobrir a tela
+  print();
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, mtPapelSai, {capture: true, once: true}); // não no afterprint: no iPhone o print() volta na hora
+};
