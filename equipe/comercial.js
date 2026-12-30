@@ -304,25 +304,25 @@ function cmPreenche() {
   c.innerHTML = `<p class="fuh">${CM.ld ? gmCarr : n}</p>${corpo}`;
   cjHudPinta();
 }
-const cmAtu = () => { if (CM.st !== 'ok') return; if ($('#cm-c')) mantemFoco(sec('comercial'), cmPreenche); else if ($('#cj')) cjPinta(); };
+const cmAtu = () => { if (CM.st !== 'ok') return; if ($('#cm-c')) mantemFoco(sec('comercial'), cmPreenche); else cjAtu(); };
 
 /* esqueleto de cada estado. Só repinta quando o estado muda (CM.k), senão a busca em digitação sumia a cada novidade do app. */
 function cmTela() {
   const s = sec('comercial'), parceiros = CM.area === 'parceiros', metas = CM.area === 'metas';
   const acao = parceiros
     ? `<button class="bt pri" data-a="cmparceironovo">${ic('plus')}Novo parceiro</button>`
-    : metas ? `<button class="bt pri" data-a="cjMetas">${ic('target')}Mudar metas e pontos</button>`
+    : metas ? `<button class="bt pri" data-a="cjMetas">${ic('target')}Mudar metas</button>`
     : `<button class="bt pri" data-a="cmnovo">${ic('plus')}Novo lead</button>`;
   const topo = `<div class="topo"><div><h2 id="cm-tt">${parceiros ? 'Parceiros' : metas ? 'Metas' : 'Comercial'}</h2><p class="lock">${ic('lock-simple')}${parceiros ? 'Acesso da conta principal' : 'Só administradores veem esta aba'}</p></div>${parceiros || CM.st === 'ok' ? acao : ''}</div>`;
   const areas = `<div class="segc cm-areas" role="group" aria-label="Áreas do Comercial">
-${[['leads', 'briefcase', 'Leads'], ['metas', 'trophy', 'Metas']].concat(cmParceirosPermitido() ? [['parceiros', 'handshake', 'Parceiros']] : []).map(([area, icon, label]) =>
+${[['leads', 'briefcase', 'Leads'], ['metas', 'target', 'Metas']].concat(cmParceirosPermitido() ? [['parceiros', 'handshake', 'Parceiros']] : []).map(([area, icon, label]) =>
     `<button class="${CM.area === area ? 'on' : ''}" data-a="cmarea" data-v="${area}" aria-pressed="${CM.area === area}">${ic(icon)}${label}</button>`).join('')}</div>`;
   if (parceiros) {
     s.innerHTML = topo + areas + cmParceirosTela();
     cmParceirosPreenche();
   } else if (CM.st === 'ok' && metas) {
     s.innerHTML = `${topo}${areas}<div class="cj" id="cj"></div>`;
-    CJ.animar = true; cjPinta();
+    cjPinta();
   } else if (CM.st === 'ok') {
     s.innerHTML = `${topo}${areas}<div id="cj-hud"></div><div class="vw" id="cm-sg"></div><div class="kpis" id="cm-st"></div>
 <div class="tool"><label class="busca">${ic('magnifying-glass')}<input type="search" data-in="cmq" value="${esc(CM.q)}" placeholder="Buscar nome, @ ou cidade" aria-label="Buscar lead"></label>
@@ -398,12 +398,12 @@ A.cmtent = () => { CM.st = 'ini'; pjScheduleRender(); };
 /* escritas: só por clique. Mover etapa, remarcar, salvar a ficha e criar lead. Toda atualização leva updated_at. */
 async function cmMove(id, st) {
   const l = cmLead(id); if (!l || !CM_ETN[st] || cmEtapa(l) === st) return true;
-  const ant = {stage: l.stage, ganho_em: l.ganho_em, perdido_em: l.perdido_em, updated_at: l.updated_at}, cja = st === 'fechado_win' ? cjAntes() : null;
+  const ant = {stage: l.stage, ganho_em: l.ganho_em, perdido_em: l.perdido_em, updated_at: l.updated_at};
   const p = cmTempos({stage: st, updated_at: new Date().toISOString()}, l);
   Object.assign(l, p); cmAtu();
   const {error} = await cmRes(CM.sb.from('crm_deals').update(p).eq('id', l.id));
   if (error) { Object.assign(cmLead(id) || l, ant); cmAtu(); toast('Não deu para mover o lead. Tente de novo.', 3500, 'error'); return false; }
-  if (cja && CJ.st === 'ok') cjDepois(cja, l); else toast('Movido para ' + CM_ETN[st] + '.');
+  toast('Movido para ' + CM_ETN[st] + '.');
   return true;
 }
 async function cmRemarca(id, op) {
@@ -527,7 +527,7 @@ SUB.cmreg = async fd => {
   const p = cmTempos({stage: s.st, proximo_followup_at: q, updated_at: new Date().toISOString()}, l);
   if (r === 'Sem interesse') p.motivo_perda = nota || l.motivo_perda || 'Sem interesse';
   if (c === 'Visita') p.ultima_visita_em = new Date().toLocaleDateString('en-CA', CM_TZ);
-  bt.disabled = true; const cja = cjAntes();
+  bt.disabled = true;
   const n = {deal_id: l.id, body: `${c} · ${r}` + (nota ? '\n' + nota : ''), author_user_id: (await cmRes(CM.sb.auth.getSession())).data?.session?.user?.id || null};
   let {data: nt, error} = await cmRes(CM.sb.from('crm_deal_notes').insert(n).select('id, body, created_at').single());
   if (error?.code === '23503') ({data: nt, error} = await cmRes(CM.sb.from('crm_deal_notes').insert({...n, author_user_id: null}).select('id, body, created_at').single()));
@@ -542,7 +542,7 @@ SUB.cmreg = async fd => {
     cmJAtu(Object.keys(p)); cmJSug();
   }
   if (e2 || !data) return toast('O contato entrou no histórico, mas a etapa e a data não mudaram. Mude pela janela.', 4500, 'error');
-  toast('Contato registrado.' + cjDepois(cja) + (s.st !== e ? ` Foi pra ${CM_ETN[s.st]}.` : '') + (q ? ` Retorno ${cmD('dm', q)} às ${cmD('hm', q)}.` : ''));
+  toast('Contato registrado.' + (CJ.st === 'ok' ? ` ${cjAgora().con} de ${cjG()} hoje.` : '') + (s.st !== e ? ` Foi pra ${CM_ETN[s.st]}.` : '') + (q ? ` Retorno ${cmD('dm', q)} às ${cmD('hm', q)}.` : ''));
 };
 /* depois de mexer no lead pela janela (mover, remarcar, registrar contato): repinta as etapas e o retorno, devolve o foco ao botão
    e acerta no formulário os campos que mudaram (cs), pra o Salvar não desfazer */
