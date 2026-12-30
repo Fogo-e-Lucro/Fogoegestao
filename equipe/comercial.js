@@ -393,7 +393,7 @@ function cmSair() {
   const s = sec('comercial'); if (s) s.innerHTML = '';
   if (CM.ab) { CM.ab = null; fecha(true); }
 }
-A.cmtent = () => { CM.st = 'ini'; pjScheduleRender(); };
+A.cmtent = () => { CM.st = CJ.st = 'ini'; pjScheduleRender(); };
 
 /* escritas: só por clique. Mover etapa, remarcar, salvar a ficha e criar lead. Toda atualização leva updated_at. */
 async function cmMove(id, st) {
@@ -535,7 +535,8 @@ SUB.cmreg = async fd => {
   if (CJ.st === 'ok') CJ.notas.unshift({...nt, deal_id: l.id});
   const {data, error: e2} = await cmRes(CM.sb.from('crm_deals').update(p).eq('id', l.id).select().single());
   bt.disabled = false;
-  if (!e2 && data) { CM.leads = CM.leads.map(x => String(x.id) === String(data.id) ? data : x); cmAtu(); }
+  if (!e2 && data) CM.leads = CM.leads.map(x => String(x.id) === String(data.id) ? data : x);
+  cmAtu();
   if (CM.ab === l.id) {
     if (CM.nt) { CM.nt.unshift(nt); const h = $('#cmj-hist'); if (h) h.innerHTML = cmJHl(); }
     const f = $('#cmj-reg'); if (f) f.elements.nota.value = '';

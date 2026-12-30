@@ -339,9 +339,9 @@ function abre(html, foco = true, cls = '') { const g = $('#gav'); if (g.hidden) 
 function fecha(semVoltar) { const g = $('#gav'), aberta = !g.hidden, t = g.dataset.t; if (aberta && !calmo()) fantasma(g); g.hidden = true; $('#veu').hidden = true;
   if (t) { salvaTextosT(); limpaTarefa(); }
   delete g.dataset.t; delete g.dataset.l;
-  if (volta && volta.isConnected) volta.focus(); volta = null;
-  // a lista pode ter sido redesenhada com a janela aberta: o foco volta pra mesma tarefa
-  const fa = document.activeElement; if (aberta && t && (!fa || fa === document.body || g.contains(fa))) (sec(document.body.dataset.v) || document).querySelector(`[data-a="task"][data-v="${CSS.escape(t)}"]`)?.focus();
+  const v = volta?.dataset; if (volta?.isConnected) volta.focus(); volta = null;
+  // a lista pode ter sido redesenhada com a janela aberta: o foco volta pra mesma tarefa, ou pro item que abriu a janela
+  const fa = document.activeElement, de = t ? ['task', t] : v?.a && v.v ? [v.a, v.v] : null; if (aberta && de && (!fa || fa === document.body || g.contains(fa))) (sec(document.body.dataset.v) || document).querySelector(`[data-a="${de[0]}"][data-v="${CSS.escape(de[1])}"]`)?.focus({preventScroll: !t});
   if (aberta && !semVoltar) setTimeout(() => { if (history.state?.gav && $('#gav').hidden && !voltando) { voltando = true; history.back(); } }, 0); }
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');
